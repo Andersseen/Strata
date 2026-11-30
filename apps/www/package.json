@@ -42,7 +42,7 @@
     "lumen-icons": "0.2.0",
     "prismjs": "^1.30.0",
     "rxjs": "~7.8.0",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "tslib": "^2.9.1"
   },
   "devDependencies": {
