@@ -283,8 +283,10 @@ version.
 
 ## Reaching GA
 
-`changeset pre exit`, then the GA-only authorization and every item of [RELEASE-1.0](../RELEASE-1.0.md).
-Remaining evidence is listed per criterion in the [RC0 report](../research/rc0-production-qualification.md).
+`changeset pre exit`, then the GA-only authorization **and** a GO from the General Availability gate
+([SPEC-005](005-general-availability-readiness.md), `pnpm release:ga:check`), which re-verifies every item of
+[RELEASE-1.0](../RELEASE-1.0.md) against the published RC tuple. The authorization variable alone no longer
+publishes a stable version. What each criterion still needs is printed by `pnpm release:ga:report`.
 
 ## Acceptance criteria
 

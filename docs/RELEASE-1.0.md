@@ -1,5 +1,14 @@
 # Strata 1.0 exit criteria
 
+**Machine-enforced 2026-11-30 ([SPEC-005](specs/005-general-availability-readiness.md), [report](research/ga-readiness-gate.md)).**
+The 32 criteria below now have stable ids and required proofs in `tools/ga/lib/ga-catalog.ts`, and their state
+is recorded in `tools/ga/ga-evidence.json`. `pnpm release:ga:check` re-reads every proof from GitHub, git and npm.
+Release cannot publish a stable `1.x` without its GO for that exact commit, in addition to
+`STRATA_RELEASE_STABLE_1_0=authorized`. This document stays the human-readable contract. Its wording and ticks
+are checked against the catalog and ledger on every run, so a box ticked here without a verified PASS (or the
+reverse) is itself a NO-GO. No item is ticked by this change, and the matrix is unchanged (PASS 7, PARTIAL 22,
+BLOCKED 0, NOT RUN 3). Verdict: **NO-GO**.
+
 **Real application and production readiness 2026-11-30 ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).** Six
 release-audit criteria are ticked on published-RC evidence (#4, #5, #7, #8, #22, #23); the matrix is now PASS 7,
 PARTIAL 22, BLOCKED 0, NOT RUN 3 (#30 moves to PARTIAL: ForgeCMS is chosen and its consumer passes on the RC, but

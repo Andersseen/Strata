@@ -215,6 +215,38 @@ jobs:
           set -o pipefail
           pnpm release:rc:rehearse | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Same suites as the RC report, in its own job so a GitHub or npm read failure here can never fail
+  # the RC rehearsal job that RC evidence binds. Read-only, no build, no credential beyond reading.
+  ga-readiness:
+    name: GA readiness report (not an authorization)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # NO-GO is the expected state until every criterion of RELEASE-1.0.md is proven: --report exits 0
+      # on it and fails only when the gate itself breaks. Only Release's publishing check authorizes.
+      - name: GA readiness (report only, not an authorization)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          node --experimental-strip-types tools/ga/ga-readiness.ts --report | tee -a "$GITHUB_STEP_SUMMARY"
+
   adversarial:
     name: Full-stack source-mutated security qualification (Node + workerd + Chromium)
     if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'adversarial'

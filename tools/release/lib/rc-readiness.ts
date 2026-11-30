@@ -502,7 +502,11 @@ async function checkTupleOnRegistry(
   return lookups;
 }
 
-function checkRunIdentity(
+/**
+ * Exact repository, workflow, event, branch, title, jobs and steps of one hosted run. Also used by the
+ * General Availability gate (tools/ga), so both gates read a run the same way.
+ */
+export function checkRunIdentity(
   run: HostedRun,
   spec: HostedProofSpec,
   repository: string,

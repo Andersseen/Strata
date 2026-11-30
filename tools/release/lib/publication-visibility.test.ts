@@ -23,6 +23,7 @@ import {
 import type { RegistryReader } from "./registry.ts";
 import {
   classifyRelease,
+  stablePackage,
   countChangesets,
   verifyPublication,
   verifyPublicationEventually,
@@ -395,15 +396,64 @@ describe("stable 1.x guard (General Availability is a separate decision)", () =>
     expect(decision.state).toBe("PUBLISH_REQUIRED");
   });
 
-  it("lets a stable version through only with the explicit authorization", async () => {
+  it("lets a stable version through only with the authorization AND a GA gate GO", async () => {
     const decision = await classifyRelease({
       changesets: none,
       packages: [{ name: NAME, version: "1.0.0" }],
       readRegistry: missing,
       stableAuthorized: true,
+      generalAvailability: "GO",
     });
 
     expect(decision.state).toBe("PUBLISH_REQUIRED");
+  });
+
+  it.each([undefined, "", "NO-GO", "go", "GO "])(
+    "blocks an authorized stable release whose GA verdict is %j: the variable never bypasses the gate",
+    async (generalAvailability) => {
+      const decision = await classifyRelease({
+        changesets: none,
+        packages: [{ name: NAME, version: "1.0.0" }],
+        readRegistry: missing,
+        stableAuthorized: true,
+        ...(generalAvailability === undefined ? {} : { generalAvailability }),
+      });
+
+      expect(decision.state).toBe("BLOCKED");
+      expect(decision.reason).toMatch(/release:ga:check/);
+    },
+  );
+
+  it("blocks a GA GO without the explicit authorization", async () => {
+    const decision = await classifyRelease({
+      changesets: none,
+      packages: [{ name: NAME, version: "1.0.0" }],
+      readRegistry: missing,
+      generalAvailability: "GO",
+    });
+
+    expect(decision.state).toBe("BLOCKED");
+    expect(decision.reason).toMatch(/STRATA_RELEASE_STABLE_1_0/);
+  });
+
+  it.each(["1.0.0-rc.0", "1.0.0-rc.1", "0.17.0"])(
+    "never asks a %s release for the GA gate",
+    async (version) => {
+      const decision = await classifyRelease({
+        changesets: none,
+        packages: [{ name: NAME, version }],
+        readRegistry: missing,
+        generalAvailability: "NO-GO",
+      });
+
+      expect(decision.state).toBe("PUBLISH_REQUIRED");
+      expect(stablePackage([{ name: NAME, version }])).toBeUndefined();
+    },
+  );
+
+  it("names the stable package, ignoring private ones", () => {
+    expect(stablePackage([{ name: NAME, version: "1.0.0" }])).toBe(NAME);
+    expect(stablePackage([{ name: NAME, version: "1.0.0", private: true }])).toBeUndefined();
   });
 
   it("does not block a Version Packages PR, only the publication of its result", async () => {

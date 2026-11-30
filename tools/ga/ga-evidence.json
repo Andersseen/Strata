@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "target": "1.0.0",
+  "candidate": {
+    "rc": "1.0.0-rc.0",
+    "sourceSha": "97d4029866218c61ac606f0f4196cb0766bb5117",
+    "publishSha": "3f6cd0b1a7a14154a29fe6b1711288b0264e93f5",
+    "harnessSha": "857fa821254f9d99c97f9109e3def33847807bc0",
+    "frozenId": "2fc5213b0a046580",
+    "packages": {
+      "@strata-sc/core": {
+        "version": "1.0.0-rc.0",
+        "integrity": "sha512-bWViceY3fIFrUDPwAHJkIUTr/PfYAWzK3Qy1nzA3ihh1FGlXcxLcGbP5lGDd8A6O5TjVYsmG8KWN4M/9/tFEMA=="
+      },
+      "@strata-sc/analog": {
+        "version": "1.0.0-rc.0",
+        "integrity": "sha512-NgcmdxJTzuUY2UUNhXDo1hviRwQ/e6RllWClLfYA+pxgPIGPTd6dHf0PRNm+PROllfP+NU5h2XOO00ovUR7LFw=="
+      },
+      "@strata-sc/server-components": {
+        "version": "1.0.0-rc.0",
+        "integrity": "sha512-WuZYJsed9FWj7eB9QdsXvngtwMciOvw65IOb/fb+2C3bLRnzrMpzfW/PFZT2CzVgDAJoJCxFc0N2lk1z0TyyHA=="
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "public-api-stability",
+      "criterion": 1,
+      "status": "PARTIAL",
+      "proofs": {
+        "published-tuple": {
+          "kind": "published-tuple"
+        }
+      },
+      "note": "Inventory unchanged; lane B declarations. Open: the stability promise is a GA decision.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "server-api-real-use",
+      "criterion": 2,
+      "status": "PARTIAL",
+      "proofs": {},
+      "note": "Real consumer on the RC: guard, controller, authorization, 44/44 Node. Open: out of tree, not deployed, not in use.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#the-real-consumer-forgecms-editorial-desk"
+      ]
+    },
+    {
+      "id": "angular-analog-integration",
+      "criterion": 3,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "Real consumer on Angular 22.2.7 and 22.3.0. Open: workerd JIT (upstream); a deployed real application.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "no-legacy-decorators",
+      "criterion": 4,
+      "status": "PASS",
+      "proofs": {
+        "published-tuple": {
+          "kind": "published-tuple"
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Audit of the published 1.0.0-rc.0 tarballs: no reflect-metadata, emitDecoratorMetadata, __decorate/__metadata/__param in runtime code; standard and Angular decorator projects type-check side by side (TS 6.0, 5.9; registry consumer, ForgeCMS).",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "package-independence",
+      "criterion": 5,
+      "status": "PASS",
+      "proofs": {
+        "published-tuple": {
+          "kind": "published-tuple"
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Published core: no dependencies, no external import; analog: core + @standard-schema/spec only; server-components: Angular at runtime only.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "native-h3-coexistence",
+      "criterion": 6,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "Consumer native H3 routes beside Strata. Open: serverFn on workerd (upstream).",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "graph-split",
+      "criterion": 7,
+      "status": "PASS",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        },
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Frozen, registry and lane B graph checks; consumer leak scan with positive control. Closes on RC evidence.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "server-code-excluded",
+      "criterion": 8,
+      "status": "PASS",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        },
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Same as #7, plus every asset as served by the proxy, plus hidden maps. Closes on RC evidence.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "server-only-fail-closed",
+      "criterion": 9,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "No new evidence. Open: NO-UNMARKED needs a maintainer disposition.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/installed-package-graph-hardening.md"
+      ]
+    },
+    {
+      "id": "interactive-descendants",
+      "criterion": 10,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "Real consumer, 9/9 Chromium on Node and workerd. Open: a real deployed application.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "ssr-request-isolation",
+      "criterion": 11,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "Consumer 0 crossings; fixture through TLS. Open: production tenant and cache isolation in a deployment.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "navigation-strategy",
+      "criterion": 12,
+      "status": "PARTIAL",
+      "proofs": {},
+      "note": "Consumer document navigation, 9/9. Open: production use.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "hydration-defer-composition",
+      "criterion": 13,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "No new evidence. Open: experimental shapes.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "serialization-version-skew",
+      "criterion": 14,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-upgrade-rollback": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057670068
+        }
+      },
+      "note": "A/B tabs across upgrade and rollback (Node rehearsal). Open: protocol stability promise at GA.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "failure-behavior",
+      "criterion": 15,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "/ssr in a real consumer (DB outage), fixture through TLS. Open: opt-in; no real deployment.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/ssr-failure-contract.md"
+      ]
+    },
+    {
+      "id": "authorization-isolation",
+      "criterion": 16,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "Read receipts through TLS; consumer CSRF behind a proxy. Open: production auth, log redaction in a real deployment.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "production-fixture-deployed",
+      "criterion": 17,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "No new evidence. Open: a real application deployed.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "node-runtime",
+      "criterion": 18,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-node-production": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "Persistent-Node rehearsal, 108 checks (local and short-lived GitHub-hosted runner). Open: a persistent deployment (NOT RUN); no authorized target.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#persistent-node"
+      ]
+    },
+    {
+      "id": "cloudflare-complete-path",
+      "criterion": 19,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "Consumer on local workerd + D1 (bindings), 35/35. Open: deployed bindings; JIT NO-GO.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "resources-cold-start",
+      "criterion": 20,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        }
+      },
+      "note": "Node rehearsal workload, RSS/CPU. Open: Cloudflare cold start and memory decision (proposal only, not accepted); persistent Node; NO-DISCONNECT.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#cloudflare-cold-start-and-memory-decision-proposal"
+      ]
+    },
+    {
+      "id": "release-rollback",
+      "criterion": 21,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-upgrade-rollback": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057670068
+        }
+      },
+      "note": "Consumer A->B->A (12/12) out of tree; Node A->B->A with tabs and retained assets (rehearsal). Open: a real consumer, deployed.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "test-suites",
+      "criterion": 22,
+      "status": "PASS",
+      "proofs": {
+        "candidate-ci": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 45981200362
+        },
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Candidate CI 45981200362, Extended 45981218495 and 46057150465; main CI 46375822506. Closes for rc.0.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "bundle-positive-controls",
+      "criterion": 23,
+      "status": "PASS",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        },
+        "rc-deployed": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057154593
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 215,
+          "mergeSha": "9a5872722dadcdb622825376dfebb132f8eb12c1",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Positive controls in the registry consumer (both lanes), consumer leak scan, rehearsal.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "compatibility-matrix",
+      "criterion": 24,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-frozen": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057150465
+        }
+      },
+      "note": "Lane B results. Open: Angular range decision.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/COMPATIBILITY.md"
+      ]
+    },
+    {
+      "id": "clean-install",
+      "criterion": 25,
+      "status": "PASS",
+      "proofs": {
+        "published-tuple": {
+          "kind": "published-tuple"
+        },
+        "rc-publication": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46026262608
+        },
+        "acceptance": {
+          "kind": "maintainer-decision",
+          "pullRequest": 57,
+          "mergeSha": "40b5d789be335b97f71fdfc90d8c56ac24b3e561",
+          "scope": "criterion-tick"
+        }
+      },
+      "note": "Ticked by #57 (registry consumer of @strata-sc/server-components); for the RC tuple, Release 46026262608 verified all three packages from the registry.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/server-component-first-release.md"
+      ]
+    },
+    {
+      "id": "semver-migration-policy",
+      "criterion": 26,
+      "status": "PARTIAL",
+      "proofs": {
+        "rc-upgrade-rollback": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/Strata",
+          "runId": 46057670068
+        }
+      },
+      "note": "Consumer migration exercised (S-1 contract). Open: policy review for post-1.0.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/COMPATIBILITY.md"
+      ]
+    },
+    {
+      "id": "documentation-complete",
+      "criterion": 27,
+      "status": "PARTIAL",
+      "proofs": {},
+      "note": "I-2, I-4, I-5 fixed; Deploying on Node. Open: I-3 diagnostic deferred; package README corrections need a release.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/DEPLOYMENT-NODE.md"
+      ]
+    },
+    {
+      "id": "risk-dispositions",
+      "criterion": 28,
+      "status": "PARTIAL",
+      "proofs": {},
+      "note": "No new evidence. Open: R13, R21, cancellation, render-200 default need maintainer dispositions.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/RISKS.md"
+      ]
+    },
+    {
+      "id": "real-application",
+      "criterion": 29,
+      "status": "NOT RUN",
+      "proofs": {},
+      "note": "Rehearsal only (out of tree). Open: adoption inside ForgeCMS, deployed, in use.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "forgecms-or-equivalent",
+      "criterion": 30,
+      "status": "PARTIAL",
+      "proofs": {},
+      "note": "ForgeCMS selected; its consumer passes on the RC; Strata has no ForgeCMS dependency. Open: the adoption itself.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "consumer-operational-record",
+      "criterion": 31,
+      "status": "NOT RUN",
+      "proofs": {},
+      "note": "No evidence. Open: deployment and the observation period.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    },
+    {
+      "id": "consumer-migration-rollback",
+      "criterion": 32,
+      "status": "NOT RUN",
+      "proofs": {},
+      "note": "Migration and A->B->A rehearsed out of tree. Open: in the consumer's repository, deployed.",
+      "references": [
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+      ]
+    }
+  ]
+}

@@ -41,7 +41,7 @@ import { classifyRelease, countChangesets, isEmptyChangeset } from "./lib/releas
  * never invoked. It starts from the repository's real state (a 0.x line, an RC entry already in pre
  * mode, or an RC line preparing rc.N+1; see lib/rc-rehearsal.ts), proves the commands in
  * docs/specs/004-first-release-candidate.md produce the intended versions and that a stable 1.0.0
- * is refused.
+ * is refused unless both the maintainer's authorization and a GA gate GO are present.
  */
 
 const argv = process.argv.slice(2);
@@ -227,12 +227,13 @@ async function rehearsePrerelease(): Promise<string[]> {
     const write = (name: string, body: string) =>
       writeFileSync(join(clone, ".changeset", name), body);
     const missing: RegistryReader = () => Promise.resolve({ status: "missing" });
-    const classify = (stableAuthorized = false) =>
+    const classify = (stableAuthorized = false, generalAvailability = "") =>
       classifyRelease({
         changesets: countChangesets(join(clone, ".changeset")),
         packages: manifests(),
         readRegistry: missing,
         stableAuthorized,
+        generalAvailability,
       });
 
     // Start from whatever the repository is: a 0.x line, an RC entry already in pre mode, or an
@@ -345,9 +346,19 @@ async function rehearsePrerelease(): Promise<string[]> {
       stable.state === "BLOCKED" && /STRATA_RELEASE_STABLE_1_0/.test(stable.reason),
       stable.reason,
     );
+    const authorizedOnly = await classify(true);
     expect(
-      "with the authorization it would publish (not exercised beyond classification)",
-      (await classify(true)).state === "PUBLISH_REQUIRED",
+      "the authorization alone is BLOCKED too: General Availability also needs a GA gate GO",
+      authorizedOnly.state === "BLOCKED" && /release:ga:check/.test(authorizedOnly.reason),
+      authorizedOnly.reason,
+    );
+    expect(
+      "a GA gate GO without the authorization is BLOCKED",
+      (await classify(false, "GO")).state === "BLOCKED",
+    );
+    expect(
+      "with the authorization and a GA gate GO it would publish (not exercised beyond classification)",
+      (await classify(true, "GO")).state === "PUBLISH_REQUIRED",
     );
 
     return problems;
