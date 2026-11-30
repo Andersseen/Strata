@@ -103,7 +103,7 @@ The RC gate step, its condition and its command are unchanged, and a test pins t
 
 `tools/ga/lib/ga-readiness.test.ts` builds a deterministic world keyed by the real identities in the ledger, so
 the committed ledger is assessed as it is. A second, fully evidenced world is GO. That proves the gate can
-authorize, and each control removes or falsifies one thing from it. 77 controls cover these areas, each
+authorize, and each control removes or falsifies one thing from it. 80 controls cover these areas, each
 turning GO into NO-GO with the expected reason:
 
 - **Ledger structure:** missing, duplicate, unknown, reordered and reclassified criteria; unknown row, ledger
@@ -181,4 +181,25 @@ which now include the assertion that authorization alone is BLOCKED.
 
 ## Verification
 
-Filled in from the runs below.
+Local: macOS arm64, Node 22.23.1, run sequentially on the branch (after the implementation and documentation
+commits, clean tree).
+
+| Command                                                                                    | Result                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install --frozen-lockfile`, `www:docs:sync`, `format:check`, `lint`, `typecheck`, `build` | pass (lint: 0 errors, only pre-existing warnings)                                                                                                                                                     |
+| `test` (turbo units, `test:release`, `test:ga`, `test:performance-tools`, `test:ci`)       | pass                                                                                                                                                                                                  |
+| `test:release`                                                                             | 361 passed                                                                                                                                                                                            |
+| `test:ga`                                                                                  | 123 passed (80 negative controls)                                                                                                                                                                     |
+| `test:ci`                                                                                  | 62 passed; CI coverage PASS (35/35 commands)                                                                                                                                                          |
+| `test:performance-tools`                                                                   | 187 passed                                                                                                                                                                                            |
+| `release:state` / `release:verify`                                                         | `ALREADY_PUBLISHED` / PASS                                                                                                                                                                            |
+| `release:rc:check --phase=post`                                                            | **GO** (RC0 stays qualified)                                                                                                                                                                          |
+| `release:ga:check`                                                                         | **NO-GO**, exit 1: PASS 7 (7/7 verified), PARTIAL 22, BLOCKED 0, NOT RUN 3; 25 blockers                                                                                                               |
+| `release:ga:report`                                                                        | same verdict, exit 0, REPORT ONLY banner                                                                                                                                                              |
+| `release:rc:rehearse`                                                                      | every rehearsal check ok, including the three new stable-release checks; its pre-phase report is NO-GO on `stale-ledger` as on `main` since RC0 was published (the post phase is the applicable gate) |
+| `www:test` / `www:build` / `relay:test` / `relay:build`                                    | 15 passed / pass / 7 passed / pass                                                                                                                                                                    |
+| Entwine 0.5.1 `check`, `actionlint`                                                        | pass (one pre-existing shellcheck style note in `server-component-registry.yml`)                                                                                                                      |
+
+Not run locally: the Extended suites, the deployed Cloudflare qualifications and the website e2e. Nothing in
+them changed except the new non-authorizing GA report job, and hosted CI runs the website and Relay job. No
+publication, deployment or workflow dispatch was performed.
