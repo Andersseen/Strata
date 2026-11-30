@@ -580,6 +580,15 @@ Before 1.0, experimental breaking changes need a Changeset when package behavior
 explicit migration note and updated fixtures. Mark experimental APIs in documentation. A passing
 spike does not freeze a public contract.
 
+**Stable 1.0 is derived from a qualified RC, never from the workspace**
+([SPEC-005](specs/005-general-availability-readiness.md)). `pnpm release:ga:check` requires the GA candidate
+to be the RC ledger's published tuple (today `1.0.0-rc.0`, frozen `2fc5213b0a046580`), re-runs the RC
+post-publication gate, reads the tuple back from npm (integrity, provenance, exact internal pins), and refuses
+any change to shipped package content since the RC candidate commit. Only versions, `@strata-sc/*` pins,
+`devDependencies` and changelogs may differ. So `1.0.0` would carry the RC's support contract and framework
+tuple unchanged. Anything else needs a new RC, qualified under SPEC-004, and its GA evidence again. The Tailwind
+4.3.5 update in the same change touches only the website and Relay, not this tuple.
+
 For 1.0, publish tested peer/engine ranges, one minimal qualified tuple per runtime and any tested
 range endpoints. A version outside them is unqualified, not implicitly supported. Run the matrix
 on relevant PRs and dependency updates, and retain frozen-lockfile candidate checks. Add further

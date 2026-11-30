@@ -1,5 +1,22 @@
 # Current implementation audit
 
+## General Availability gate (2026-11-30, branch `release/ga-readiness-gate`)
+
+[SPEC-005](specs/005-general-availability-readiness.md), [report](research/ga-readiness-gate.md). No package
+source changed, and nothing was published.
+
+- **GA catalog and ledger:** the 32 RELEASE-1.0 criteria now have stable ids and code-defined proof slots
+  (`tools/ga/lib/ga-catalog.ts`). Their state lives in a separate ledger (`tools/ga/ga-evidence.json`): PASS 7,
+  PARTIAL 22, BLOCKED 0, NOT RUN 3, unchanged.
+- **`pnpm release:ga:check`:** verifies all 7 PASS rows live (GitHub runs, maintainer merges, npm tuple and
+  provenance), re-runs the RC0 post gate (GO), checks package source against the RC candidate, and prints
+  **NO-GO** with 25 ranked blockers. `pnpm release:ga:report` prints the same and exits 0.
+- **Stable publication:** Release now needs `STRATA_RELEASE_STABLE_1_0=authorized` **and** a GO from a read-only
+  `general-availability` job that holds no npm credential. RC and 0.x publication are unchanged.
+- **Dependencies:** Tailwind 4.3.5 for the website and Relay (Dependabot #212, #214), framework tuple unchanged.
+- **RC1 pipeline evidence:** two pipeline changes (#215 and this one) now follow the last observed publish. A
+  future RC1 needs a maintainer decision on how to requalify `release-pipeline-observed` (see the report).
+
 ## Real application and production readiness (2026-11-30, branch `stabilize/real-application-production-readiness`)
 
 [Report](research/real-application-production-readiness.md). RC0 is unchanged and still qualified (`--phase=post` GO, registry verified). Package source on

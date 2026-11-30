@@ -1,5 +1,20 @@
 # Technical risk register
 
+General Availability gate (2026-11-30, [report](research/ga-readiness-gate.md)). No runtime risk is new.
+
+- **Ungated stable publication (closed).** `STRATA_RELEASE_STABLE_1_0=authorized` alone could publish `1.0.0`.
+  A stable `1.x` now also needs a GO from `pnpm release:ga:check --publishing`, computed in a job without
+  publishing credentials and re-checked before `changesets/action`.
+- **Decision content.** The gate verifies who merged a decision, where and with which scope. It cannot judge
+  whether the decision is sound. That review stays with the maintainer.
+- **RC1 pipeline evidence.** #215 and this change both touch release-pipeline paths after RC0's publish, which
+  exceeds SPEC-004's single accepted change. Before RC1 the maintainer must choose a requalification path. The
+  RC0 post-phase GO is unaffected.
+- **Post-1.0 releases blocked.** The gate requires exactly `1.0.0` when publishing, so `1.0.1` and later fail
+  closed until a post-1.0 release policy is written.
+- **Floors not yet agreed.** The 14-day consumer and 7-day persistent-Node observation floors are the gate's
+  minimums. The agreed objectives (criterion 31) are a pending maintainer decision and can only raise them.
+
 Real application and production readiness (2026-11-30, [report](research/real-application-production-readiness.md)). No new runtime risk.
 
 - **Angular drift.** The workspace builds on Angular 22.3.0 while the RC is qualified on 22.2.7. Kept apart by the
