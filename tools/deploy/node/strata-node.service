@@ -1,0 +1,42 @@
+# systemd unit for one Strata application on Nitro node-server (docs/DEPLOYMENT-NODE.md).
+# Copy to /etc/systemd/system/<app>.service and replace every <...>. The process manager runs the
+# release `current` points at; a deployment switches the link and restarts this unit.
+[Unit]
+Description=<app> (Strata on Nitro node-server)
+After=network-online.target
+Wants=network-online.target
+# Give up after 5 failed starts in 60 s instead of restarting forever (the rehearsal's burst).
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=<app-user>
+Group=<app-user>
+WorkingDirectory=/srv/<app>/current
+# Application configuration, owned by the operator. Never commit it. See app.env.example.
+EnvironmentFile=/etc/<app>/app.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+# The Node 22 binary the release was qualified with.
+ExecStart=/usr/bin/node /srv/<app>/current/server/index.mjs
+# On a crash (signal or non-zero exit), restart after 250 ms. A requested stop is not restarted.
+Restart=on-failure
+RestartSec=250ms
+# Nitro node-server exits on SIGTERM; give in-flight requests 15 s, then SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Logs go to the journal; the application decides what it logs (no secrets, no request bodies).
+StandardOutput=journal
+StandardError=journal
+# Hardening that a Nitro server does not need to relax.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/srv/<app>
+CapabilityBoundingSet=
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

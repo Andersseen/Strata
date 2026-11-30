@@ -102,6 +102,12 @@ a promise.
 | Actually qualified version    | 22.2.7                       | the only Angular any fixture, frozen tree or deployed qualification runs         |
 | Supported RC evaluation tuple | 22.2.7, with the tuple above | another Angular, even one npm accepts inside `^22.1.7`, is outside this contract |
 
+**Development compatibility lane (2026-11-30).** The published `1.0.0-rc.0`, installed from npm and built
+with Angular 22.3.0, passes the full registry consumer, and a real consumer passes its suites on it
+([report](research/real-application-production-readiness.md#angular-2230-compatibility)). That is compatibility
+evidence for a later decision, not qualification: 22.3.0 has no frozen capture, Extended or deployed run, so it
+stays outside this contract. Run the lane with `STRATA_COMPAT_ANGULAR=<version> pnpm test:full-stack-registry-consumer`.
+
 The range is neither widened nor narrowed for the RC. Widening would claim versions nothing has run. Narrowing
 (for example to `>=22.2.7 <22.3.0`) is a manifest change under `packages/`: it moves the candidate, so every
 candidate-bound row would be taken again, and it cannot be made in the RC entry itself, because the release gate
@@ -183,7 +189,7 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 | `NO-UNMARKED`      | Confidentiality of unmarked modules                                                            | ownership only; mark them `server-only`                         |
 | `NO-DUPLICATES`    | Duplicated Strata or Angular installs                                                          | `/ssr` refuses incompatible ones; other entries are unqualified |
 | `NO-FORWARDED`     | Request origin from `X-Forwarded-*` or `Forwarded`                                             | never trusted; set `publicOrigin`                               |
-| `NO-PROXY`         | A TLS-terminating reverse proxy in front of Node                                               | untested; the deployed evidence is Cloudflare Pages only        |
+| `NO-PROXY`         | A TLS-terminating reverse proxy in front of Node                                               | local TLS rehearsal only; no real Caddy/nginx or deployed run   |
 | `NO-OTHER`         | Other package compositions or framework versions, including another Angular inside `^22.1.7`   | not qualified                                                   |
 
 ### Migration: `/ssr` in server-components 0.17.0

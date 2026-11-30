@@ -84,6 +84,16 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     group: "Guides",
     order: 20,
   },
+  {
+    source: "docs/DEPLOYMENT-NODE.md",
+    slug: "deployment-node",
+    title: "Deploying on Node",
+    description:
+      "A persistent Node 22 deployment: releases, reverse proxy, rollback and operations.",
+    group: "Guides",
+    order: 21,
+    omit: ["Evidence"],
+  },
 ];
 
 const pageBySource = new Map(PUBLIC_PAGES.map((page) => [page.source, page]));

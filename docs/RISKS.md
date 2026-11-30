@@ -1,5 +1,19 @@
 # Technical risk register
 
+Real application and production readiness (2026-11-30, [report](research/real-application-production-readiness.md)). No new runtime risk.
+
+- **Angular drift.** The workspace builds on Angular 22.3.0 while the RC is qualified on 22.2.7. Kept apart by the
+  compatibility lane; partial-compilation output differs only in `version` stamps.
+- **Legacy decorators.** Analog's template enables `experimentalDecorators`; a controller compiled that way fails
+  at class definition with an unhelpful message (documented; the diagnostic is deferred to the next authorized RC).
+- **Asset retention on Node.** Without a retained `/assets` directory at the proxy, open tabs lose chunks after a
+  deployment. The recipe now retains them, with a positive control.
+- **Reverse proxy.** Local TLS evidence supports `publicOrigin` behind a proxy; `NO-PROXY` stays until a real
+  Caddy/nginx run and a maintainer decision.
+- **Dependency pressure.** Analog 3, Nitro 2.14, Vite 8.4 and `@types/node` 26 are deferred; majors of
+  `@analogjs/*` and `@types/node` are ignored by Dependabot during adoption.
+- **Still open, maintainer action:** private vulnerability reporting is disabled.
+
 RC0 publication (2026-11-27, [report](research/rc0-published-qualification.md)). No runtime risk is new.
 
 - **Prerelease-blind tooling.** Two tools assumed stable or `-next` versions and blocked publication; both are
