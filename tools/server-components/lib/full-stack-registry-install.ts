@@ -55,6 +55,12 @@ import type {
 } from "../../release/lib/registry-tuple.ts";
 
 import {
+  ANGULAR_LANE_ENV,
+  angularLane,
+  angularLaneProblems,
+  applyAngularLane,
+} from "./compat-lane.ts";
+import {
   ANALOG,
   Abort,
   CORE,
@@ -223,6 +229,22 @@ export function installRegistryConsumer(context: {
     );
   }
   for (const name of TUPLE_PACKAGES) consumerManifest.dependencies[name] = tuple[name];
+
+  const lane = frozen ? undefined : angularLane(process.env);
+
+  if (lane) {
+    section(
+      `COMPATIBILITY LANE (${ANGULAR_LANE_ENV}=${lane}): the published tuple on another Angular. Not the frozen RC tuple and not RC evidence`,
+    );
+    for (const change of applyAngularLane(consumerManifest, lane)) console.log(`  ${change}`);
+    tupleOk.push(
+      check(
+        `every @angular/* dependency names exactly ${lane}`,
+        angularLaneProblems(consumerManifest, lane).length === 0,
+        angularLaneProblems(consumerManifest, lane).join("; "),
+      ),
+    );
+  }
   tupleOk.push(
     check(
       "the consumer names the three Strata packages by exact registry version (no file:, link:, workspace:, range or tag)",
@@ -791,12 +813,24 @@ export function installCandidate(
     time: <T>(label: string, work: () => T) => T;
   }) => FullStackInstall,
 ): FullStackInstall & { readonly evidence?: RegistryEvidence } {
-  if (!registryMode() && !frozenMode()) return packed(context);
+  if (!registryMode() && !frozenMode()) {
+    if (angularLane(process.env)) {
+      throw new Error(
+        `${ANGULAR_LANE_ENV} applies to the published tuple only: run with --registry`,
+      );
+    }
+    return packed(context);
+  }
 
   let tuple: VersionTuple;
   let frozen: FrozenCandidate | undefined;
 
   try {
+    if (angularLane(process.env) && (frozenMode() || captureTarget())) {
+      throw new Error(
+        `${ANGULAR_LANE_ENV} is a compatibility lane: it never runs on the frozen candidate and is never captured`,
+      );
+    }
     if (frozenMode()) {
       frozen = readCandidate(candidateDir());
       tuple = recordTuple(frozen.record);
