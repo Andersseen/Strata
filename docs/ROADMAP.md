@@ -1,5 +1,18 @@
 # Roadmap to 1.0
 
+**Real application and production readiness (2026-11-30, [report](research/real-application-production-readiness.md#remaining-work-before-stable-10)).**
+RC0 is qualified and unchanged; no RC1 is needed. What remains before stable 1.0:
+
+1. ForgeCMS adoption, authorized in ForgeCMS: apply the handoff, deploy, observe real use.
+2. A maintainer-named persistent Node target: `pnpm test:persistent-node -- --external=…` and an observation
+   interval, ideally behind real Caddy or nginx.
+3. Maintainer decisions: Cloudflare cold start and memory, the Angular range, `NO-UNMARKED`, `NO-PROXY`, the RISKS
+   dispositions, the post-1.0 SemVer policy and the API stability promise.
+4. Enable private vulnerability reporting.
+5. The separately authorized stable release.
+
+Issue #117 has hosted evidence for every transition. Analog 3 is deferred as its own project.
+
 **RC0 published (2026-11-27, [report](research/rc0-published-qualification.md)).** `1.0.0-rc.0` is on npm
 (`next`, `rc`); `latest` stays on 0.x. SPEC-004 steps 5 and 6 are done, after a corrected candidate (`97d4029`).
 The next steps are:

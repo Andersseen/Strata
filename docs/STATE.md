@@ -1,5 +1,21 @@
 # Current implementation audit
 
+## Real application and production readiness (2026-11-30, branch `stabilize/real-application-production-readiness`)
+
+[Report](research/real-application-production-readiness.md). RC0 is unchanged and still qualified (`--phase=post` GO, registry verified). Package source on
+`main` is byte-identical to the published rc.0; RC1 is not necessary.
+
+- **Angular 22.3.0 (#210):** the workspace moved; the frozen tuple did not. The published RC built with 22.3.0
+  passes the full registry consumer (475 checks, 0 failing) through the new `STRATA_COMPAT_ANGULAR` lane, which is
+  refused on the frozen tuple. Compatibility evidence, not qualification.
+- **Real consumer:** ForgeCMS's editorial desk (ForgeCMS `main` `9486e86`, still on 0.x there), exported out of
+  tree and moved to the exact RC tuple, passes every suite on Angular 22.2.7 and 22.3.0, migrated to
+  `publicOrigin`, and behind a TLS proxy. Not adoption: not committed in ForgeCMS, not deployed, not in use.
+- **Persistent Node:** recipe, templates and `pnpm test:persistent-node`; the frozen-RC rehearsal passes 108
+  checks. No authorized target, so persistent-node stays NOT RUN.
+- **Issue #117:** every transition has hosted evidence (`pnpm release:transitions`); the PR references `Closes #117`.
+- **GA matrix:** PASS 7, PARTIAL 22, BLOCKED 0, NOT RUN 3 (audit-only criteria closed on RC evidence).
+
 ## Strata 1.0.0-rc.0 published (2026-11-27)
 
 [Report](research/rc0-published-qualification.md). Version Packages #203 first failed Verify on two prerelease

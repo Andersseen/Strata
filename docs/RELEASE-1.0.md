@@ -1,5 +1,11 @@
 # Strata 1.0 exit criteria
 
+**Real application and production readiness 2026-11-30 ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).** Six
+release-audit criteria are ticked on published-RC evidence (#4, #5, #7, #8, #22, #23); the matrix is now PASS 7,
+PARTIAL 22, BLOCKED 0, NOT RUN 3 (#30 moves to PARTIAL: ForgeCMS is chosen and its consumer passes on the RC, but
+has not adopted it). No real-application, deployment or resource criterion closes: the ForgeCMS consumer ran out
+of tree and undeployed, and the persistent Node recipe is a local rehearsal with no authorized target.
+
 **RC0 published 2026-11-27 ([report](research/rc0-published-qualification.md#ga-traceability)).** No item is ticked;
 the matrix is unchanged (PASS 1, PARTIAL 27, BLOCKED 0, NOT RUN 4). The report traces every criterion to its RC
 evidence and lists what still needs a real application or a persistent deployment. Publishing a release candidate
@@ -187,9 +193,13 @@ compatibility matrix; do not check it based on intent or a demonstration.
       ([report](research/m3-m4-contract-stabilization.md)). Shared SSR/controller DI, real application
       adoption, hosted/deployed evidence and the workerd JIT limitation remain open, so this release
       gate stays unticked.
-- [ ] Strata uses no legacy decorators, parameter decorators, `emitDecoratorMetadata` or
+- [x] Strata uses no legacy decorators, parameter decorators, `emitDecoratorMetadata` or
       `reflect-metadata`; compiler coexistence with Angular is demonstrated.
-- [ ] Core remains independent of H3/Angular/Nitro; packages each have an owned responsibility.
+      _2026-11-30:_ audit of the published `1.0.0-rc.0` tarballs; standard and Angular decorator projects
+      type-check side by side on TS 6.0 and 5.9 ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).
+- [x] Core remains independent of H3/Angular/Nitro; packages each have an owned responsibility.
+      _2026-11-30:_ published core has no dependency and no external import; analog depends on core and
+      `@standard-schema/spec` only; server-components imports Angular only ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).
 - [ ] Native H3 routes and escape hatches coexist; internal RPC remains compatible with Analog
       server functions.
 
@@ -216,8 +226,11 @@ transitions, performance or deployment. It adds no production API or version bum
 complete M4, M5 or Strata 1.0; see the
 [browser integrity report](research/server-component-browser-integrity-v014.md).
 
-- [ ] Actual server/client graph split, including compiled implementation/template code.
-- [ ] Server implementation excluded from every browser chunk, asset and public source map.
+- [x] Actual server/client graph split, including compiled implementation/template code.
+      _2026-11-30:_ frozen, registry and deployed RC graph checks with positive controls; a real consumer's
+      leak scan on the RC ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).
+- [x] Server implementation excluded from every browser chunk, asset and public source map.
+      _2026-11-30:_ as above, plus every asset as served by the proxy and the consumer's hidden maps.
 - [ ] Server-only dependencies excluded transitively; direct, re-exported and dynamic illegal
       imports fail closed with useful diagnostics.
       _Evidence so far (not certified):_ the private package's
@@ -343,8 +356,10 @@ complete M4, M5 or Strata 1.0; see the
 
 ## Quality and distribution
 
-- [ ] Unit, adapter, Angular/Analog integration, SSR, browser hydration and navigation tests pass.
-- [ ] Production bundle assertions and adversarial leak detectors include positive controls.
+- [x] Unit, adapter, Angular/Analog integration, SSR, browser hydration and navigation tests pass.
+      _2026-11-30:_ for rc.0: candidate CI 45981200362, Extended 45981218495 and 46057150465; `main` CI 46375822506.
+- [x] Production bundle assertions and adversarial leak detectors include positive controls.
+      _2026-11-30:_ positive controls in every published-RC consumer run, on both Angular lanes.
 - [ ] Small explicit compatibility matrix with exact tested tuples, engine/peer ranges and CI links.
 - [x] Published candidate installs cleanly outside the workspace; exports, declarations, dependency
       rewriting and documented consumer build instructions work. Evidence for

@@ -21,6 +21,16 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # Analog 3 is a separate framework-compatibility project, not a dependency bump: #211 and #213
+      # (2026-11-30) fail lint/unit and the website with it, and the RC is qualified on Analog 2.9.7 /
+      # router 2.8.1 (docs/research/real-application-production-readiness.md, "Dependencies").
+      - dependency-name: "@analogjs/*"
+        update-types:
+          - version-update:semver-major
+      # The type baseline is Node 22 (engines >=22.22.3); newer @types/node majors type APIs it lacks.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /
