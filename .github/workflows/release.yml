@@ -7,6 +7,8 @@ name: Release
 # - If there are pending changesets, it opens/updates a "Version Packages" PR
 #   that bumps versions (patch/minor/major, as declared in each changeset) and
 #   writes the CHANGELOGs.
+# - A stable 1.x release also needs the General Availability gate's GO, computed
+#   in a separate read-only job (docs/specs/005-general-availability-readiness.md).
 # - The release state is classified first (tools/release/release-state.ts):
 #   VERSION_REQUIRED (nonempty changesets), PUBLISH_REQUIRED, ALREADY_PUBLISHED
 #   or BLOCKED (unreadable registry, bad dependency versions; fails the run).
@@ -62,10 +64,53 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node --experimental-strip-types tools/release/authorize.ts
 
-  release:
-    name: Version or publish
+  # Stable 1.0 only. A stable release needs BOTH the maintainer's STRATA_RELEASE_STABLE_1_0=authorized
+  # and a GO from the General Availability evidence gate for this exact commit
+  # (docs/specs/005-general-availability-readiness.md). The gate runs here, in a job with read-only
+  # scopes, no npm credential, no id-token and no persisted git credential, so nothing it executes can
+  # publish. 0.x and prerelease (RC) versions skip the gate step; the job still has to succeed.
+  general-availability:
+    name: General Availability readiness (stable 1.0 only)
     needs: authorize
     if: needs.authorize.outputs.sha != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      stable: ${{ steps.scope.outputs.stable }}
+      verdict: ${{ steps.gate.outputs.verdict }}
+    steps:
+      - name: Checkout authorized commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Reads the manifests only; needs no dependency install.
+      - name: Detect a stable release
+        id: scope
+        run: node --experimental-strip-types tools/release/release-state.ts scope
+
+      - name: Verify General Availability readiness
+        id: gate
+        if: steps.scope.outputs.stable == 'true'
+        run: node --experimental-strip-types tools/ga/ga-readiness.ts --publishing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+  release:
+    name: Version or publish
+    needs: [authorize, general-availability]
+    if: needs.authorize.outputs.sha != '' && needs.general-availability.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -107,6 +152,8 @@ jobs:
         env:
           # Unset, a stable 1.x version is BLOCKED: see classifyRelease.
           STRATA_RELEASE_STABLE_1_0: ${{ vars.STRATA_RELEASE_STABLE_1_0 }}
+          # Anything but GO, a stable 1.x version is BLOCKED too: the variable never bypasses the gate.
+          STRATA_GA_VERDICT: ${{ needs.general-availability.outputs.verdict }}
 
       # A green CI is not enough to publish a release candidate: the evidence ledger must name this
       # code, and every proof in it must still read back from GitHub and npm. Stable and 0.x versions
@@ -137,6 +184,14 @@ jobs:
         run: pnpm release:sync-dist-tags
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Defence in depth for the classifier above: no stable version reaches the publish-capable
+      # action without the GA gate's GO for this commit.
+      - name: Require General Availability GO for a stable release
+        if: steps.state.outputs.stable == 'true' && needs.general-availability.outputs.verdict != 'GO'
+        run: |
+          echo "::error::A stable release needs a GO from pnpm release:ga:check --publishing for this commit."
+          exit 1
 
       - name: Version PR or publish to npm
         id: changesets

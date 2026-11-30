@@ -12,6 +12,7 @@ import {
 import {
   classifyRelease,
   countChangesets,
+  stablePackage,
   discardEmptyChangesets,
   verifyPublication,
   verifyPublicationEventually,
@@ -20,6 +21,9 @@ import {
 /**
  * Release state for .github/workflows/release.yml (read-only registry access).
  *
+ *   scope      write `stable=true` when a public manifest is a stable 1.x version, else `stable=false`.
+ *              Release's read-only General Availability job runs the GA gate only then. Reads the
+ *              manifests only: no registry, no token.
  *   classify   decide VERSION_REQUIRED / PUBLISH_REQUIRED / ALREADY_PUBLISHED /
  *              BLOCKED, write them as step outputs and the job summary. Exits
  *              non-zero on BLOCKED. With --prepare, PUBLISH_REQUIRED also
@@ -70,17 +74,29 @@ async function githubHas(path: string): Promise<boolean | undefined> {
   return response.ok ? true : undefined;
 }
 
-if (command === "classify") {
+if (command === "scope") {
+  const stable = stablePackage(packages);
+
+  output("stable", String(stable !== undefined));
+  summary(
+    stable
+      ? `### Stable release: ${stable} is a stable 1.x version; the General Availability gate applies`
+      : "### Not a stable release: 0.x or prerelease versions; the General Availability gate does not apply",
+  );
+} else if (command === "classify") {
   const changesets = countChangesets(join(repoRoot, ".changeset"));
   const decision = await classifyRelease({
     changesets,
     packages,
     readRegistry,
     stableAuthorized: process.env["STRATA_RELEASE_STABLE_1_0"] === "authorized",
+    // Set only by Release's read-only GA job, from `pnpm release:ga:check --publishing`.
+    generalAvailability: process.env["STRATA_GA_VERDICT"] ?? "",
   });
 
   output("state", decision.state);
   output("unpublished", decision.unpublished.join(","));
+  output("stable", String(stablePackage(packages) !== undefined));
   output(
     "release-candidate",
     String(packages.some(({ version }) => /^\d+\.\d+\.\d+-rc\./.test(version))),
@@ -154,6 +170,6 @@ if (command === "classify") {
     process.exitCode = 1;
   }
 } else {
-  console.error("Usage: release-state.ts classify [--prepare] | verify [--published=a,b]");
+  console.error("Usage: release-state.ts scope | classify [--prepare] | verify [--published=a,b]");
   process.exitCode = 2;
 }
