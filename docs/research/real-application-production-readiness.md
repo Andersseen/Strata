@@ -439,4 +439,36 @@ records a choice that has been made and verified. No real-application, deploymen
 
 ## Verification
 
-Filled in from the runs of this branch; see below.
+Local: macOS arm64, Node 22.23.1, run sequentially on the branch.
+
+| Command                                                                                                     | Result                                                                                    |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `install --frozen-lockfile`, `format:check`, `lint`, `typecheck`, `build`                                   | pass                                                                                      |
+| `test` (turbo units, `test:release` 351, `test:performance-tools` 187, `test:ci` coverage)                  | pass (rerun after `www:docs:sync`; the first run failed only on the stale generated docs) |
+| `test:consumer:types`, `test:package-consumer`, `test:analog-packed-di-consumer`                            | pass                                                                                      |
+| `test:full-stack-package-consumer`, `test:full-stack-registry-consumer`, `test:full-stack-frozen-candidate` | pass                                                                                      |
+| `test:full-stack-registry-upgrade-rollback` (0.x → RC)                                                      | pass                                                                                      |
+| `test:node-production:frozen`, `test:node-production`                                                       | pass                                                                                      |
+| `test:full-stack-multi-isolate`, `test:full-stack-adversarial-security`                                     | pass                                                                                      |
+| `test:server-component-ssr-duplicate-install`, `-installed-island`, `-deployment-skew`, `-optimized-deps`   | pass                                                                                      |
+| `STRATA_COMPAT_ANGULAR=22.3.0 test:full-stack-registry-consumer` (lane B)                                   | pass, 475 checks                                                                          |
+| `test:persistent-node` (frozen RC)                                                                          | pass, 108 checks                                                                          |
+| `release:state` / `release:verify` / `release:rc:check --phase=post`                                        | `ALREADY_PUBLISHED` / PASS / GO                                                           |
+| `release:transitions`                                                                                       | 0 unsafe, 0 started for a pending source                                                  |
+| `www:docs:sync`, `www` tests (15), Entwine 0.5.1 `check`, `actionlint`                                      | pass (one pre-existing shellcheck style note in `server-component-registry.yml`)          |
+
+Not run locally, with the reason: `release:rc:rehearse` (the RC is published, and the post phase is the gate that
+applies); `www:build:cloudflare`, `www:test:e2e`, `test:www:server-components` and the Relay suites (covered by the
+hosted "Website and Relay" job, which passed); the performance profiles (no budget-relevant change; Extended
+weekly). The real-consumer suites ran in a scratch copy of ForgeCMS, as described above.
+
+Hosted, on `036fffe`:
+
+- CI 46380821975: success, including aggregate Verify and every packed-consumer, runtime, graph and website job.
+- Registry verification 46380822062 and Entwine 46380821977: success.
+- Extended `production` 46380830834: success.
+  - Persistent Node rehearsal on GitHub-hosted Linux: 0 failing. Cold start 129 ms; RSS 135 → 164 MB over four
+    rounds; SSR p95 30–42 ms.
+  - Angular compatibility lane: 0 failing.
+
+Hosted Linux is a short-lived runner, not a deployment.
