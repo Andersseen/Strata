@@ -41,11 +41,31 @@
       "id": "server-api-real-use",
       "criterion": 2,
       "status": "PARTIAL",
-      "proofs": {},
-      "note": "Real consumer on the RC: guard, controller, authorization, 44/44 Node. Open: out of tree, not deployed, not in use.",
+      "proofs": {
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        },
+        "consumer-lockfile": {
+          "kind": "consumer-lockfile",
+          "repository": "Andersseen/ForgeCMS",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "path": "consumers/strata-editorial/pnpm-lock.yaml"
+        },
+        "consumer-ci": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/ForgeCMS",
+          "runId": 46967782518
+        }
+      },
+      "note": "ForgeCMS #130 adopted rc.0; hosted consumer CI green. Open: deployment.",
       "references": [
         "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
-        "docs/research/real-application-production-readiness.md#the-real-consumer-forgecms-editorial-desk"
+        "docs/research/real-application-production-readiness.md#the-real-consumer-forgecms-editorial-desk",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     },
     {
@@ -57,11 +77,30 @@
           "kind": "hosted-run",
           "repository": "Andersseen/Strata",
           "runId": 46057150465
+        },
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        },
+        "consumer-lockfile": {
+          "kind": "consumer-lockfile",
+          "repository": "Andersseen/ForgeCMS",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "path": "consumers/strata-editorial/pnpm-lock.yaml"
+        },
+        "consumer-ci": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/ForgeCMS",
+          "runId": 46967782518
         }
       },
-      "note": "Real consumer on Angular 22.2.7 and 22.3.0. Open: workerd JIT (upstream); a deployed real application.",
+      "note": "Adopted consumer on Angular 22.2.7, hosted CI green. Open: workerd JIT (upstream); deployment.",
       "references": [
-        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     },
     {
@@ -519,41 +558,105 @@
     {
       "id": "real-application",
       "criterion": 29,
-      "status": "NOT RUN",
-      "proofs": {},
-      "note": "Rehearsal only (out of tree). Open: adoption inside ForgeCMS, deployed, in use.",
+      "status": "PARTIAL",
+      "proofs": {
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        },
+        "consumer-lockfile": {
+          "kind": "consumer-lockfile",
+          "repository": "Andersseen/ForgeCMS",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "path": "consumers/strata-editorial/pnpm-lock.yaml"
+        },
+        "consumer-ci": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/ForgeCMS",
+          "runId": 46967782518
+        }
+      },
+      "note": "Adopted in ForgeCMS #130. Open: deployment and observed actual use.",
       "references": [
-        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     },
     {
       "id": "forgecms-or-equivalent",
       "criterion": 30,
       "status": "PARTIAL",
-      "proofs": {},
-      "note": "ForgeCMS selected; its consumer passes on the RC; Strata has no ForgeCMS dependency. Open: the adoption itself.",
+      "proofs": {
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        },
+        "consumer-lockfile": {
+          "kind": "consumer-lockfile",
+          "repository": "Andersseen/ForgeCMS",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "path": "consumers/strata-editorial/pnpm-lock.yaml"
+        }
+      },
+      "note": "ForgeCMS adopted rc.0; Strata has no ForgeCMS dependency. Open: the dedicated acceptance change that ticks #30.",
       "references": [
-        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     },
     {
       "id": "consumer-operational-record",
       "criterion": 31,
-      "status": "NOT RUN",
-      "proofs": {},
-      "note": "No evidence. Open: deployment and the observation period.",
+      "status": "PARTIAL",
+      "proofs": {
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        },
+        "consumer-lockfile": {
+          "kind": "consumer-lockfile",
+          "repository": "Andersseen/ForgeCMS",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "path": "consumers/strata-editorial/pnpm-lock.yaml"
+        },
+        "consumer-ci": {
+          "kind": "hosted-run",
+          "repository": "Andersseen/ForgeCMS",
+          "runId": 46967782518
+        }
+      },
+      "note": "Revision, tuple and CI recorded. Open: deployment, actual use, observation objectives and results.",
       "references": [
-        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     },
     {
       "id": "consumer-migration-rollback",
       "criterion": 32,
-      "status": "NOT RUN",
-      "proofs": {},
-      "note": "Migration and A->B->A rehearsed out of tree. Open: in the consumer's repository, deployed.",
+      "status": "PARTIAL",
+      "proofs": {
+        "consumer-adoption": {
+          "kind": "consumer-adoption",
+          "repository": "Andersseen/ForgeCMS",
+          "pullRequest": 130,
+          "mergeSha": "067154e60521cf7fd82d87773e1b60183a2b2628",
+          "revision": "067154e60521cf7fd82d87773e1b60183a2b2628"
+        }
+      },
+      "note": "Migration merged in ForgeCMS; its rollback workflow is a rehearsal. Open: deployment, deployed A->B->A, maintainer review.",
       "references": [
-        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed"
+        "docs/research/real-application-production-readiness.md#ga-traceability-reassessed",
+        "docs/research/real-application-production-readiness.md#forgecms-adoption-2026-12-03"
       ]
     }
   ]

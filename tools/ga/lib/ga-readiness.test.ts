@@ -11,6 +11,9 @@ import {
   CONTRACT_PATH,
   GA_CRITERIA,
   GA_MAINTAINER,
+  PERSISTENT_NODE_JOB,
+  PERSISTENT_NODE_ROLLBACK_WORKFLOW,
+  PERSISTENT_NODE_STEP,
   PERSISTENT_NODE_WORKFLOW,
   acceptedProofKinds,
   needsExternalDeployment,
@@ -37,7 +40,7 @@ import type {
 
 /**
  * Deterministic world for the GA gate: git, GitHub and npm are fakes keyed by the real identities in
- * tools/ga/ga-evidence.json, so the committed 7 / 22 / 3 ledger is assessed as it is. A second,
+ * tools/ga/ga-evidence.json, so the committed 7 / 25 / 0 ledger is assessed as it is. A second,
  * fully evidenced synthetic world is the GO baseline every negative control perturbs exactly once.
  */
 
@@ -83,6 +86,14 @@ const P400 = sha("p400");
 const REV = sha("forgecms-revision");
 const ADOPT = sha("forgecms-adoption");
 const NOW = new Date("2026-11-30T12:00:00Z");
+/** The real ForgeCMS adoption the committed ledger records. */
+const FC_SHA = "067154e60521cf7fd82d87773e1b60183a2b2628";
+const FC_LOCK = "consumers/strata-editorial/pnpm-lock.yaml";
+const FC_RUN = 46967782518;
+const CONSUMER_CI = ".github/workflows/strata-editorial.yml";
+const ENVIRONMENT = "production-editorial";
+const URL_ = "https://forge.example";
+const PREVIOUS = sha("forgecms-previous");
 
 // ---------------------------------------------------------------------------
 // Documents
@@ -286,14 +297,15 @@ function world(full: boolean): World {
       PERSISTENT_NODE_WORKFLOW,
       "workflow_dispatch",
       HEAD,
-      ["probe"],
-      `Persistent Node ${RC} external`,
+      [PERSISTENT_NODE_JOB],
+      `Strata ${RC} external persistent Node qualification`,
+      [PERSISTENT_NODE_STEP],
     ),
   );
   add(
     strataRun(
       951,
-      PERSISTENT_NODE_WORKFLOW,
+      PERSISTENT_NODE_ROLLBACK_WORKFLOW,
       "workflow_dispatch",
       HEAD,
       ["probe"],
@@ -305,23 +317,16 @@ function world(full: boolean): World {
       ...strataRun(900, "", "push", REV, ["e2e", "bundle"]),
       repository: CONSUMER,
       headRepository: CONSUMER,
-      path: ".github/workflows/ci.yml",
+      path: CONSUMER_CI,
     },
     CONSUMER,
   );
   add(
     {
-      ...strataRun(
-        901,
-        "",
-        "workflow_dispatch",
-        REV,
-        ["migrate", "rollback"],
-        "Migration and rollback",
-      ),
+      ...strataRun(FC_RUN, "", "push", FC_SHA, ["Strata editorial · Node · workerd · Chromium"]),
       repository: CONSUMER,
       headRepository: CONSUMER,
-      path: ".github/workflows/rollback.yml",
+      path: CONSUMER_CI,
     },
     CONSUMER,
   );
@@ -331,6 +336,7 @@ function world(full: boolean): World {
     [`${REPO}#57`, pull(57, M57)],
     [`${REPO}#400`, pull(400, M400)],
     [`${CONSUMER}#10`, pull(10, ADOPT, "", CONSUMER)],
+    [`${CONSUMER}#130`, pull(130, FC_SHA, "", CONSUMER)],
   ]);
 
   for (const scope of DECISION_SCOPES) {
@@ -380,22 +386,36 @@ function world(full: boolean): World {
     dirty: [],
     runs,
     pulls,
-    files: new Map([[`${CONSUMER}:${REV}:pnpm-lock.yaml`, PNPM_LOCK]]),
+    files: new Map([
+      [`${CONSUMER}:${REV}:pnpm-lock.yaml`, PNPM_LOCK],
+      [`${CONSUMER}:${FC_SHA}:${FC_LOCK}`, PNPM_LOCK],
+    ]),
     ancestry: new Map([
       [`${CONSUMER}:${ADOPT}...${REV}`, "ahead"],
       [`${CONSUMER}:${REV}...main`, "identical"],
+      [`${CONSUMER}:${FC_SHA}...${FC_SHA}`, "identical"],
+      [`${CONSUMER}:${FC_SHA}...main`, "identical"],
     ]),
-    deployments: new Map([
-      [
-        `${CONSUMER}:77`,
+    deployments: new Map(
+      (
+        [
+          [77, REV, "2026-11-05"],
+          [81, PREVIOUS, "2026-11-21"],
+          [82, REV, "2026-11-22"],
+          [83, PREVIOUS, "2026-11-23"],
+        ] as const
+      ).map(([id, deployed, day]) => [
+        `${CONSUMER}:${id}`,
         {
-          id: 77,
-          sha: REV,
-          environment: "production",
-          statuses: [{ state: "success", environmentUrl: "https://forge.example" }],
+          repository: CONSUMER,
+          id,
+          createdAt: `${day}T10:00:00Z`,
+          sha: deployed,
+          environment: ENVIRONMENT,
+          statuses: [{ state: "success", environmentUrl: URL_ }],
         },
-      ],
-    ]),
+      ]),
+    ),
     registry,
     rcPost: () => Promise.resolve({ verdict: "GO", blockers: [] }),
     ledger: full
@@ -435,7 +455,6 @@ function fullLedger(): World["ledger"] {
     "persistent-node-qualification": 950,
     "persistent-node-upgrade-rollback": 951,
     "consumer-ci": 900,
-    "consumer-rollback": 901,
   };
   const proofFor = (key: string, criterion: number): GaProof => {
     if (key === "acceptance") {
@@ -481,6 +500,13 @@ function fullLedger(): World["ledger"] {
         repository: CONSUMER,
         deploymentId: 77,
         url: "https://forge.example",
+      };
+    if (key === "consumer-rollback")
+      return {
+        kind: "deployment-sequence",
+        repository: CONSUMER,
+        deploymentIds: [81, 82, 83],
+        url: URL_,
       };
     if (key === "consumer-observation")
       return { kind: "observation", report: OBSERVATION, start: "2026-11-01", end: "2026-11-20" };
@@ -586,6 +612,13 @@ const assess = (w: World): Promise<GaAssessment> => assessGa(facts(w));
 const row = (w: World, id: string): Row =>
   w.ledger.criteria.find((candidate) => candidate.id === id)!;
 const run = (w: World, id: number, repository = REPO): Run => w.runs.get(`${repository}:${id}`)!;
+const deployment = (w: World, id: number): DeepMutable<DeploymentDetail> =>
+  w.deployments.get(`${CONSUMER}:${id}`)!;
+const sequence = (w: World): { repository: string; deploymentIds: number[] } =>
+  row(w, "consumer-migration-rollback").proofs["consumer-rollback"] as {
+    repository: string;
+    deploymentIds: number[];
+  };
 const reasons = (a: GaAssessment): string =>
   a.blockers.map((b) => `${b.id}: ${b.reason}`).join("\n");
 
@@ -635,7 +668,7 @@ describe("GA catalog", () => {
   });
 });
 
-describe("the committed ledger (7 PASS / 22 PARTIAL / 0 BLOCKED / 3 NOT RUN)", () => {
+describe("the committed ledger (7 PASS / 25 PARTIAL / 0 BLOCKED / 0 NOT RUN)", () => {
   it("is structurally valid", () => {
     expect(gaLedgerProblems(REAL_LEDGER, NAMES)).toEqual([]);
   });
@@ -644,7 +677,7 @@ describe("the committed ledger (7 PASS / 22 PARTIAL / 0 BLOCKED / 3 NOT RUN)", (
     const a = await assess(world(false));
 
     expect(a.verdict).toBe("NO-GO");
-    expect(a.counts).toEqual({ PASS: 7, PARTIAL: 22, BLOCKED: 0, "NOT RUN": 3 });
+    expect(a.counts).toEqual({ PASS: 7, PARTIAL: 25, BLOCKED: 0, "NOT RUN": 0 });
     expect([...a.verified].sort()).toEqual(
       [
         "no-legacy-decorators",
@@ -658,7 +691,7 @@ describe("the committed ledger (7 PASS / 22 PARTIAL / 0 BLOCKED / 3 NOT RUN)", (
     );
     expect(a.blockers.filter((b) => b.severity < 3)).toEqual([]);
     expect(a.blockers).toHaveLength(25);
-    expect(a.blockers.slice(0, 3).map((b) => b.criterion)).toEqual([29, 31, 32]);
+    expect(a.blockers.slice(0, 3).map((b) => b.criterion)).toEqual([2, 3, 10]);
   });
 
   it("is deterministic", async () => {
@@ -725,14 +758,21 @@ describe("the committed ledger (7 PASS / 22 PARTIAL / 0 BLOCKED / 3 NOT RUN)", (
                         deploymentId: 1,
                         url: "https://x.example",
                       }
-                    : slot.spec.kind === "consumer-lockfile"
+                    : slot.spec.kind === "deployment-sequence"
                       ? {
-                          kind: "consumer-lockfile",
+                          kind: "deployment-sequence",
                           repository: CONSUMER,
-                          revision: REV,
-                          path: "pnpm-lock.yaml",
+                          deploymentIds: [1, 2, 3],
+                          url: "https://x.example",
                         }
-                      : { kind: "published-tuple" };
+                      : slot.spec.kind === "consumer-lockfile"
+                        ? {
+                            kind: "consumer-lockfile",
+                            repository: CONSUMER,
+                            revision: REV,
+                            path: "pnpm-lock.yaml",
+                          }
+                        : { kind: "published-tuple" };
       }
     }
     w.contract = ALL_TICKED;
@@ -1178,7 +1218,7 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   [
     "staging deployment",
     (w) => void (w.deployments.get(`${CONSUMER}:77`)!.environment = "staging"),
-    /not production/,
+    /is to staging, not production-editorial/,
   ],
   [
     "failed deployment",
@@ -1217,9 +1257,144 @@ const NEGATIVE_CONTROLS: Mutation[] = [
     /claims PASS without consumer-rollback/,
   ],
   [
-    "rollback run that is not a rollback",
-    (w) => void (run(w, 901, CONSUMER).title = "Migration"),
-    /does not name rollback/,
+    "adoption merged into another branch",
+    (w) => void Object.assign(w.pulls.get(`${CONSUMER}#10`)!, { baseRef: "develop" }),
+    /merged into develop, not main/,
+  ],
+  [
+    "adoption merge SHA differs",
+    (w) => {
+      Object.assign(w.pulls.get(`${CONSUMER}#10`)!, { mergeSha: sha("other") });
+      w.ancestry.set(`${CONSUMER}:${sha("other")}...${REV}`, "ahead");
+    },
+    /the ledger records/,
+  ],
+  [
+    "general CI offered as consumer CI",
+    (w) => void (run(w, 900, CONSUMER).path = ".github/workflows/ci.yml"),
+    /not \.github\/workflows\/strata-editorial\.yml/,
+  ],
+  [
+    "consumer CI dispatched instead of pushed",
+    (w) => void (run(w, 900, CONSUMER).event = "workflow_dispatch"),
+    /triggered by workflow_dispatch/,
+  ],
+  [
+    "consumer CI on another branch",
+    (w) => void (run(w, 900, CONSUMER).headBranch = "feature"),
+    /not main/,
+  ],
+  [
+    "failed consumer CI job",
+    (w) => void (run(w, 900, CONSUMER).jobs[0]!.conclusion = "failure"),
+    /job "e2e" is completed\/failure/,
+  ],
+  [
+    "incomplete consumer CI job",
+    (w) => {
+      Object.assign(run(w, 900, CONSUMER).jobs[0]!, { status: "in_progress", conclusion: null });
+    },
+    /job "e2e" is in_progress\/none/,
+  ],
+
+  // Deployment identity, for the single deployment (77) and the A -> B -> A sequence (81, 82, 83)
+  [
+    "the public website's production environment",
+    (w) => void (deployment(w, 77).environment = "production"),
+    /is to production, not production-editorial/,
+  ],
+  [
+    "deployment of another repository",
+    (w) => void (deployment(w, 77).repository = "evil/ForgeCMS"),
+    /belongs to evil\/ForgeCMS/,
+  ],
+  [
+    "deployment without a status",
+    (w) => void (deployment(w, 77).statuses = []),
+    /last status is absent/,
+  ],
+  [
+    "http deployment URL",
+    (w) => {
+      deployment(w, 77).statuses[0]!.environmentUrl = "http://forge.example";
+      (row(w, "real-application").proofs["consumer-deployment"] as { url: string }).url =
+        "http://forge.example";
+    },
+    /https required/,
+  ],
+  [
+    "deployment URL mismatch",
+    (w) => void (deployment(w, 77).statuses[0]!.environmentUrl = "https://other.example"),
+    /serves https:\/\/other\.example/,
+  ],
+  [
+    "upgrade without a rollback (A -> B)",
+    (w) => void (sequence(w).deploymentIds = [81, 82]),
+    /three distinct deployment ids/,
+  ],
+  [
+    "one deployment counted twice",
+    (w) => void (sequence(w).deploymentIds = [81, 82, 81]),
+    /three distinct deployment ids/,
+  ],
+  ["A -> B -> C", (w) => void (deployment(w, 83).sha = sha("third")), /not the retained previous/],
+  [
+    "middle deployment is not the adopted revision",
+    (w) => void (deployment(w, 82).sha = sha("other")),
+    /middle deployment/,
+  ],
+  [
+    "nothing upgraded (B -> B -> B)",
+    (w) => {
+      deployment(w, 81).sha = REV;
+      deployment(w, 83).sha = REV;
+    },
+    /nothing was upgraded/,
+  ],
+  [
+    "rollback out of order",
+    (w) => void (deployment(w, 83).createdAt = "2026-11-20T10:00:00Z"),
+    /not chronological/,
+  ],
+  [
+    "rollback without timestamps",
+    (w) => void (deployment(w, 82).createdAt = ""),
+    /not chronological/,
+  ],
+  [
+    "rollback in another environment",
+    (w) => void (deployment(w, 81).environment = "staging"),
+    /deployment 81 is to staging/,
+  ],
+  [
+    "failed rollback deployment",
+    (w) => void (deployment(w, 83).statuses[0]!.state = "failure"),
+    /deployment 83 last status is failure/,
+  ],
+  [
+    "rollback to another URL",
+    (w) => void (deployment(w, 83).statuses[0]!.environmentUrl = "https://other.example"),
+    /deployment 83 serves https:\/\/other\.example/,
+  ],
+  [
+    "rollback of another repository",
+    (w) => void (sequence(w).repository = "evil/ForgeCMS"),
+    /rollback is recorded in evil\/ForgeCMS/,
+  ],
+  [
+    "missing rollback deployment record",
+    (w) => void w.deployments.delete(`${CONSUMER}:81`),
+    /consumer-rollback: proof could not be read/,
+  ],
+  [
+    "local rehearsal offered as the deployed rollback",
+    (w) =>
+      void (row(w, "consumer-migration-rollback").proofs["consumer-rollback"] = {
+        kind: "hosted-run",
+        repository: CONSUMER,
+        runId: FC_RUN,
+      }),
+    /needs deployment-sequence proof, not hosted-run/,
   ],
 
   // Persistent Node
@@ -1235,8 +1410,18 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "persistent run of another tuple",
-    (w) => void (run(w, 950).title = "Persistent Node 0.17.0 external"),
-    /does not name 1\.0\.0-rc\.0/,
+    (w) => void (run(w, 950).title = "Strata 0.17.0 external persistent Node qualification"),
+    /does not name Strata 1\.0\.0-rc\.0/,
+  ],
+  [
+    "external qualification offered as the upgrade and rollback",
+    (w) =>
+      void (row(w, "node-runtime").proofs["persistent-node-upgrade-rollback"] = {
+        kind: "hosted-run",
+        repository: REPO,
+        runId: 950,
+      }),
+    /not \.github\/workflows\/persistent-node-external-rollback\.yml/,
   ],
   [
     "persistent run off main",
@@ -1335,6 +1520,32 @@ describe("consumer lockfiles", () => {
     expect(lockfileProblems(lock, "pnpm-lock.yaml", candidate).join()).toMatch(/0\.2\.2, not/);
   });
 
+  const importer = (specifier: string, version: string): string =>
+    `importers:\n  .:\n    dependencies:\n      '@strata-sc/core':\n        specifier: ${specifier}\n        version: ${version}\n${PNPM_LOCK}`;
+
+  it("accepts exact importer entries", () => {
+    expect(lockfileProblems(importer(RC, RC), "pnpm-lock.yaml", candidate)).toEqual([]);
+  });
+
+  it.each([
+    ["a workspace dependency", importer("workspace:*", "link:../core"), /local path or workspace/],
+    ["a linked importer", importer(RC, "link:../core"), /local path or workspace/],
+    ["a range specifier", importer(`^${RC}`, RC), /depends on @strata-sc\/core as/],
+    ["another resolved version", importer(RC, "0.2.2"), /-> 0\.2\.2/],
+    [
+      "a missing package",
+      PNPM_LOCK.replace(`'@strata-sc/analog@${RC}'`, "'other@1.0.0'"),
+      /does not install @strata-sc\/analog/,
+    ],
+    [
+      "another version",
+      PNPM_LOCK.replace(`'@strata-sc/core@${RC}'`, "'@strata-sc/core@1.0.0-rc.1'"),
+      /1\.0\.0-rc\.1, not/,
+    ],
+  ])("refuses %s", (_label, lock, pattern) => {
+    expect(lockfileProblems(lock, "pnpm-lock.yaml", candidate).join()).toMatch(pattern);
+  });
+
   it("reads npm lockfiles and refuses non-registry tarballs", () => {
     const lock = JSON.stringify({
       packages: Object.fromEntries(
@@ -1368,6 +1579,6 @@ describe("report output", () => {
     const text = formatAssessment(await assess(world(false)), true);
 
     expect(text).toContain("REPORT ONLY");
-    expect(text).toMatch(/PASS:\s+7\n\s+PARTIAL:\s+22\n\s+BLOCKED:\s+0\n\s+NOT RUN:\s+3/);
+    expect(text).toMatch(/PASS:\s+7\n\s+PARTIAL:\s+25\n\s+BLOCKED:\s+0\n\s+NOT RUN:\s+0/);
   });
 });
