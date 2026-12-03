@@ -1,0 +1,77 @@
+name: Qualify an external persistent Node target
+
+# Manually triggered probe of a persistent Node deployment that an operator already runs
+# (docs/DEPLOYMENT-NODE.md). It is the hosted proof of the GA criterion slot
+# `persistent-node-qualification` (docs/specs/005-general-availability-readiness.md).
+#
+# - It only reads: HTTPS probes of health, build identity, the request-URL trust boundary behind the proxy,
+#   authorization, SSR failure behavior and a sampled workload. It deploys nothing, publishes nothing, opens
+#   no SSH session and runs nothing on the target.
+# - It does NOT upgrade or roll back the target, and cannot satisfy `persistent-node-upgrade-rollback`.
+# - The target is never a dispatch input: it comes from the variables STRATA_PERSISTENT_NODE_ORIGIN and
+#   STRATA_PERSISTENT_NODE_BUILD_ID of the protected environment `persistent-node-production`. The
+#   maintainer creates that environment (main only, required reviewer); either variable missing fails.
+# - `version` only names the run, and must equal the candidate in tools/ga/ga-evidence.json. The probe
+#   checks the build identity the target serves; it cannot read which packages the operator installed.
+run-name: Strata ${{ inputs.version }} external persistent Node qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "GA candidate deployed on the target, e.g. 1.0.0-rc.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: persistent-node-external
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    name: Qualify the external persistent Node target
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: persistent-node-production
+    env:
+      STRATA_PERSISTENT_NODE_ORIGIN: ${{ vars.STRATA_PERSISTENT_NODE_ORIGIN }}
+      STRATA_PERSISTENT_NODE_BUILD_ID: ${{ vars.STRATA_PERSISTENT_NODE_BUILD_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Require the candidate version and a configured target
+        run: node --experimental-strip-types tools/ga/external-target.ts
+        env:
+          STRATA_PERSISTENT_NODE_VERSION: ${{ inputs.version }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the external qualification
+        run: node --experimental-strip-types tools/server-components/persistent-node.ts "--external=$STRATA_PERSISTENT_NODE_ORIGIN"
+        env:
+          STRATA_PERSISTENT_NODE_OUT: ${{ runner.temp }}/persistent-node-external.json
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: persistent-node-external-evidence
+          path: ${{ runner.temp }}/persistent-node-external.json
+          if-no-files-found: warn
+          retention-days: 90

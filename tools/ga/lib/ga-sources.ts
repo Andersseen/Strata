@@ -20,7 +20,10 @@ export interface PullRequestDetail {
 }
 
 export interface DeploymentDetail {
+  /** owner/name from the record itself, not from the request. */
+  readonly repository: string;
   readonly id: number;
+  readonly createdAt: string;
   readonly sha: string;
   readonly environment: string;
   /** Newest first, as GitHub lists them. */
@@ -183,6 +186,8 @@ export function createGaHostedReader(
       }
 
       return {
+        repository: text(deployment["repository_url"]).replace("https://api.github.com/repos/", ""),
+        createdAt: text(deployment["created_at"]),
         id: deployment["id"],
         sha: text(deployment["sha"]),
         environment: text(deployment["environment"]),

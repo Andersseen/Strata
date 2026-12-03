@@ -8,6 +8,10 @@ Started 2026-11-30 on `main` at `9a5872722dadcdb622825376dfebb132f8eb12c1` (the 
 `release/ga-readiness-gate`, created `--no-track` and pushed only to an explicit `refs/heads/` destination.
 Spec: [SPEC-005](../specs/005-general-availability-readiness.md).
 
+**Update 2026-12-03:** ForgeCMS adopted RC0 and the proof contracts were tightened; see
+[Adoption and evidence hardening](#adoption-and-evidence-hardening-2026-12-03). The sections before it record
+2026-11-30.
+
 **Verdict: NO-GO, as expected.** The gate verifies the 7 PASS criteria live and blocks on the other 25. A
 stable `1.x` can no longer be published with the authorization variable alone. Nothing was published,
 deployed or decided on the maintainer's behalf, and no package source changed.
@@ -203,3 +207,24 @@ commits, clean tree).
 Not run locally: the Extended suites, the deployed Cloudflare qualifications and the website e2e. Nothing in
 them changed except the new non-authorizing GA report job, and hosted CI runs the website and Relay job. No
 publication, deployment or workflow dispatch was performed.
+
+## Adoption and evidence hardening (2026-12-03)
+
+Branch `release/ga-consumer-adoption-evidence` from `main` `88ceed5` (the merge of #218). Evidence and details:
+[ForgeCMS adoption](real-application-production-readiness.md#forgecms-adoption-2026-12-03).
+
+**Matrix:** PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0. **NO-GO.** Open, in the gate's order: ForgeCMS deployment,
+observation and rollback; the persistent Node target; the Cloudflare decisions; the other maintainer decisions.
+
+Gaps closed in the gate:
+
+| Before                                                                                  | Now                                                                                          |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Any green consumer push run counted as consumer CI                                      | Only the consumer's allowlisted workflow, on its branch                                      |
+| A deployment to `production` counted, though ForgeCMS uses it for its website           | `production-editorial`, from `APPROVED_CONSUMERS`; repository checked on the record itself   |
+| A `workflow_dispatch` run titled "rollback" counted, so a local rehearsal could pass it | `deployment-sequence`: three successful GitHub deployments A → B → A, chronological, one URL |
+| Persistent qualification and upgrade/rollback shared one workflow, told apart by title  | Distinct workflows; the qualification one exists, the rollback one does not                  |
+| A `link:` importer beside a registry entry passed the lockfile check                    | Every importer entry must name and resolve the exact candidate                               |
+
+The statement above that `persistent-node-external.yml` does not exist, and the one that ForgeCMS has not adopted
+RC0, are no longer current.

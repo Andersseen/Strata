@@ -40,7 +40,7 @@ export type RunBinding = "rc-candidate" | "rc-tuple" | "rc-publication" | "main"
 export interface HostedRunSlot {
   readonly kind: "hosted-run";
   readonly source: "strata" | "consumer";
-  /** Exact workflow path. Required for Strata runs; a consumer names its own workflows. */
+  /** Exact workflow path. Required for Strata runs; a consumer's is code-defined in APPROVED_CONSUMERS. */
   readonly workflow?: string;
   readonly events: readonly string[];
   /** Exact job names that must each conclude `success`, or "all": at least one job, every one `success`. */
@@ -72,8 +72,13 @@ export type SlotSpec =
   | { readonly kind: "consumer-adoption" }
   /** The consumer lockfile at its revision resolves the exact RC tuple from npm, integrity included. */
   | { readonly kind: "consumer-lockfile" }
-  /** A GitHub deployment of the consumer revision to `production`, last status `success`. */
+  /** A GitHub deployment of the consumer revision to its allowlisted environment, last status `success`. */
   | { readonly kind: "deployment" }
+  /**
+   * Three GitHub deployments A -> B -> A in that environment: previous revision, adopted revision, previous
+   * revision again. A workflow run or its artifacts (a rehearsal included) can never fill it.
+   */
+  | { readonly kind: "deployment-sequence" }
   /** An observation report in this repository spanning at least `minDays` up to a past date. */
   | {
       readonly kind: "observation";
@@ -111,14 +116,28 @@ export const GA_MAINTAINER = "Andersseen";
 export const CONTRACT_PATH = "docs/RELEASE-1.0.md";
 
 /**
- * External consumers whose evidence can count, with the login that must merge their adoption. A
+ * External consumers whose evidence can count: the login that must merge their adoption, the branch it
+ * merges into, the one workflow that is their consumer CI, and the one GitHub environment their
+ * deployments must target. None of these can come from the ledger. A
  * replacement for ForgeCMS (criterion 30: "if replaced, record suitability and equivalent coverage") is a
  * reviewed change to this list, never a ledger entry.
  */
-export const APPROVED_CONSUMERS: Readonly<
-  Record<string, { readonly maintainer: string; readonly branch: string }>
-> = {
-  "Andersseen/ForgeCMS": { maintainer: "Andersseen", branch: "main" },
+export interface ApprovedConsumer {
+  readonly maintainer: string;
+  readonly branch: string;
+  readonly ciWorkflow: string;
+  readonly deploymentEnvironment: string;
+}
+
+export const APPROVED_CONSUMERS: Readonly<Record<string, ApprovedConsumer>> = {
+  "Andersseen/ForgeCMS": {
+    maintainer: "Andersseen",
+    branch: "main",
+    // Not ci.yml: ForgeCMS's general CI does not build or qualify the Strata consumer.
+    ciWorkflow: ".github/workflows/strata-editorial.yml",
+    // `production` already records the public website and demos, so the editorial app gets its own.
+    deploymentEnvironment: "production-editorial",
+  },
 };
 
 /** Floors the gate enforces. An agreed objective (decision `observation-objectives`) can only be longer. */
@@ -130,12 +149,19 @@ const EXTENDED = ".github/workflows/extended.yml";
 const RELEASE = ".github/workflows/release.yml";
 const DEPLOYED = ".github/workflows/full-stack-deployed-cloudflare.yml";
 /**
- * The persistent-Node qualification must come from a reviewed workflow that probes the named external
- * target (`pnpm test:persistent-node -- --external=<origin>`). It does not exist yet: adding it is part of
- * the maintainer-authorized persistent deployment. Until then nothing can satisfy these slots; the
- * GitHub-hosted rehearsal in Extended is a short-lived runner and never counts.
+ * The persistent-Node qualification must come from the reviewed workflow that probes the target named in
+ * the protected `persistent-node-production` environment. It deploys nothing, so it cannot prove an upgrade
+ * or a rollback; the GitHub-hosted rehearsal in Extended is a short-lived runner and never counts.
  */
 export const PERSISTENT_NODE_WORKFLOW = ".github/workflows/persistent-node-external.yml";
+export const PERSISTENT_NODE_JOB = "Qualify the external persistent Node target";
+export const PERSISTENT_NODE_STEP = "Run the external qualification";
+/**
+ * Reserved for a real upgrade and rollback of the persistent target. It does not exist yet, so nothing can
+ * satisfy that slot until a reviewed change adds the workflow.
+ */
+export const PERSISTENT_NODE_ROLLBACK_WORKFLOW =
+  ".github/workflows/persistent-node-external-rollback.yml";
 
 const FROZEN_JOB = "Frozen release candidate (npm ci of the captured tree; Node + local workerd)";
 const NODE_FROZEN_JOB =
@@ -262,7 +288,8 @@ const consumerCi: Slot = {
 };
 const consumerDeployment: Slot = {
   key: "consumer-deployment",
-  evidence: "A production deployment of the adopted revision, last status success",
+  evidence:
+    "A deployment of the adopted revision to the consumer's allowlisted environment, last status success",
   spec: { kind: "deployment" },
 };
 const consumerObservation: Slot = {
@@ -273,15 +300,8 @@ const consumerObservation: Slot = {
 const consumerRollback: Slot = {
   key: "consumer-rollback",
   evidence:
-    "The consumer's migration and rollback workflow on the adopted revision, every job success",
-  spec: {
-    kind: "hosted-run",
-    source: "consumer",
-    events: ["workflow_dispatch"],
-    jobs: "all",
-    titleIncludes: ["rollback"],
-    binding: "consumer",
-  },
+    "Three successful GitHub deployments A -> B -> A, B being the adopted revision (never a rehearsal run)",
+  spec: { kind: "deployment-sequence" },
 };
 
 const persistentQualification: Slot = {
@@ -292,8 +312,9 @@ const persistentQualification: Slot = {
     source: "strata",
     workflow: PERSISTENT_NODE_WORKFLOW,
     events: ["workflow_dispatch"],
-    jobs: "all",
-    titleIncludes: ["{rc}", "external"],
+    jobs: [PERSISTENT_NODE_JOB],
+    steps: [PERSISTENT_NODE_STEP],
+    titleIncludes: ["Strata {rc} external persistent Node qualification"],
     binding: "main",
   },
 };
@@ -303,7 +324,7 @@ const persistentUpgrade: Slot = {
   spec: {
     kind: "hosted-run",
     source: "strata",
-    workflow: PERSISTENT_NODE_WORKFLOW,
+    workflow: PERSISTENT_NODE_ROLLBACK_WORKFLOW,
     events: ["workflow_dispatch"],
     jobs: "all",
     titleIncludes: ["{rc}", "upgrade-rollback"],
@@ -679,6 +700,7 @@ export const needsExternalDeployment = (criterion: GaCriterion): boolean =>
   criterion.slots.some(
     ({ spec }) =>
       spec.kind === "deployment" ||
+      spec.kind === "deployment-sequence" ||
       (spec.kind === "hosted-run" && (spec.source === "consumer" || spec.binding === "main")),
   );
 

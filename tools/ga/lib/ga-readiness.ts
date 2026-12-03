@@ -12,6 +12,7 @@ import {
   TRACK_ORDER,
 } from "./ga-catalog.ts";
 import type {
+  ApprovedConsumer,
   GaCriterion,
   GaStatus,
   GaTrack,
@@ -66,6 +67,13 @@ export type GaProof =
       readonly kind: "deployment";
       readonly repository: string;
       readonly deploymentId: number;
+      readonly url: string;
+    }
+  | {
+      readonly kind: "deployment-sequence";
+      readonly repository: string;
+      /** In order: the previous revision, the adopted revision, the rollback to the previous one. */
+      readonly deploymentIds: readonly number[];
       readonly url: string;
     }
   | {
@@ -124,6 +132,7 @@ const PROOF_KEYS: Record<GaProof["kind"], readonly string[]> = {
   "consumer-adoption": ["kind", "mergeSha", "pullRequest", "repository", "revision"],
   "consumer-lockfile": ["kind", "path", "repository", "revision"],
   deployment: ["deploymentId", "kind", "repository", "url"],
+  "deployment-sequence": ["deploymentIds", "kind", "repository", "url"],
   observation: ["end", "kind", "report", "start"],
 };
 
@@ -154,6 +163,13 @@ function proofProblems(label: string, proof: unknown, spec: SlotSpec): string[] 
   }
   for (const key of ["runId", "pullRequest", "deploymentId"]) {
     if (key in proof && !isCount(proof[key])) problems.push(`${label}.${key} is not a positive id`);
+  }
+  if ("deploymentIds" in proof) {
+    const ids = proof["deploymentIds"];
+
+    if (!Array.isArray(ids) || ids.length !== 3 || !ids.every(isCount) || new Set(ids).size !== 3) {
+      problems.push(`${label}.deploymentIds is not three distinct deployment ids (A, B, A)`);
+    }
   }
   for (const key of ["mergeSha", "revision"]) {
     if (key in proof && (typeof proof[key] !== "string" || !SHA.test(proof[key]))) {
@@ -420,6 +436,20 @@ export function lockfileProblems(
   if (!path.endsWith("pnpm-lock.yaml")) return [`${path} is not a pnpm or npm lockfile`];
 
   for (const [name, expected] of Object.entries(candidate.packages)) {
+    // Importer entries: what each project asks for and gets. Both must be the exact candidate.
+    const importer = new RegExp(
+      `^\\s+'?${escape(name)}'?:\\s*\\n\\s+specifier: (.+)\\n\\s+version: (.+)$`,
+      "gm",
+    );
+
+    for (const [, specifier, version] of content.matchAll(importer)) {
+      if (/^(link|file|workspace):/.test(specifier!) || /^(link|file|workspace):/.test(version!)) {
+        problems.push(`${path} resolves ${name} from a local path or workspace`);
+      } else if (specifier !== candidate.rc || version!.split("(")[0] !== candidate.rc) {
+        problems.push(`${path} depends on ${name} as ${specifier} -> ${version!.split("(")[0]}`);
+      }
+    }
+
     const key = new RegExp(
       `^ {2}'?${escape(name)}@([^':(\\s]+)'?:\\s*\\n\\s+resolution: \\{([^}]*)\\}`,
       "gm",
@@ -538,7 +568,7 @@ interface Context {
 interface Consumer {
   readonly repository: string;
   readonly revision: string;
-  readonly branch: string;
+  readonly approved: ApprovedConsumer;
 }
 
 function runProblems(
@@ -553,12 +583,15 @@ function runProblems(
     problems.push(reason);
   };
 
-  if (spec.workflow) {
+  const workflow =
+    spec.source === "consumer" ? consumer?.approved.ciWorkflow : (spec.workflow ?? undefined);
+
+  if (workflow) {
     checkRunIdentity(
       run,
       {
         kind: "hosted-run",
-        workflow: spec.workflow,
+        workflow,
         events: spec.events,
         jobs: spec.jobs === "all" ? [] : spec.jobs,
         ...(spec.steps ? { steps: spec.steps } : {}),
@@ -567,10 +600,7 @@ function runProblems(
       add,
     );
   } else {
-    if (run.repository !== repository || run.headRepository !== repository) {
-      add(`run ${run.id} is not from ${repository}`);
-    }
-    if (!spec.events.includes(run.event)) add(`run ${run.id} was triggered by ${run.event}`);
+    add(`run ${run.id} has no code-defined workflow to be checked against`);
   }
   if (run.status !== "completed" || run.conclusion !== "success") {
     add(`run ${run.id} is ${run.status}/${run.conclusion ?? "none"}, not a success`);
@@ -620,8 +650,8 @@ function runProblems(
       if (run.headSha !== consumer.revision) {
         add(`run ${run.id} ran on ${run.headSha}, not the adopted revision ${consumer.revision}`);
       }
-      if (run.event === "push" && run.headBranch !== consumer.branch) {
-        add(`run ${run.id} is a push to ${run.headBranch}, not ${consumer.branch}`);
+      if (run.headBranch !== consumer.approved.branch) {
+        add(`run ${run.id} ran on ${run.headBranch}, not ${consumer.approved.branch}`);
       }
     }
   }
@@ -720,10 +750,37 @@ async function consumerAdoption(
   return {
     consumer:
       problems.length === 0
-        ? { repository: proof.repository, revision: proof.revision, branch: approved.branch }
+        ? { repository: proof.repository, revision: proof.revision, approved }
         : null,
     problems,
   };
+}
+
+/** What every deployment that counts must be, whatever revision it carries. */
+function targetProblems(deployment: DeploymentDetail, url: string, consumer: Consumer): string[] {
+  const problems: string[] = [];
+  const latest = deployment.statuses[0];
+  const environment = consumer.approved.deploymentEnvironment;
+  const label = `deployment ${deployment.id}`;
+
+  if (deployment.repository !== consumer.repository) {
+    problems.push(
+      `${label} belongs to ${deployment.repository || "no repository"}, not ${consumer.repository}`,
+    );
+  }
+  if (deployment.environment !== environment) {
+    problems.push(`${label} is to ${deployment.environment}, not ${environment}`);
+  }
+  if (latest?.state !== "success") {
+    problems.push(`${label} last status is ${latest?.state ?? "absent"}`);
+  }
+  if (!url.startsWith("https://") || latest?.environmentUrl !== url) {
+    problems.push(
+      `${label} serves ${latest?.environmentUrl || "no URL"}, the ledger says ${url} (https required)`,
+    );
+  }
+
+  return problems;
 }
 
 function deploymentProblems(
@@ -731,23 +788,54 @@ function deploymentProblems(
   proof: Extract<GaProof, { kind: "deployment" }>,
   consumer: Consumer,
 ): string[] {
-  const problems: string[] = [];
-  const latest = deployment.statuses[0];
+  const problems = targetProblems(deployment, proof.url, consumer);
 
-  if (deployment.environment !== "production") {
-    problems.push(`deployment ${deployment.id} is to ${deployment.environment}, not production`);
-  }
   if (deployment.sha !== consumer.revision) {
     problems.push(
       `deployment ${deployment.id} deployed ${deployment.sha}, not the adopted revision`,
     );
   }
-  if (latest?.state !== "success") {
-    problems.push(`deployment ${deployment.id} last status is ${latest?.state ?? "absent"}`);
+
+  return problems;
+}
+
+/** A -> B -> A on one environment and URL: the previous revision, the adopted one, the previous one again. */
+function sequenceProblems(
+  deployments: readonly DeploymentDetail[],
+  proof: Extract<GaProof, { kind: "deployment-sequence" }>,
+  consumer: Consumer,
+): string[] {
+  const [first, middle, last] = deployments as [
+    DeploymentDetail,
+    DeploymentDetail,
+    DeploymentDetail,
+  ];
+  const problems = deployments.flatMap((deployment, index) => [
+    ...targetProblems(deployment, proof.url, consumer),
+    ...(deployment.id === proof.deploymentIds[index]
+      ? []
+      : [`GitHub answered deployment ${deployment.id} for ${proof.deploymentIds[index]}`]),
+  ]);
+
+  if (middle.sha !== consumer.revision) {
+    problems.push(`the middle deployment is ${middle.sha}, not the adopted revision`);
   }
-  if (!proof.url.startsWith("https://") || latest?.environmentUrl !== proof.url) {
+  if (first.sha !== last.sha) {
+    problems.push(`the rollback deployed ${last.sha}, not the retained previous ${first.sha}`);
+  }
+  if (first.sha === middle.sha) {
+    problems.push("the previous revision is the adopted revision: nothing was upgraded");
+  }
+
+  const [a, b, c] = deployments.map(({ createdAt }) => Date.parse(createdAt)) as [
+    number,
+    number,
+    number,
+  ];
+
+  if (!(a < b && b < c)) {
     problems.push(
-      `deployment ${deployment.id} serves ${latest?.environmentUrl || "no URL"}, the ledger says ${proof.url}`,
+      `the deployments are not chronological: ${deployments.map((d) => d.createdAt || "?").join(", ")}`,
     );
   }
 
@@ -857,6 +945,23 @@ async function slotProblems(
         return deploymentProblems(
           await context.hosted.deployment(deployment.repository, deployment.deploymentId),
           deployment,
+          consumer,
+        );
+      }
+      case "deployment-sequence": {
+        const sequence = proof as Extract<GaProof, { kind: "deployment-sequence" }>;
+
+        if (!consumer)
+          return ["the rollback needs a verified consumer adoption in the same criterion"];
+        if (sequence.repository !== consumer.repository) {
+          return [`rollback is recorded in ${sequence.repository}, not ${consumer.repository}`];
+        }
+
+        return sequenceProblems(
+          await Promise.all(
+            sequence.deploymentIds.map((id) => context.hosted.deployment(sequence.repository, id)),
+          ),
+          sequence,
           consumer,
         );
       }

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { GA_CRITERIA, PERSISTENT_NODE_WORKFLOW } from "../../ga/lib/ga-catalog.ts";
+import { GA_CRITERIA, PERSISTENT_NODE_ROLLBACK_WORKFLOW } from "../../ga/lib/ga-catalog.ts";
 import type { HostedRunSlot } from "../../ga/lib/ga-catalog.ts";
 
 /**
@@ -141,7 +141,7 @@ describe("GA catalog names exist in their workflows", () => {
       .map(({ key, spec }) => ({ id: `${criterion.id}.${key}`, spec: spec as HostedRunSlot })),
   );
 
-  it.each(slots.filter(({ spec }) => spec.workflow !== PERSISTENT_NODE_WORKFLOW))(
+  it.each(slots.filter(({ spec }) => spec.workflow !== PERSISTENT_NODE_ROLLBACK_WORKFLOW))(
     "$id",
     ({ spec }) => {
       const parsed = parse(readFileSync(spec.workflow!, "utf8")) as {
@@ -163,8 +163,10 @@ describe("GA catalog names exist in their workflows", () => {
     },
   );
 
-  it("names a persistent-Node workflow that does not exist yet, so no run can satisfy it today", () => {
-    expect(existsSync(PERSISTENT_NODE_WORKFLOW)).toBe(false);
-    expect(slots.some(({ spec }) => spec.workflow === PERSISTENT_NODE_WORKFLOW)).toBe(true);
+  it("names a persistent-Node rollback workflow that does not exist yet, so no run can satisfy it", () => {
+    expect(existsSync(PERSISTENT_NODE_ROLLBACK_WORKFLOW)).toBe(false);
+    expect(slots.some(({ spec }) => spec.workflow === PERSISTENT_NODE_ROLLBACK_WORKFLOW)).toBe(
+      true,
+    );
   });
 });

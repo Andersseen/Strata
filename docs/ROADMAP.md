@@ -1,26 +1,29 @@
 # Roadmap to 1.0
 
 **General Availability is machine-enforced (2026-11-30, [SPEC-005](specs/005-general-availability-readiness.md)).**
-`pnpm release:ga:check` is the 1.0.0 release decision's evidence check. It prints NO-GO today with 25 ranked
-blockers, and Release cannot publish a stable version without its GO. The remaining work is unchanged and now
-machine-tracked:
+`pnpm release:ga:check` is the 1.0.0 release decision's evidence check. It prints NO-GO, and Release cannot publish
+a stable version without its GO. ForgeCMS adopted `1.0.0-rc.0` in #130
+([2026-12-03](research/real-application-production-readiness.md#forgecms-adoption-2026-12-03)): PASS 7, PARTIAL 25,
+NOT RUN 0. The remaining work, machine-tracked:
 
-1. ForgeCMS adoption (#2, #3, #10–#12, #15–#17, #21, #29–#32): merged adoption PR, a lockfile on the exact RC
-   tuple, the consumer's CI, a production deployment, an observation report of at least 14 days, and a
-   rollback run.
-2. A persistent Node target (#18, #20, #21): a reviewed `persistent-node-external.yml` workflow probing the
-   maintainer-named target, an upgrade/rollback run, at least 7 days of observation, and the target decision.
-3. Maintainer decisions recorded as merged PRs with a `GA-Decision:` line: the API and protocol stability
+1. Close #30 through its own acceptance change (tick the box and set PASS).
+2. ForgeCMS operation (#2, #3, #10–#12, #15–#17, #21, #29, #31, #32): the `production-editorial` environment, a
+   deployment of the adopted revision, an observation report of at least 14 days, and a real A → B → A rollback.
+3. A persistent Node target (#18, #20, #21): the `persistent-node-production` environment and a run of
+   `persistent-node-external.yml`, a real upgrade/rollback (workflow still to be written), at least 7 days of
+   observation, and the target decision.
+4. Maintainer decisions recorded as merged PRs with a `GA-Decision:` line: the API and protocol stability
    promises, `NO-UNMARKED`, the `@defer` rules, the render-failure default, the workerd JIT and `serverFn`
    limitations, the Cloudflare path and cold start/memory, `NO-DISCONNECT`, the Angular range, the post-1.0
    SemVer policy, documentation completeness, the RISKS dispositions, observation objectives and consumer
    rollback.
-4. The pipeline requalification decision before any RC1 (see the
+5. The pipeline requalification decision before any RC1 (see the
    [report](research/ga-readiness-gate.md#future-rc-pipeline-qualification)).
-5. Then `changeset pre exit`, the authorization variable, and a GO on the Version Packages commit.
+6. Then `changeset pre exit`, the authorization variable, and a GO on the Version Packages commit.
 
 **Real application and production readiness (2026-11-30, [report](research/real-application-production-readiness.md#remaining-work-before-stable-10)).**
-RC0 is qualified and unchanged; no RC1 is needed. What remains before stable 1.0:
+RC0 is qualified and unchanged; no RC1 is needed. What remained before stable 1.0 on that day (item 1's adoption
+is since done; see above):
 
 1. ForgeCMS adoption, authorized in ForgeCMS: apply the handoff, deploy, observe real use.
 2. A maintainer-named persistent Node target: `pnpm test:persistent-node -- --external=…` and an observation

@@ -37,6 +37,9 @@ item by item.
 RC0's evidence is untouched: the frozen tuple `2fc5213b0a046580`, its harness `857fa82` and the post-phase runs
 describe immutable npm artifacts. Nothing here rewrites them or binds them to current `main`.
 
+**Update 2026-12-03.** ForgeCMS has since adopted `1.0.0-rc.0` ([adoption](#forgecms-adoption-2026-12-03)). The
+sections below describe the state on 2026-11-30 and are kept as the record of that day.
+
 ## Dependencies
 
 #210 moved the workspace (`apps/*`, `server-components` devDependencies) to Angular 22.3.0. The qualification
@@ -472,3 +475,54 @@ Hosted, on `036fffe`:
   - Angular compatibility lane: 0 failing.
 
 Hosted Linux is a short-lived runner, not a deployment.
+
+## ForgeCMS adoption (2026-12-03)
+
+Re-read from GitHub and recorded in `tools/ga/ga-evidence.json`. Strata changed; ForgeCMS was only read.
+
+| Proof             | Value                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| consumer-adoption | `Andersseen/ForgeCMS` #130, merged into `main` by `Andersseen` at `067154e60521cf7fd82d87773e1b60183a2b2628`                |
+| adopted revision  | `067154e60521cf7fd82d87773e1b60183a2b2628`                                                                                  |
+| consumer-lockfile | `consumers/strata-editorial/pnpm-lock.yaml` at that revision                                                                |
+| installed tuple   | `@strata-sc/core`, `analog`, `server-components` `1.0.0-rc.0` from npm; the three SHA-512 integrities equal the candidate's |
+| consumer-ci       | `Strata editorial consumer`, run 46967782518: push to `main`, same SHA, every job `success`                                 |
+
+ForgeCMS's general `CI` run 46967782493 on the same commit is not consumer evidence: it does not qualify the
+editorial app, and the gate now accepts only `.github/workflows/strata-editorial.yml`. ForgeCMS's server packages
+stay at 1.1.0. Its release workflow succeeded after maintainer approval and published no new version.
+
+**Matrix:** PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0. #29, #31 and #32 move from NOT RUN to PARTIAL; #2, #3 and
+#30 gain proofs and stay PARTIAL. #30 is ticked only by a later, dedicated maintainer-merged change.
+
+**Not claimed:** the application is not deployed, nobody is using it, no observation has started and no deployed
+rollback or maintainer acceptance exists.
+
+### What ForgeCMS has to set up
+
+1. **A GitHub environment `production-editorial`**, deployable from `main` only, with the maintainer as required
+   reviewer. `production` already records the public website and demos and does not count. Strata changes no
+   repository settings.
+2. **Deployment records that keep `success`.** GitHub appends `inactive` to a superseded deployment by default
+   (seen on ForgeCMS's own `production` records). The gate requires the latest status of every recorded deployment
+   to be `success`, so the editorial deploy has to post success statuses with `auto_inactive: false`, and nothing
+   else may post a superseding status with the default. A deploy job that only declares `environment:` does not
+   control this.
+3. **A real A → B → A**: three deployment records in that environment, same HTTPS URL, in order, B being the
+   adopted revision. If the deploy tooling lands as a new commit and that commit is what gets deployed, the
+   adopted revision, lockfile and consumer CI proofs must be re-recorded for it.
+
+`strata-editorial-rollback.yml` cannot satisfy the rollback: it classifies its own result as `rehearsal`,
+`deployed: false`. The slot now takes only a `deployment-sequence` proof.
+
+### Persistent Node
+
+`.github/workflows/persistent-node-external.yml` (dispatch only, read-only) probes the target configured in the
+protected environment `persistent-node-production`: health, served build identity, the request-URL boundary
+behind the proxy, authorization, SSR failure behavior and a sampled workload. It deploys nothing, does not
+upgrade or roll back, and cannot read which packages the operator installed; the run title names the candidate
+version the dispatcher declared, checked against the ledger. It has not been dispatched: no target is authorized.
+
+Still open: the target decision, an external qualification run, a real upgrade and rollback (its workflow,
+`persistent-node-external-rollback.yml`, does not exist), and at least 7 days of observation. The Extended
+`persistent-node` job stays a rehearsal.
