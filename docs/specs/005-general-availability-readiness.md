@@ -3,6 +3,8 @@
 - Status: **Implemented.** The gate, its ledger and the stable-publication integration are in place. The
   verdict is **NO-GO** by design until every criterion is proven. This spec publishes nothing and grants no
   authorization.
+- Amended 2026-12-03: consumer CI and deployment environment pinned in code, `deployment-sequence` proof for the
+  consumer rollback, separate persistent-Node workflows, ForgeCMS adoption recorded
 - Baseline: `9a58727` (`main`, after PR #215)
 - Milestone: M5 → 1.0.0
 - Owner: the maintainer (Andersseen) decides; release engineering keeps the gate
@@ -119,12 +121,23 @@ maintainer-merged pull request that ticked it in RELEASE-1.0.md. The full slot l
 | `published-tuple`     | none                                                | npm (authoritative endpoint): each package at the RC version, integrity equal to the candidate, provenance attested, internal dependencies pinned to the same RC                                                                                                                                                                                                                                 |
 | `maintainer-decision` | `pullRequest`, `mergeSha`, `scope`                  | GitHub and git: merged, by `Andersseen`, not a draft, into `main`, at the recorded merge SHA, which is in the assessed history. Scope `criterion-tick`: that merge ticked the criterion (unticked at its first parent). Other scopes: the PR description has the line `GA-Decision: <scope>`                                                                                                     |
 | `consumer-adoption`   | `repository`, `pullRequest`, `mergeSha`, `revision` | `APPROVED_CONSUMERS` only (today `Andersseen/ForgeCMS`; never Strata itself). The PR is merged by that consumer's maintainer into its branch, the revision contains the merge, and the revision is on the branch                                                                                                                                                                                 |
-| `consumer-lockfile`   | `repository`, `revision`, `path`                    | The lockfile at the adopted revision (pnpm or npm) installs exactly the RC tuple from registry.npmjs.org with the candidate's integrity: no `link:`, `file:`, `workspace:`, tarball, directory or second version                                                                                                                                                                                 |
-| `deployment`          | `repository`, `deploymentId`, `url`                 | A GitHub deployment of the adopted revision to `production`, newest status `success`, serving the recorded `https://` URL                                                                                                                                                                                                                                                                        |
+| `consumer-lockfile`   | `repository`, `revision`, `path`                    | The lockfile at the adopted revision (pnpm or npm) installs exactly the RC tuple from registry.npmjs.org with the candidate's integrity, every importer entry included: no `link:`, `file:`, `workspace:`, range, tarball, directory or second version                                                                                                                                           |
+| `deployment`          | `repository`, `deploymentId`, `url`                 | A GitHub deployment record of that consumer, of the adopted revision, to its allowlisted environment (ForgeCMS: `production-editorial`), newest status `success`, serving the recorded `https://` URL                                                                                                                                                                                            |
+| `deployment-sequence` | `repository`, `deploymentIds` (three), `url`        | Three distinct deployment records A → B → A, each as above for repository, environment, status and URL; first and third SHAs equal, the middle one the adopted revision and different from them; creation times strictly increasing                                                                                                                                                              |
 | `observation`         | `report`, `start`, `end`                            | A report committed under `docs/` that states both dates, the RC version and (for a consumer) the revision. Ends in the past, and spans at least 14 days (consumer) or 7 days (persistent Node)                                                                                                                                                                                                   |
 
 Statuses are `PASS`, `PARTIAL`, `BLOCKED` and `NOT RUN`. Only a PASS with every slot verified counts. There
 are no waivers and no accepted risks: the RC gate's "accepted" rows have no equivalent here.
+
+The consumer CI slot takes only the consumer's code-defined workflow (ForgeCMS:
+`.github/workflows/strata-editorial.yml`), pushed to its branch. The consumer rollback slot takes only a
+`deployment-sequence`, so a rehearsal run or artifact cannot fill it. GitHub marks superseded deployments
+`inactive` unless success statuses are posted with `auto_inactive: false`; the consumer's deploy has to do that.
+
+The persistent-Node qualification slot takes only `persistent-node-external.yml` (job and step names pinned,
+title `Strata <rc> external persistent Node qualification`). That workflow probes the target held in the
+protected environment `persistent-node-production` and changes nothing on it. The upgrade/rollback slot takes
+only `persistent-node-external-rollback.yml`, which does not exist yet.
 
 ### Global checks
 
@@ -203,7 +216,7 @@ where; it cannot judge the content. Reviewing that is the maintainer's job, and 
 
 ## Acceptance criteria
 
-1. `pnpm release:ga:check` on the current repository prints PASS 7, PARTIAL 22, BLOCKED 0, NOT RUN 3,
+1. `pnpm release:ga:check` on the current repository prints PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0,
    verifies all 7 PASS rows, prints **NO-GO** and exits 1. `--report` prints the same and exits 0, under a
    "REPORT ONLY" banner.
 2. Any ledger that omits, duplicates, reorders, reclassifies or adds a criterion, or adds a field, is NO-GO.
@@ -217,11 +230,14 @@ where; it cannot judge the content. Reviewing that is the maintainer's job, and 
 ## Required tests
 
 - `tools/ga/lib/ga-readiness.test.ts` (`pnpm test:ga`): the catalog against the committed RELEASE-1.0.md;
-  the committed ledger (7 / 22 / 0 / 3, NO-GO, 25 blockers, determinism); every open criterion claimed PASS,
+  the committed ledger (7 / 25 / 0 / 0, NO-GO, 25 blockers, determinism); every open criterion claimed PASS,
   alone or all together with borrowed proofs, stays NO-GO; a fully evidenced world is GO, and every negative
   control turns it NO-GO; source equivalence and lockfiles.
 - `tools/release/lib/publication-visibility.test.ts`: authorization without GA GO, GA GO without authorization,
   and RC/`0.x` unaffected.
+- `tools/ga/lib/ga-sources.test.ts`: the deployment reader's identity and timestamp fields.
+- `tools/ci/lib/persistent-node-external.test.ts`: the external workflow's trigger, permissions, environment,
+  commands and fail-closed target guard.
 - `tools/ci/lib/release-ga-gate.test.ts`: the job boundary, permissions, step order and the catalog's job names.
 - The RC rehearsal (`pnpm release:rc:rehearse`) asserts that authorization alone is BLOCKED.
 

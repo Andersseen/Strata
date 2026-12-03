@@ -1,5 +1,17 @@
 # Current implementation audit
 
+## ForgeCMS adoption and GA evidence hardening (2026-12-03, branch `release/ga-consumer-adoption-evidence`)
+
+[Report](research/real-application-production-readiness.md#forgecms-adoption-2026-12-03). No package source
+changed; nothing was published, deployed or dispatched.
+
+- **Adopted:** ForgeCMS #130 (`067154e60521cf7fd82d87773e1b60183a2b2628`) installs the exact `1.0.0-rc.0` tuple
+  from npm; hosted consumer CI 46967782518 is green. Not deployed and not in use.
+- **GA matrix:** PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0. Verdict **NO-GO**.
+- **Stronger proofs:** the consumer CI workflow and the `production-editorial` environment are code-defined; the
+  consumer rollback needs three GitHub deployments (A → B → A), never a rehearsal run.
+- **Persistent Node:** `persistent-node-external.yml` exists and has not run; upgrade/rollback has no workflow.
+
 ## General Availability gate (2026-11-30, branch `release/ga-readiness-gate`)
 
 [SPEC-005](specs/005-general-availability-readiness.md), [report](research/ga-readiness-gate.md). No package
@@ -27,7 +39,7 @@ source changed, and nothing was published.
   refused on the frozen tuple. Compatibility evidence, not qualification.
 - **Real consumer:** ForgeCMS's editorial desk (ForgeCMS `main` `9486e86`, still on 0.x there), exported out of
   tree and moved to the exact RC tuple, passes every suite on Angular 22.2.7 and 22.3.0, migrated to
-  `publicOrigin`, and behind a TLS proxy. Not adoption: not committed in ForgeCMS, not deployed, not in use.
+  `publicOrigin`, and behind a TLS proxy. Not adoption at the time (superseded 2026-12-03 by ForgeCMS #130).
 - **Persistent Node:** recipe, templates and `pnpm test:persistent-node`; the frozen-RC rehearsal passes 108
   checks. No authorized target, so persistent-node stays NOT RUN.
 - **Issue #117:** every transition has hosted evidence (`pnpm release:transitions`); the PR references `Closes #117`.

@@ -1,5 +1,11 @@
 # Strata 1.0 exit criteria
 
+**ForgeCMS adoption recorded 2026-12-03 ([report](research/real-application-production-readiness.md#forgecms-adoption-2026-12-03)).**
+ForgeCMS #130 adopted the exact `1.0.0-rc.0` tuple (`067154e60521cf7fd82d87773e1b60183a2b2628`, hosted consumer CI
+46967782518). The matrix is PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0: #29, #31 and #32 move from NOT RUN to
+PARTIAL. No item is ticked, including #30, which needs its own acceptance change. The application is not deployed
+or in use. Verdict: **NO-GO**.
+
 **Machine-enforced 2026-11-30 ([SPEC-005](specs/005-general-availability-readiness.md), [report](research/ga-readiness-gate.md)).**
 The 32 criteria below now have stable ids and required proofs in `tools/ga/lib/ga-catalog.ts`, and their state
 is recorded in `tools/ga/ga-evidence.json`. `pnpm release:ga:check` re-reads every proof from GitHub, git and npm.
@@ -12,7 +18,7 @@ BLOCKED 0, NOT RUN 3). Verdict: **NO-GO**.
 **Real application and production readiness 2026-11-30 ([report](research/real-application-production-readiness.md#ga-traceability-reassessed)).** Six
 release-audit criteria are ticked on published-RC evidence (#4, #5, #7, #8, #22, #23); the matrix is now PASS 7,
 PARTIAL 22, BLOCKED 0, NOT RUN 3 (#30 moves to PARTIAL: ForgeCMS is chosen and its consumer passes on the RC, but
-has not adopted it). No real-application, deployment or resource criterion closes: the ForgeCMS consumer ran out
+had not adopted it then; superseded by #130 above). No real-application, deployment or resource criterion closes: the ForgeCMS consumer ran out
 of tree and undeployed, and the persistent Node recipe is a local rehearsal with no authorized target.
 
 **RC0 published 2026-11-27 ([report](research/rc0-published-qualification.md#ga-traceability)).** No item is ticked;
