@@ -1,0 +1,20 @@
+# Review routing. Strata has one maintainer, so a code-owner approval cannot be REQUIRED: a
+# maintainer cannot approve their own pull request. How independent approval is obtained for the
+# trust-boundary files below is documented in docs/REPOSITORY.md#release-governance.
+*                                   @Andersseen
+
+# Publication and release authorization
+/.github/                           @Andersseen
+/tools/release/                     @Andersseen
+/.changeset/config.json             @Andersseen
+/.changeset/pre.json                @Andersseen
+
+# Gate implementations and evidence ledgers
+/tools/ga/                          @Andersseen
+/tools/ci/                          @Andersseen
+/tools/governance/                  @Andersseen
+/tests/full-stack-candidate/        @Andersseen
+/docs/RELEASE-1.0.md                @Andersseen
+/docs/specs/                        @Andersseen
+/docs/evidence/                     @Andersseen
+/SECURITY.md                        @Andersseen

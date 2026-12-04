@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import { assessGovernance } from "../../governance/lib/preflight.ts";
+import type { Answer } from "../../governance/lib/preflight.ts";
+
+const ok = (body: unknown): Answer => ({ status: 200, body });
+const configured: Record<string, Answer> = {
+  "/rules/branches/main": ok([
+    { type: "pull_request", ruleset_id: 1 },
+    { type: "non_fast_forward", ruleset_id: 1 },
+    { type: "deletion", ruleset_id: 1 },
+    {
+      type: "required_status_checks",
+      ruleset_id: 1,
+      parameters: { required_status_checks: [{ context: "Verify" }] },
+    },
+  ]),
+  "/rulesets/1": ok({ bypass_actors: [] }),
+  "/environments/npm-publish": ok({
+    can_admins_bypass: false,
+    protection_rules: [{ type: "required_reviewers" }],
+    deployment_branch_policy: { custom_branch_policies: true },
+  }),
+  "/environments/npm-publish/deployment-branch-policies": ok({
+    branch_policies: [{ name: "main" }],
+  }),
+  "/environments/npm-publish/secrets": ok({ secrets: [{ name: "NPM_TOKEN" }] }),
+  "/actions/secrets": ok({ secrets: [] }),
+  "/private-vulnerability-reporting": ok({ enabled: true }),
+};
+const assess = async (over: Record<string, Answer> = {}): Promise<Record<string, string>> => {
+  const answers = { ...configured, ...over };
+  const findings = await assessGovernance(
+    async (path) => answers[path] ?? { status: 404, body: null },
+  );
+
+  return Object.fromEntries(findings.map(({ id, state }) => [id, state]));
+};
+
+describe("governance preflight", () => {
+  it("verifies a fully configured repository", async () => {
+    expect(new Set(Object.values(await assess()))).toEqual(new Set(["VERIFIED"]));
+  });
+
+  it("does not count a disabled ruleset, which contributes no effective rule", async () => {
+    const states = await assess({ "/rules/branches/main": ok([]) });
+
+    for (const id of [
+      "main-pull-request",
+      "main-required-verify",
+      "main-no-force-push",
+      "main-bypass",
+    ])
+      expect(states[id]).toBe("NOT_CONFIGURED");
+  });
+
+  it("separates missing permission and unreadable answers from configuration", async () => {
+    const denied = await assess({ "/actions/secrets": { status: 403, body: null } });
+    const hidden = await assess({ "/rulesets/1": ok({}) });
+
+    expect(denied["npm-token-scope"]).toBe("INSUFFICIENT_PERMISSIONS");
+    expect(hidden["main-bypass"]).toBe("UNVERIFIABLE");
+  });
+
+  it.each([
+    [
+      "a missing environment",
+      { "/environments/npm-publish": { status: 404, body: null } },
+      "npm-environment-reviewers",
+    ],
+    [
+      "a repository-wide npm token",
+      { "/actions/secrets": ok({ secrets: [{ name: "NPM_TOKEN" }] }) },
+      "npm-token-scope",
+    ],
+    [
+      "another deployment branch",
+      {
+        "/environments/npm-publish/deployment-branch-policies": ok({
+          branch_policies: [{ name: "main" }, { name: "dev" }],
+        }),
+      },
+      "npm-environment-main-only",
+    ],
+    ["a bypass actor", { "/rulesets/1": ok({ bypass_actors: [{}] }) }, "main-bypass"],
+    [
+      "disabled private reporting",
+      { "/private-vulnerability-reporting": ok({ enabled: false }) },
+      "private-vulnerability-reporting",
+    ],
+  ])("reports %s", async (_name, over, id) => {
+    expect((await assess(over))[id]).toBe("NOT_CONFIGURED");
+  });
+});
