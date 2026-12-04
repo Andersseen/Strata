@@ -11,11 +11,13 @@ import { PLATFORM_ID } from "@angular/core";
  *
  * - `create`: the island's constructor throws (Angular `createComponent`)
  * - `input`:  the island's `start` input transform throws (`setInput`)
+ * - `ngOnInit`: the island's `ngOnInit` throws (first change detection)
  * - `click`:  the island's click handler throws (after hydration succeeded)
  */
 export interface FailureSwitch {
   readonly create?: string;
   readonly input?: string;
+  readonly ngOnInit?: string;
   readonly click?: string;
 }
 
