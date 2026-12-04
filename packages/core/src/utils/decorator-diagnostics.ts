@@ -45,7 +45,8 @@ export function assertStandardDecorator(
     readonly name?: unknown;
     metadata?: unknown;
   };
-  const name = decorated.name === undefined ? "an anonymous class" : `"${String(decorated.name)}"`;
+  const name =
+    decorated.name === undefined ? "an anonymous class" : `"${decorated.name.toString()}"`;
 
   if (decorated.kind !== kind) {
     throw new TypeError(
