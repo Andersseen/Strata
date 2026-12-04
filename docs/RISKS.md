@@ -454,6 +454,12 @@ The remaining qualification gate is tracked in the
 [package-island report](research/server-component-package-islands.md); the existing release and
 production-adoption risks remain open.
 
+Evidence note (2026-12-04, unpublished RC1 candidate): two silent failures were reproduced and are now refused
+at build time (nested boundaries, conditional projection into islands), and a throwing first change detection
+now rolls its host back. Still open: package-component slots, indirect projection, an intermittent mobile WebKit
+scroll-spy failure on the website, and 25 development-only dependency advisories
+([report](research/rc1-product-runtime-excellence.md)).
+
 ## Review discipline
 
 Each implementing PR identifies relevant IDs and attaches its evidence. Mark a risk “partially

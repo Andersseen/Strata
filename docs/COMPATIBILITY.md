@@ -71,6 +71,13 @@ qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
 already-committed responses are not covered.
 
+## Unreleased changes after 1.0.0-rc.0
+
+Not published, and not part of the contract below until an RC contains them: stricter registration and decorator
+diagnostics, build refusal of nested boundaries and of conditional projection into local islands, and host
+rollback when an island's first change detection throws
+([report](research/rc1-product-runtime-excellence.md#api-and-migration)).
+
 ## RC0 support contract
 
 Proposed 2026-11-06 and reviewed in #186 ([report](research/rc0-production-qualification.md),

@@ -1,5 +1,11 @@
 # Current implementation audit
 
+## RC1 product and runtime work (2026-12-04, branch `stabilize/rc1-product-runtime-excellence`)
+
+[Report](research/rc1-product-runtime-excellence.md). Unpublished and partial. Package sources now differ from
+RC0 (registration and decorator diagnostics, composition refusals, island rollback, smaller browser runtime).
+RC0 is unchanged; GA stays NO-GO.
+
 ## Pre-1.0 independent audit remediation (2026-12-04, branch `stabilize/pre-1.0-independent-audit-remediation`)
 
 [Report](research/pre-1.0-audit-remediation.md). No package source changed; RC0 is unchanged. Channels: `latest`

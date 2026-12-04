@@ -409,6 +409,9 @@ implemented; no RC is published; GA is not qualified. The line it replaces said 
   before trial, record results and regressions, and repeat after material fixes.
 - Still changeable: fixes and explicit RC migrations. No new broad platform capabilities.
 
+- Evidence (2026-12-04, [RC1 work](research/rc1-product-runtime-excellence.md)): runtime and diagnostic fixes
+  are on a branch, unpublished and partial. RC1 is still required and not started as a release.
+
 ## 1.0.0 — Release decision
 
 Astra reviews evidence and architectural coherence; maintainers accept the release audit. A demo,
