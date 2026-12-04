@@ -105,6 +105,7 @@
     "changeset": "changeset",
     "release:packages": "node --experimental-strip-types tools/release/publish-packages.ts",
     "release:packages:dry-run": "node --experimental-strip-types tools/release/publish-packages.ts --dry-run",
+    "release:artifacts": "node --experimental-strip-types tools/release/artifacts.ts",
     "release:state": "node --experimental-strip-types tools/release/release-state.ts classify",
     "release:verify": "node --experimental-strip-types tools/release/release-state.ts verify",
     "release:rc:check": "node --experimental-strip-types tools/release/rc-readiness.ts",
