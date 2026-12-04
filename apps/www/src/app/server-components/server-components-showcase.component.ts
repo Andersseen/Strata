@@ -121,7 +121,8 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
       <p>
         <b>Experimental.</b> Dogfooded in this site and qualified on Node/Nitro and Cloudflare
         workerd. <code>&#64;strata-sc/server-components</code> 1.0.0-rc.0 is a release candidate,
-        not a stable release. This demo shows this page's build, not every application.
+        not a stable release, and the API may change before 1.0. This demo shows this page's build,
+        not every application.
       </p>
       <p>
         <b>Navigation.</b> Initial and document navigation are supported. Angular Router SPA
