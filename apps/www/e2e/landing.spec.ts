@@ -117,9 +117,13 @@ test("closing the mobile menu mid-animation raises no error", async ({ page }) =
   // Delays spread across the stagger: Firefox threw for animations finishing on removed targets.
   for (const delay of [0, 20, 60, 120, 200, 300]) {
     await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page.waitForTimeout(delay);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
+    // A key pressed before the dialog listens is lost, so press until it closes.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden({ timeout: 1_000 });
+    }).toPass();
     await page.waitForTimeout(500);
   }
 
