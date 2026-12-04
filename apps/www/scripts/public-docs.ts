@@ -85,6 +85,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     order: 20,
   },
   {
+    source: "docs/CONTROLLER-CONTRACTS.md",
+    slug: "controller-contracts",
+    title: "Controller contracts",
+    description: "Validation, registration, ordering, lifetimes, cancellation and timeouts.",
+    group: "Guides",
+    order: 21,
+  },
+  {
     source: "docs/DEPLOYMENT-NODE.md",
     slug: "deployment-node",
     title: "Deploying on Node",

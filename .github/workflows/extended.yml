@@ -478,6 +478,9 @@ jobs:
       - name: Published full-stack consumer
         run: pnpm test:full-stack-registry-consumer
 
+      - name: Documented adoption recipe (published tuple)
+        run: pnpm test:adoption-recipe
+
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
