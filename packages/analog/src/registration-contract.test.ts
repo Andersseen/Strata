@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { registerControllers } from "./register-controllers.js";
-import type { NitroRouter } from "./register-controllers.js";
+import type { NitroRouter } from "./types.js";
 
 /**
  * A structural `NitroRouter` that records every `add()` call. `failOn` makes

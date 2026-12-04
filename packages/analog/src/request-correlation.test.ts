@@ -8,13 +8,9 @@ import { z } from "zod";
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogHttpError } from "./http-error.js";
 import { registerControllers } from "./register-controllers.js";
-import type {
-  ControllerClass,
-  RegisterControllersOptions,
-  StrataAnalogRequest,
-} from "./register-controllers.js";
 import type { StrataAnalogRequestObservation } from "./request-observation.js";
 import { streamResponse } from "./stream-lifecycle.js";
+import type { ControllerClass, RegisterControllersOptions, StrataAnalogRequest } from "./types.js";
 
 const CANARY = "synthetic-private-canary-9c1d";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

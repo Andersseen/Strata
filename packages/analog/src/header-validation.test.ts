@@ -5,7 +5,7 @@ import * as v from "valibot";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 
-import type { RegisterControllersOptions } from "./register-controllers.js";
+import type { RegisterControllersOptions } from "./types.js";
 
 import type {
   StrataAnalogRequest,

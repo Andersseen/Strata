@@ -8,7 +8,7 @@ import { createApp, createRouter, eventHandler, toNodeListener } from "h3";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { registerControllers } from "./register-controllers.js";
-import type { StrataAnalogRequest } from "./register-controllers.js";
+import type { StrataAnalogRequest } from "./types.js";
 
 /**
  * A body over the validated-reader limit is answered with 413 while the client may still be

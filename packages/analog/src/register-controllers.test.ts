@@ -6,13 +6,9 @@ import { z } from "zod";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogHttpError } from "./http-error.js";
-import type {
-  NitroRouter,
-  StrataAnalogInterceptor,
-  StrataAnalogRequest,
-} from "./register-controllers.js";
 import { registerControllers } from "./register-controllers.js";
 import { jsonResponse } from "./responses.js";
+import type { NitroRouter, StrataAnalogInterceptor, StrataAnalogRequest } from "./types.js";
 
 /**
  * Builds the same H3 v1 shape Nitro 2 builds in `createNitroApp()` — an H3 app

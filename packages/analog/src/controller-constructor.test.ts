@@ -11,7 +11,7 @@ import type {
   StrataAnalogControllerFactory,
   StrataAnalogGuard,
   StrataAnalogInterceptor,
-} from "./register-controllers.js";
+} from "./types.js";
 
 /**
  * S-2 (docs/research/pre-rc0-consolidation.md): controllers whose constructors take parameters

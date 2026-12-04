@@ -4,13 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogHttpError } from "./http-error.js";
-import type {
-  ControllerClass,
-  NitroRouter,
-  RegisterControllersOptions,
-} from "./register-controllers.js";
 import { registerControllers } from "./register-controllers.js";
 import { jsonResponse } from "./responses.js";
+import type { ControllerClass, NitroRouter, RegisterControllersOptions } from "./types.js";
 
 /**
  * Nitro's own composition: a preemptive router, native routes on it, and the
