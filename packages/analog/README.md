@@ -1,14 +1,36 @@
 # @strata-sc/analog
 
-Experimental [Analog](https://analogjs.org) 2 adapter for
-[Strata](https://github.com/Andersseen/Strata): registers `@strata-sc/core`
-controllers on the Nitro router from a Nitro server plugin. It does not depend
-on `h3`, `nitropack` or `@analogjs/*`, and its declarations do not expose
-H3/Nitro types.
+Registers [`@strata-sc/core`](https://www.npmjs.com/package/@strata-sc/core) controllers on the
+Nitro router of an [Analog](https://analogjs.org) 2 application, from a Nitro server plugin. It does
+not depend on `h3`, `nitropack` or `@analogjs/*`, and its declarations expose no H3 or Nitro types.
+
+> **Pre-1.0.** The 1.0 line is available only as release candidates, for evaluation. A release
+> candidate is not a stable release.
+
+## When to use it, and when not
+
+Use it when an Analog app has enough API surface to want classes, validated input, guards,
+interceptors and a request-scoped lifecycle, while you keep ownership of routing, authentication and
+dependency injection. For a handful of endpoints, Analog's file routes are simpler and keep working
+beside Strata. It is not a NestJS replacement, and it does not need Server Components.
+
+## Install
+
+Pin exact versions; the `latest` dist-tag still points to the older 0.x line. Both packages must be
+the same release.
 
 ```bash
-pnpm add @strata-sc/core@next @strata-sc/analog@next
+pnpm view @strata-sc/analog dist-tags
+pnpm add -E @strata-sc/core@<version> @strata-sc/analog@<version>
 ```
+
+Tested with Analog 2.9.7 on Nitro 2.13.6, Node 22 (`node-server`) and local Cloudflare workerd.
+TypeScript 5.9 and 6.0. Server code must use
+[standard decorators](https://www.npmjs.com/package/@strata-sc/core).
+
+## Quick start
+
+The example uses [Zod](https://zod.dev); any Standard Schema validator works.
 
 ```ts
 // src/server/strata/posts.controller.ts
@@ -822,12 +844,28 @@ Declaring Analog's own `/_analog` prefix is unsupported.
   `apiBoundary.nativeRoutes` when you want accurate 405 answers).
 - Registration is atomic with respect to Strata configuration validation. It is
   not transactional against failures thrown by the external router while
-  committing routes: that error propagates, and routes the router already
-  accepted cannot be rolled back.
+  committing routes: it is reported as a
+  `StrataAnalogConfigurationError` naming the route (the router's error is its `cause`), and routes
+  the router already accepted cannot be rolled back. Treat it as a failed startup.
 
-**Pre-1.0 and experimental.** `0.x` releases may contain breaking changes in any
-minor. Release candidates are published on the `next` dist-tag. ESM only,
-Node.js >= 22.
+## Security responsibilities
 
-See the [repository README](https://github.com/Andersseen/Strata#readme) for
-documentation. License: MIT.
+Strata runs your guards before a controller is created; it does not authenticate anyone. You own
+credential verification, authorization, CSRF and origin rules (use `publicOrigin` before comparing
+origins), rate limits and the time limits of your handlers' outbound work. `readJson<T>()` and
+`request.params` are not runtime validation: use the `validate*` / `readValidated*` readers.
+Cancellation on client disconnect is not exposed.
+
+## Troubleshooting
+
+| Error                                                | Fix                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------- |
+| `Unknown registerControllers() option "…"`           | Correct the option name; an ignored option would be a missing guard |
+| `received … instead of a router`                     | Pass `nitroApp.router`, not `nitroApp`                              |
+| `Duplicate Strata route` / `Ambiguous Strata routes` | Change a static segment; parameter names do not distinguish routes  |
+| `Invalid route path`                                 | Remove `?`, `#` or spaces; give each parameter one distinct name    |
+| `The router rejected …`                              | Fail startup: routes added before the rejection stay registered     |
+| `is not a Strata controller`                         | Add `@Controller()` to the registered class itself                  |
+| `was invoked as a legacy (experimental) decorator`   | See `@strata-sc/core`'s TypeScript configuration                    |
+
+Documentation: <https://strata.andersseen.dev/docs>. License: MIT.

@@ -1,22 +1,71 @@
 # @strata-sc/server-components
 
-> **Experimental.** Version `0.x`, published on npm. The API and the semantics
-> described here may change, in any `0.x` release, before 1.0. There is no stability guarantee.
-> Public does not mean stable.
+Server Components for Angular and Analog. A `@ServerComponent()` is rendered on the server and its
+implementation never enters the browser graph; interactivity comes from explicit `[strataClient]`
+islands that Angular hydrates over the server-rendered DOM.
 
-Experimental Server Components for Angular and Analog with explicit client boundaries and
-server-only graph isolation: a `@ServerComponent()` is rendered on the server, its implementation
-never enters the browser graph, and interactivity comes from explicit `[strataClient]` islands that
-Angular hydrates over the SSR DOM.
+> **Pre-1.0.** The 1.0 line is available only as release candidates, for evaluation. A release
+> candidate is not a stable release, and APIs may still change before 1.0.
+
+## When to use it, and when not
+
+Use it when a page is mostly server-rendered content with a few interactive parts, you want data
+access code and its dependencies out of the browser bundle, and users reach the page by document
+navigation.
+
+Do not use it for pages that need Angular Router (SPA) transitions into server-rendered subtrees,
+streaming SSR, or interactivity spread through the whole tree. Plain Angular SSR with incremental
+hydration serves those better. The package is independent of `@strata-sc/core` and
+`@strata-sc/analog`: you can use either side alone.
 
 ## Install
 
+Pin an exact version. `@next` is a moving pointer to the newest release candidate:
+
 ```bash
-pnpm add @strata-sc/server-components
+pnpm view @strata-sc/server-components dist-tags
+pnpm add -E @strata-sc/server-components@<version>
 ```
 
-(`npm install @strata-sc/server-components` works the same.) Stable releases are on the `latest`
-dist-tag; release candidates, when there are any, on `next`.
+The `latest` dist-tag still points to the older 0.x line, so a bare `pnpm add` does not install a
+1.0 release candidate. This README describes the version it is shipped in.
+
+Peer dependencies: `@angular/core` and `@angular/compiler` `^22.1.7`, `typescript`
+`^5.9.0 || ^6.0.0`, `vite` `>=8.3.0 <9`; `@angular/common` and `@angular/router` only for
+`/navigation`. A declared range is not a qualification: see [Compatibility](#compatibility).
+
+## Composition support at a glance
+
+| Composition                                                                  | Status                          |
+| ---------------------------------------------------------------------------- | ------------------------------- |
+| Local standalone component as a `[strataClient]` island                      | supported                       |
+| Unmarked local children, nested Server Components, `@if` `@for` `@switch`    | supported, server-owned         |
+| Several islands, sibling or repeated                                         | supported                       |
+| `@defer` inside an island's own template                                     | supported, scheduled by Angular |
+| Registered installed Angular package component as an island                  | experimental                    |
+| Static server content into an island's unconditional `<ng-content>`          | experimental (see below)        |
+| Server content into an `<ng-content>` inside `@if`, `@for`, `<ng-template>`… | build error                     |
+| An island inside the content of another island                               | build error                     |
+| `@defer` or event bindings in a server-owned template                        | build error                     |
+| Angular Router navigation into a Server Component subtree                    | unsupported (use `/navigation`) |
+| Streaming SSR                                                                | unsupported                     |
+
+**Projected content.** The island does not know about server-rendered nodes in its slot: it keeps
+them in place and never updates them. Treat them as static markup. The build checks the slots of
+your own components; it cannot inspect a package component's template, so do not project into a
+package island whose slot is conditional.
+
+## Troubleshooting
+
+| Symptom                                               | Cause and fix                                                                                                     |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Server Component page is empty after clicking a link  | Router navigation. Use a plain `<a href>` or `/navigation`, and keep the guard on the route.                      |
+| Island renders but does not react                     | Hydration refused the host. Read the `StrataBoundaryError` in the browser console; it names the boundary.         |
+| SSR fails with a JIT compiler error                   | Add `ssr: { noExternal: ["tslib"] }`, and put `strataServerComponents()` before `analog()`.                       |
+| Build error `[strata] … server-only`                  | Browser code imports a marked module. Follow the import chain in the message.                                     |
+| Every request answers 500 `StrataSsrIntegrationError` | One half of the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr) is missing, or two package copies exist.      |
+| Failed render answers HTTP 200                        | Neither half of the `/ssr` contract is installed. That is Angular's native behaviour.                             |
+| `build-mismatch` in the console after a deployment    | The document and scripts come from different releases. See [Deployment compatibility](#deployment-compatibility). |
 
 ## Quick start
 
@@ -180,7 +229,7 @@ libraries or export-condition layouts.
 | Streaming SSR                                                                   | **unsupported**                                                                                              |
 | Explicitly registered standalone package components as `[strataClient]` islands | **experimental; bounded to the qualified package shape**                                                     |
 | `NgComponentOutlet` / dynamic `createComponent` in analysis                     | **unsupported** (invisible to the plugin)                                                                    |
-| Content projection into islands                                                 | **not qualified**                                                                                            |
+| Content projection into islands                                                 | static content only; see [Composition support](#composition-support-at-a-glance)                             |
 | Request-scoped Server Component context                                         | experimental: Angular `REQUEST_CONTEXT`                                                                      |
 | Module-level state shared between the SSR bundle and Nitro code                 | **separate bundles**: each evaluates its own copy                                                            |
 | Unexpected Angular render error during SSR                                      | HTTP 200 natively; **opt-in** generic HTTP 500 with the `/ssr` entry (buffered SSR only)                     |
@@ -204,52 +253,12 @@ integration have only been tested on the versions named here.
 
 ## Qualification
 
-- Installed tuple of the latest full run: `@angular/core`, `common`, `compiler` and `router` 22.1.7
-  with `@angular/platform-browser` and `platform-server` 22.2.1, Analog 2.7.2, nitropack 2.13.4,
-  Vite 8.3.0, TypeScript 6.0.3 (printed by `pnpm test:server-component-security`).
-- Node (Nitro `node-server`): `pnpm test:server-components`, `pnpm test:server-component-navigation`.
-- Cloudflare Pages, local workerd only: `pnpm test:server-components:cloudflare`.
-- Dogfooded by the official website's homepage (`apps/www`), on its Node and Cloudflare Pages
-  builds: `pnpm test:www:server-components`.
-- Dogfooded by Relay (`apps/relay`): four Server Components (one nested in another, and also
-  imported directly by a page), islands side by side and inside `@for`, a Server Component reading
-  the Strata controllers' own store, and an incident tree of ordinary server-owned components
-  (`IncidentDigestServerComponent` → `IncidentListComponent` → `@for` → `IncidentRowComponent`,
-  which injects a server-only service → `IncidentTriageComponent [strataClient]`):
-  `pnpm test:relay:server-components`.
-- Angular `@defer` / incremental hydration inside client islands, on Node and workerd:
-  `pnpm test:server-component-defer`, `pnpm test:server-components:cloudflare`, and Relay's rollout
-  island (see [Angular `@defer`](#angular-defer-and-incremental-hydration)).
-- Server-only modules (`import "@strata-sc/server-components/server-only"`): direct, dynamic,
-  barrel, chained-barrel, `?raw`, `?url` and `@defer`-lazy browser imports fail real production
-  builds; marked modules and a synthetic canary stay in the Node and Worker server graphs and out
-  of every browser file and source map: `pnpm test:server-component-server-only`,
-  `pnpm test:server-components:cloudflare`, and the www and Relay gates (see
-  [Server-only modules](#server-only-modules)).
-- Server-owned DATA confidentiality (synthetic canaries on HTML, headers, boundary payload,
-  hydrated DOM, network, browser output, source maps, production errors and build diagnostics, on
-  Node and local workerd): `pnpm test:server-component-security` (see [Security](#security)).
-- Dev server (`vite`): graph regeneration, document reload for server-owned edits, the live
-  server-only firewall and invalid-edit recovery, against the real Analog dev server in Chromium:
-  `pnpm test:server-component-dev` (see [Dev server](#dev-server-vite)).
-- **Packed tarball, outside the workspace** (qualified before publication): the package built and packed with `pnpm pack`, installed with `npm install` into a real
-  Analog app in an OS temp directory, then production Node build/SSR/hydration/navigation, the
-  server-only firewall, `vite` dev with a server-owned edit and a Cloudflare build on local workerd,
-  plus declarations under TypeScript 6.0.3 and 5.9.2: `pnpm test:server-component-package-consumer`
-  (it also asserts the [production compilation contract](#production-compilation-contract): the gate fails
-  two intentionally broken builds for the intended reason, the adversarial environment schedule builds, and
-  overlapping first requests to cold servers return complete documents, never an HTTP 200 shell)
-  (see [Consumer setup](#consumer-setup)). After each release publishes it,
-  `pnpm test:server-component-registry-consumer` installs the exact published version from
-  registry.npmjs.org into a fresh app and re-checks resolution, the production build and graph
-  split, SSR, protocol v1 and v2, hydration, structured typed input, one interaction and the server-only firewall (the full
-  Cloudflare/workerd and dev-server qualification stays with the tarball gate).
-- **Document navigation only.** Explicit document navigation into a route containing a server
-  component is supported. SPA hydration of a newly rendered server subtree remains unsupported:
-  without a consumer-owned fallback it renders the empty surrogate, silently. A consumer may
-  protect designated routes with `strataDocumentNavigationGuard` and link to them with
-  `StrataDocumentLink` / `StrataDocumentNavigator` from the optional `/navigation` entry. This is a
-  full document request, not seamless router integration, and is not a 1.0 qualification.
+The repository's gates run production builds on Nitro `node-server` and local workerd (wrangler),
+in Chromium, covering the graph split, hydration, navigation, failure and rollback, deployment
+skew, `@defer` in islands, the server-only firewall, data confidentiality with positive controls,
+the dev server, and a packed tarball installed outside the workspace. Reports are in the
+repository under `docs/research/`. Nothing here claims Safari, assistive technology or a particular
+hosted deployment.
 
 ## Entries
 
@@ -262,7 +271,7 @@ integration have only been tested on the versions named here.
 | `@strata-sc/server-components/server-only` | nothing: an empty module whose side-effect import is a build-time assertion                                     | server only (never browser) |
 
 The runtime entry imports only `@angular/core`. It is Angular partial-compiled by `ngc` into
-`dist/fesm2022/`; Analog's build optimizer (2.7.2 through 2.9.7) runs the Angular linker only on paths matching
+`dist/fesm2022/`; Analog's build optimizer runs the Angular linker only on paths matching
 `/fesm20/`. The `/vite` entry imports `typescript`, `@angular/compiler` (template parsing), `vite`
 types and Node built-ins; nothing in the runtime entry imports it.
 
@@ -1024,7 +1033,7 @@ The cases below describe the package contract and its failure boundaries:
 | **Expected service recovery** | Application-owned code may catch a typed, expected repository/domain failure before it reaches Angular, use Analog's public `RESPONSE` token to set an honest status, and render generic fallback HTML. The fixture proves 503 plus `cache-control: no-store` on Node and local workerd. This is not a package API and does not change the unexpected render-error contract.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Serialization error**       | `[strataClient]` rejects a class instance, nested object, `NaN`, … at SSR: one `StrataBoundaryError` to the server `ErrorHandler`, the value is never written, HTTP 200 with the rest of the component. The boundary host keeps `data-strata-client` and `data-strata-protocol` and has **no** `data-strata-props`; the browser refuses it at preflight.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **Boundary preflight**        | Per host, before anything exists: all boundaries valid or none. A validation failure reports the boundary position and reason; a host budget refusal reports the safe applicable limit with category `resource-limit`. In either case the failing host is inert (including its otherwise valid boundaries), its SSR DOM stays (same nodes), and one `StrataBoundaryError` goes to `ErrorHandler`. No props, DOM or payload are included.                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Hydration commit rollback** | `createComponent` / `setInput` throws: every island that host's commit created is destroyed (views detached), the SSR host elements are put back (same objects, same position), no `data-strata-hydrated`, and the component's own error goes to `ErrorHandler` once, unchanged (not relabelled).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Hydration commit rollback** | `createComponent`, `setInput` or the first change detection (`ngOnInit`, template) throws: every island that host's commit created is destroyed (views detached), the SSR host elements are put back (same objects, same position), no `data-strata-hydrated`, and the component's own error goes to `ErrorHandler` once, unchanged (not relabelled).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Sibling-host isolation**    | One Server Component host is one hydration transaction. All-or-nothing is **per host**, not per page: host B failing leaves A and C hydrated and interactive.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Errors after hydration**    | After `data-strata-hydrated` an island is an ordinary Angular component. A throwing handler is Angular's and the application's; Strata does not roll back, destroy the host, retry or wrap it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
@@ -1347,7 +1356,7 @@ domain-state workaround, not request isolation, tenant isolation or a security b
 - `template` must be a string literal, or `templateUrl` a relative path. A client component, or a
   local component composed under a Server Component, must have a single custom element selector
   and be declared in an app module imported by a relative specifier (`./x` → `./x.ts`).
-  Components from packages cannot be client boundaries yet.
+  A package component is a client boundary only when registered in `clientComponents`.
 - **Buffered SSR only.** Analog's experimental streaming is unsupported and not qualified (see
   [Failure and recovery](#failure-and-recovery)).
 - Recursive composition is not supported: a cycle fails the build.
