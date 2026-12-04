@@ -1,5 +1,10 @@
 # Strata 1.0 exit criteria
 
+**Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
+No item is ticked. A stable `1.x` additionally needs identical build inputs and equivalent tarball contents
+([SPEC-006](specs/006-stable-artifact-equivalence.md)); current `main` has neither, so RC1 is required. Operational
+proofs now use [structured records](specs/005-general-availability-readiness.md#operational-evidence).
+
 **ForgeCMS adoption recorded 2026-12-03 ([report](research/real-application-production-readiness.md#forgecms-adoption-2026-12-03)).**
 ForgeCMS #130 adopted the exact `1.0.0-rc.0` tuple (`067154e60521cf7fd82d87773e1b60183a2b2628`, hosted consumer CI
 46967782518). The matrix is PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0: #29, #31 and #32 move from NOT RUN to

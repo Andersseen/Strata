@@ -524,3 +524,9 @@ router isolation, static/parameter coexistence and atomic failed preflight. `pnp
 measures 1/100/400 route registration; no request-time shape scan is added. Local Node/dev/workerd and packed
 consumer evidence is in [the candidate report](research/analog-registration-integrity-v011.md). Hosted CI and
 deployed qualification remain separate gates.
+
+## Adoption recipe and extra browsers
+
+`pnpm test:adoption-recipe` installs `examples/full-stack-recipe` from npm outside the workspace and verifies it
+as documented (Extended `registry` suite). `STRATA_ALL_BROWSERS=1 pnpm --filter @strata-sc/www exec playwright
+test` adds Firefox, WebKit and mobile viewports; it is manual.

@@ -5,6 +5,8 @@
   authorization.
 - Amended 2026-12-03: consumer CI and deployment environment pinned in code, `deployment-sequence` proof for the
   consumer rollback, separate persistent-Node workflows, ForgeCMS adoption recorded
+- Amended 2026-12-04: ledger schema 2, [operational evidence](#operational-evidence) and the `build-inputs`
+  check ([SPEC-006](006-stable-artifact-equivalence.md))
 - Baseline: `9a58727` (`main`, after PR #215)
 - Milestone: M5 → 1.0.0
 - Owner: the maintainer (Andersseen) decides; release engineering keeps the gate
@@ -115,16 +117,16 @@ maintainer-merged pull request that ticked it in RELEASE-1.0.md. The full slot l
 
 ### Proof kinds and how each is verified
 
-| Kind                  | Ledger fields                                       | Verified against                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `hosted-run`          | `repository`, `runId`                               | GitHub: exact repository and head repository, workflow path, event, `main` for pushes, run `completed`/`success`, the catalog's exact jobs (or every job when it says "all") and steps, all `success` (a `skipped` fails), title fragments. Binding: the RC candidate, the RC harness or the publish commit (documentation-only differences allowed), `main`'s history, or the consumer revision |
-| `published-tuple`     | none                                                | npm (authoritative endpoint): each package at the RC version, integrity equal to the candidate, provenance attested, internal dependencies pinned to the same RC                                                                                                                                                                                                                                 |
-| `maintainer-decision` | `pullRequest`, `mergeSha`, `scope`                  | GitHub and git: merged, by `Andersseen`, not a draft, into `main`, at the recorded merge SHA, which is in the assessed history. Scope `criterion-tick`: that merge ticked the criterion (unticked at its first parent). Other scopes: the PR description has the line `GA-Decision: <scope>`                                                                                                     |
-| `consumer-adoption`   | `repository`, `pullRequest`, `mergeSha`, `revision` | `APPROVED_CONSUMERS` only (today `Andersseen/ForgeCMS`; never Strata itself). The PR is merged by that consumer's maintainer into its branch, the revision contains the merge, and the revision is on the branch                                                                                                                                                                                 |
-| `consumer-lockfile`   | `repository`, `revision`, `path`                    | The lockfile at the adopted revision (pnpm or npm) installs exactly the RC tuple from registry.npmjs.org with the candidate's integrity, every importer entry included: no `link:`, `file:`, `workspace:`, range, tarball, directory or second version                                                                                                                                           |
-| `deployment`          | `repository`, `deploymentId`, `url`                 | A GitHub deployment record of that consumer, of the adopted revision, to its allowlisted environment (ForgeCMS: `production-editorial`), newest status `success`, serving the recorded `https://` URL                                                                                                                                                                                            |
-| `deployment-sequence` | `repository`, `deploymentIds` (three), `url`        | Three distinct deployment records A → B → A, each as above for repository, environment, status and URL; first and third SHAs equal, the middle one the adopted revision and different from them; creation times strictly increasing                                                                                                                                                              |
-| `observation`         | `report`, `start`, `end`                            | A report committed under `docs/` that states both dates, the RC version and (for a consumer) the revision. Ends in the past, and spans at least 14 days (consumer) or 7 days (persistent Node)                                                                                                                                                                                                   |
+| Kind                  | Ledger fields                                          | Verified against                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `hosted-run`          | `repository`, `runId`                                  | GitHub: exact repository and head repository, workflow path, event, `main` for pushes, run `completed`/`success`, the catalog's exact jobs (or every job when it says "all") and steps, all `success` (a `skipped` fails), title fragments. Binding: the RC candidate, the RC harness or the publish commit (documentation-only differences allowed), `main`'s history, or the consumer revision |
+| `published-tuple`     | none                                                   | npm (authoritative endpoint): each package at the RC version, integrity equal to the candidate, provenance attested, internal dependencies pinned to the same RC                                                                                                                                                                                                                                 |
+| `maintainer-decision` | `pullRequest`, `mergeSha`, `scope`                     | GitHub and git: merged, by `Andersseen`, not a draft, into `main`, at the recorded merge SHA, which is in the assessed history. Scope `criterion-tick`: that merge ticked the criterion (unticked at its first parent). Other scopes: the PR description has the line `GA-Decision: <scope>`                                                                                                     |
+| `consumer-adoption`   | `repository`, `pullRequest`, `mergeSha`, `revision`    | `APPROVED_CONSUMERS` only (today `Andersseen/ForgeCMS`; never Strata itself). The PR is merged by that consumer's maintainer into its branch, the revision contains the merge, and the revision is on the branch                                                                                                                                                                                 |
+| `consumer-lockfile`   | `repository`, `revision`, `path`                       | The lockfile at the adopted revision (pnpm or npm) installs exactly the RC tuple from registry.npmjs.org with the candidate's integrity, every importer entry included: no `link:`, `file:`, `workspace:`, range, tarball, directory or second version                                                                                                                                           |
+| `deployment`          | `repository`, `deploymentId`, `url`, `buildId`         | The target of [operational evidence](#operational-evidence): the consumer's allowlisted repository, environment and code-defined origin, a recorded activation, still the latest in its environment, and a running service that identifies itself as that build                                                                                                                                  |
+| `deployment-sequence` | `repository`, `deploymentIds` (three), `url`, `record` | Three distinct deployment records A → B → A and a committed sequence record of what served at each transition ([operational evidence](#operational-evidence))                                                                                                                                                                                                                                    |
+| `observation`         | `record`                                               | A committed structured record under `docs/evidence/` ([operational evidence](#operational-evidence)): at least 14 days (consumer) or 7 days (persistent Node)                                                                                                                                                                                                                                    |
 
 Statuses are `PASS`, `PARTIAL`, `BLOCKED` and `NOT RUN`. Only a PASS with every slot verified counts. There
 are no waivers and no accepted risks: the RC gate's "accepted" rows have no equivalent here.
@@ -143,7 +145,7 @@ only `persistent-node-external-rollback.yml`, which does not exist yet.
 
 The gate also blocks unless all of these hold:
 
-1. **Ledger:** schema 1 and target `1.0.0`. Exactly the 32 catalog ids, in order, each once. Each row's
+1. **Ledger:** schema 2 and target `1.0.0`. Exactly the 32 catalog ids, in order, each once. Each row's
    criterion number matches the catalog. No unknown field anywhere, and every PASS has every slot filled.
 2. **Contract:** RELEASE-1.0.md has 32 checkboxes, in catalog order and wording. A box is ticked exactly when
    the ledger says PASS. Every cited reference is committed.
@@ -156,6 +158,32 @@ The gate also blocks unless all of these hold:
 6. **Manifests:** the three packages form one version with consistent internal pins. With `--publishing`,
    that version is `1.0.0`.
 7. **Clean tree:** no uncommitted change under `packages/`, either ledger, or RELEASE-1.0.md.
+
+8. **Build inputs:** identical to those of the qualified candidate
+   ([SPEC-006](006-stable-artifact-equivalence.md)), reported as `build-inputs`.
+
+### Operational evidence
+
+A deployment record names no running service, and a past success is not a current one. Origins are code-defined
+(`ga-catalog.ts`); neither the ledger nor a record can choose a URL. Until the maintainer approves an origin
+(none is approved for ForgeCMS or persistent Node today) nothing there can verify.
+
+The service at an approved origin answers `GET /__strata/identity` with
+`{ repository, revision, buildId, strata: { "<package>": "<version>" }, ready }`.
+
+An **observation record** has exactly: `schema`, `kind`, `subject`, `environment` (`production`), `candidate`,
+`repository`, `revision`, `deploymentId`, `buildId`, `origin`, `activatedAt`, `start`, `end`, `usage`,
+`objectives` (`maxProbeGapMinutes` ≤ 1440, `maxUnavailableMinutes` ≤ 1 % of the window), `probes`
+(`at`, `buildId`, `revision`, `ready`), `incidents` (`start`, `end`, `description`, `resolution`) and `evidence`
+(`repository`, `runId`). A consumer's usage must be real. The window starts at or after the activation, ends in
+the past, has no longer silence than declared, sees only that build, and any other activation of the
+environment inside it disqualifies it, a rollback rehearsal included: rehearse before or after the window.
+
+A **sequence record** has exactly: `schema`, `kind` (`deployment-sequence`), `repository`, `candidate`,
+`retainedAssets`, `transitions` (`deploymentId`, `revision`, `buildId`, `observedAt`, `ready`).
+
+A persistent Node host has no GitHub deployment record, so its activation rests on the observation record and
+its cited evidence runs. That is weaker than the consumer case and is a stated limitation.
 
 ### Stable publication flow
 

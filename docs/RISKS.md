@@ -1,5 +1,9 @@
 # Technical risk register
 
+**Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
+Release governance is a required, unconfigured control ([settings](REPOSITORY.md#release-governance)). R17 as
+written predates ForgeCMS #130: ForgeCMS has adopted the RC, and production use is still unproven.
+
 General Availability gate (2026-11-30, [report](research/ga-readiness-gate.md)). No runtime risk is new.
 
 - **Ungated stable publication (closed).** `STRATA_RELEASE_STABLE_1_0=authorized` alone could publish `1.0.0`.

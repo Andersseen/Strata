@@ -10,6 +10,7 @@ Only the next actionable slice receives a detailed spec. Milestone-level intent 
 | [SPEC-003: Analog request lifecycle and Angular DI feasibility](003-analog-request-lifecycle-angular-di.md) | In review   | `c671ba4` | M2        |
 | [SPEC-004: First 1.0 release candidate](004-first-release-candidate.md)                                     | Ready       | `ff3f1a4` | M5        |
 | [SPEC-005: Machine-enforced General Availability readiness](005-general-availability-readiness.md)          | Implemented | `9a58727` | M5 → 1.0  |
+| [SPEC-006: Build-input and artifact equivalence for stable publication](006-stable-artifact-equivalence.md) | Implemented | `d498162` | M5 → 1.0  |
 
 Two tracks run side by side. **H3 consumer qualification** (SPEC-001, SPEC-002): both were
 executed and remain Blocked; SPEC-002's measured no-go is upstream-blocked by H3/crossws
