@@ -11,8 +11,16 @@ export interface ExternalTargetInputs {
 }
 
 const LOOPBACK = /^(localhost|.*\.localhost|127(\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
+/** Private and link-local literals: a runner cannot reach an external deployment through these. */
+const PRIVATE =
+  /^(10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|169\.254(\.\d+){2}|\[f[cde][0-9a-f]*:.*\])$/i;
 
-export function externalTargetProblems(inputs: ExternalTargetInputs, candidate: string): string[] {
+export function externalTargetProblems(
+  inputs: ExternalTargetInputs,
+  candidate: string,
+  /** The code-defined origin, once the maintainer approves one (ga-catalog.ts). */
+  approved: string | null = null,
+): string[] {
   const problems: string[] = [];
   const { version, origin, buildId } = inputs;
 
@@ -38,6 +46,10 @@ export function externalTargetProblems(inputs: ExternalTargetInputs, candidate: 
     problems.push("STRATA_PERSISTENT_NODE_ORIGIN is not a bare https origin");
   } else if (LOOPBACK.test(url.hostname)) {
     problems.push("STRATA_PERSISTENT_NODE_ORIGIN is a loopback address, not an external target");
+  } else if (PRIVATE.test(url.hostname)) {
+    problems.push("STRATA_PERSISTENT_NODE_ORIGIN is a private address, not an external target");
+  } else if (approved !== null && url.origin !== approved) {
+    problems.push(`STRATA_PERSISTENT_NODE_ORIGIN is not the approved ${approved}`);
   }
 
   return problems;

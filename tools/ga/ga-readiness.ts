@@ -4,12 +4,19 @@ import { fileURLToPath } from "node:url";
 
 import { readManifest, REGISTRY_PACKAGES } from "../release/lib/packages.ts";
 import { assessRc } from "../release/lib/rc-readiness.ts";
+import { buildInputs, inputDrift } from "../release/lib/build-inputs.ts";
+import { createInputReader } from "../release/lib/input-reader.ts";
 import { createHostedReader } from "../release/lib/rc-sources.ts";
 import { createAuthoritativeReader } from "../release/lib/registry.ts";
 
-import { CONTRACT_PATH, GA_MAINTAINER } from "./lib/ga-catalog.ts";
+import {
+  APPROVED_CONSUMERS,
+  CONTRACT_PATH,
+  GA_MAINTAINER,
+  PERSISTENT_NODE_ORIGIN,
+} from "./lib/ga-catalog.ts";
 import { assessGa, formatAssessment, GA_LEDGER_PATH, RC_LEDGER_PATH } from "./lib/ga-readiness.ts";
-import { createGaGitFacts, createGaHostedReader } from "./lib/ga-sources.ts";
+import { createGaGitFacts, createGaHostedReader, createServiceReader } from "./lib/ga-sources.ts";
 
 /**
  * `pnpm release:ga:check`: the Strata 1.0 General Availability gate
@@ -53,6 +60,8 @@ const names = REGISTRY_PACKAGES.map(({ name }) => name);
 const manifests = REGISTRY_PACKAGES.map(({ dir }) => readManifest(join(repoRoot, dir)));
 const read = (path: string): unknown => JSON.parse(readFileSync(join(repoRoot, path), "utf8"));
 const rcLedger = read(RC_LEDGER_PATH);
+const inputs = createInputReader(repoRoot);
+const dirs = REGISTRY_PACKAGES.map(({ dir }) => dir);
 
 const assessment = await assessGa({
   ledger: read(GA_LEDGER_PATH),
@@ -65,6 +74,15 @@ const assessment = await assessGa({
   git,
   hosted: createGaHostedReader(token),
   readRegistry,
+  targets: {
+    consumers: Object.fromEntries(
+      Object.entries(APPROVED_CONSUMERS).map(([name, c]) => [name, c.deploymentOrigin]),
+    ),
+    persistentNode: PERSISTENT_NODE_ORIGIN,
+  },
+  service: createServiceReader(),
+  inputDrift: (from, to) =>
+    inputDrift(buildInputs(from, dirs, inputs), buildInputs(to, dirs, inputs)),
   // The existing RC gate, unchanged: the evaluated tuple must still be qualified.
   rcPost: () =>
     assessRc({

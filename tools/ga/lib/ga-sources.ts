@@ -27,7 +27,16 @@ export interface DeploymentDetail {
   readonly sha: string;
   readonly environment: string;
   /** Newest first, as GitHub lists them. */
-  readonly statuses: readonly { readonly state: string; readonly environmentUrl: string }[];
+  readonly statuses: readonly {
+    readonly state: string;
+    readonly environmentUrl: string;
+    readonly createdAt: string;
+  }[];
+}
+
+export interface ArtifactDetail {
+  readonly name: string;
+  readonly expired: boolean;
 }
 
 /** How `head` relates to `base`: GitHub's compare status. */
@@ -40,6 +49,40 @@ export interface GaHostedReader {
   file(repository: string, ref: string, path: string): Promise<string | null>;
   ancestry(repository: string, base: string, head: string): Promise<Ancestry>;
   deployment(repository: string, id: number): Promise<DeploymentDetail>;
+  /** The newest deployments of one environment (one page of 100). */
+  deploymentHistory(repository: string, environment: string): Promise<readonly DeploymentDetail[]>;
+  artifacts(repository: string, runId: number): Promise<readonly ArtifactDetail[]>;
+}
+
+/** What a running service reports at SERVICE_IDENTITY_PATH. Only code-defined origins are asked. */
+export interface ServiceReader {
+  identity(origin: string): Promise<unknown>;
+}
+
+export const SERVICE_IDENTITY_PATH = "/__strata/identity";
+
+/** One bounded GET of an approved https origin: no redirect, 10 s, 64 KiB. */
+export function createServiceReader(fetcher: typeof fetch = fetch): ServiceReader {
+  return {
+    identity: async (origin) => {
+      const url = new URL(SERVICE_IDENTITY_PATH, origin);
+
+      if (url.protocol !== "https:" || url.origin !== origin) {
+        throw new Error(`not a bare https origin: ${origin}`);
+      }
+      const response = await fetcher(url, {
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
+      });
+
+      if (!response.ok) throw new Error(`${url.href} answered ${response.status}`);
+      const body = await response.text();
+
+      if (body.length > 65_536) throw new Error(`${url.href} answered an oversized identity`);
+
+      return JSON.parse(body) as unknown;
+    },
+  };
 }
 
 export interface GaGitFacts extends GitFacts {
@@ -128,6 +171,30 @@ export function createGaHostedReader(
     return response.json();
   };
 
+  const readDeployment = async (repository: string, id: number): Promise<DeploymentDetail> => {
+    const [deployment, statuses] = await Promise.all([
+      api(repository, `/deployments/${id}`),
+      api(repository, `/deployments/${id}/statuses?per_page=100`),
+    ]);
+
+    if (!isRecord(deployment) || typeof deployment["id"] !== "number" || !Array.isArray(statuses)) {
+      throw new Error("GitHub answered something that is not a deployment.");
+    }
+
+    return {
+      repository: text(deployment["repository_url"]).replace("https://api.github.com/repos/", ""),
+      createdAt: text(deployment["created_at"]),
+      id: deployment["id"],
+      sha: text(deployment["sha"]),
+      environment: text(deployment["environment"]),
+      statuses: statuses.filter(isRecord).map((status) => ({
+        state: text(status["state"]),
+        environmentUrl: text(status["environment_url"]),
+        createdAt: text(status["created_at"]),
+      })),
+    };
+  };
+
   return {
     run: async (repository, runId) => {
       const [run, jobs] = await Promise.all([
@@ -171,31 +238,30 @@ export function createGaHostedReader(
 
       return status;
     },
-    deployment: async (repository, id) => {
-      const [deployment, statuses] = await Promise.all([
-        api(repository, `/deployments/${id}`),
-        api(repository, `/deployments/${id}/statuses?per_page=100`),
-      ]);
+    deployment: readDeployment,
+    deploymentHistory: async (repository, environment) => {
+      const list = await api(
+        repository,
+        `/deployments?environment=${encodeURIComponent(environment)}&per_page=100`,
+      );
 
-      if (
-        !isRecord(deployment) ||
-        typeof deployment["id"] !== "number" ||
-        !Array.isArray(statuses)
-      ) {
-        throw new Error("GitHub answered something that is not a deployment.");
+      if (!Array.isArray(list)) throw new Error("GitHub answered something that is not a list.");
+
+      return Promise.all(
+        list.filter(isRecord).map((entry) => readDeployment(repository, Number(entry["id"]))),
+      );
+    },
+    artifacts: async (repository, runId) => {
+      const body = await api(repository, `/actions/runs/${runId}/artifacts?per_page=100`);
+
+      if (!isRecord(body) || !Array.isArray(body["artifacts"])) {
+        throw new Error("GitHub answered something that is not an artifact list.");
       }
 
-      return {
-        repository: text(deployment["repository_url"]).replace("https://api.github.com/repos/", ""),
-        createdAt: text(deployment["created_at"]),
-        id: deployment["id"],
-        sha: text(deployment["sha"]),
-        environment: text(deployment["environment"]),
-        statuses: statuses.filter(isRecord).map((status) => ({
-          state: text(status["state"]),
-          environmentUrl: text(status["environment_url"]),
-        })),
-      };
+      return body["artifacts"].filter(isRecord).map((artifact) => ({
+        name: text(artifact["name"]),
+        expired: artifact["expired"] !== false,
+      }));
     },
   };
 }
