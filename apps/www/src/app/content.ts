@@ -2,6 +2,8 @@ export const SERVER_COMPONENT_EXAMPLE = `import { Component, inject } from "@ang
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
 import { AddToCartComponent } from "./add-to-cart.component";
+// product.repository.ts starts with:
+//   import "@strata-sc/server-components/server-only";
 import { ProductRepository } from "./product.repository";
 
 @ServerComponent()
@@ -19,8 +21,8 @@ import { ProductRepository } from "./product.repository";
   \`,
 })
 export class ProductSummary {
-  // Server-only: neither this class nor ProductRepository
-  // ever enters the browser bundle.
+  // This class is left out of the browser bundle. The marked repository is also
+  // refused if any browser code reaches it.
   private readonly products = inject(ProductRepository);
 
   protected readonly product = this.products.findById("42");
@@ -46,8 +48,12 @@ export class AddToCartComponent {
   }
 }`;
 
-export const CONTROLLER_EXAMPLE = `import { Controller, Delete, Get, Patch, Post, Put } from "@strata-sc/core";
+export const CONTROLLER_EXAMPLE = `import { StrataAnalogHttpError, jsonResponse } from "@strata-sc/analog";
 import type { StrataAnalogRequest } from "@strata-sc/analog";
+import { Controller, Get, Post } from "@strata-sc/core";
+import { z } from "zod";
+
+const newUser = z.object({ name: z.string().min(1).max(80) });
 
 @Controller("/api/users")
 export class UsersController {
@@ -56,25 +62,17 @@ export class UsersController {
     return [{ id: "1", name: "Ada" }];
   }
 
+  @Get("/:id")
+  findOne(request: StrataAnalogRequest) {
+    if (request.params["id"] !== "1") throw new StrataAnalogHttpError(404, "not_found");
+    return { id: "1", name: "Ada" };
+  }
+
   @Post()
   async create(request: StrataAnalogRequest) {
-    return request.readJson<{ name: string }>();
-  }
-
-  @Put("/:id")
-  async replace(request: StrataAnalogRequest) {
-    return { id: request.params["id"], ...(await request.readJson<{ name: string }>()) };
-  }
-
-  @Patch("/:id")
-  async rename(request: StrataAnalogRequest) {
-    const { name } = await request.readJson<{ name: string }>();
-    return { id: request.params["id"], name };
-  }
-
-  @Delete("/:id")
-  remove(request: StrataAnalogRequest) {
-    return { deleted: request.params["id"] };
+    // Content type, size and shape are checked: 415, 413 or 400 otherwise.
+    const input = await request.readValidatedJson(newUser);
+    return jsonResponse({ id: "2", name: input.name }, { status: 201 });
   }
 }`;
 
@@ -94,18 +92,22 @@ getControllerDefinition(UsersController);
 //   path: "/api/users",
 //   routes: [
 //     { method: "GET", path: "/", handler: "list" },
+//     { method: "GET", path: "/:id", handler: "findOne" },
 //     { method: "POST", path: "/", handler: "create" },
-//     { method: "PUT", path: "/:id", handler: "replace" },
-//     { method: "PATCH", path: "/:id", handler: "rename" },
-//     { method: "DELETE", path: "/:id", handler: "remove" },
 //   ],
 // }`;
 
-export const INSTALL_EXAMPLE = `# Server Components (experimental, 0.x)
-pnpm add @strata-sc/server-components
+/** The release candidate to evaluate. `next` and `rc` are moving tags; install exact versions. */
+export const RC_VERSION = "1.0.0-rc.0";
 
-# Controllers for Analog / Nitro (0.x)
-pnpm add @strata-sc/core @strata-sc/analog`;
+export const SERVER_COMPONENTS_INSTALL = `pnpm add -E @strata-sc/server-components@${RC_VERSION}`;
+
+export const INSTALL_EXAMPLE = `# 1.0.0-rc.0 is a release candidate, not a stable release.
+# Server Components
+${SERVER_COMPONENTS_INSTALL}
+
+# Controllers for Analog / Nitro
+pnpm add -E @strata-sc/core@${RC_VERSION} @strata-sc/analog@${RC_VERSION}`;
 
 export const VITE_CONFIG_EXAMPLE = `import analog from "@analogjs/platform";
 import { strataServerComponents } from "@strata-sc/server-components/vite";

@@ -23,9 +23,9 @@ import { SITE_LINKS } from "../links";
           <p class="eyebrow">EARLY, OPEN, AND DELIBERATE</p>
           <h2>Build the next layer with us.</h2>
           <p>
-            Strata is experimental today. Server Components and controllers ship as 0.x packages on
-            npm, and Server Components are dogfooded on this site. The design work is public and
-            contributions are welcome.
+            Strata is experimental today: 1.0 is a release candidate, not a stable release. Server
+            Components are dogfooded on this site. The design work is public and contributions are
+            welcome.
           </p>
           <div class="cta-actions">
             <a

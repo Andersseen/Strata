@@ -12,11 +12,10 @@ import { LmnSparklesIcon } from "lumen-icons/sparkles";
 import { LmnWindowIcon } from "lumen-icons/window";
 
 import { copyText } from "../clipboard";
+import { SERVER_COMPONENTS_INSTALL } from "../content";
 import { SITE_LINKS } from "../links";
 
 import { HeroStrataComponent } from "./hero-strata.component";
-
-const INSTALL_COMMAND = "pnpm add @strata-sc/server-components";
 
 @Component({
   selector: "strata-hero",
@@ -49,16 +48,18 @@ const INSTALL_COMMAND = "pnpm add @strata-sc/server-components";
       >
         <a class="release-link" [href]="links.releases" target="_blank" rel="noopener noreferrer"
           ><volt-badge class="release-badge"
-            ><span class="live-dot" moveLoop="pulse" moveDuration="2400"></span>Experimental ·
-            pre-1.0<span class="release-sep"></span><span class="release-cta">Release notes</span
+            ><span class="live-dot" moveLoop="pulse" moveDuration="2400"></span>1.0 release
+            candidate · experimental<span class="release-sep"></span
+            ><span class="release-cta">Release notes</span
             ><lmn-arrow-right [size]="12" /></volt-badge
         ></a>
         <p class="eyebrow">ANGULAR SERVER ARCHITECTURE</p>
         <h1>The server layer Angular <em>was missing.</em></h1>
         <p class="hero-lede">
           Strata brings Server Components to Angular and Analog: render components on the server,
-          keep their code and dependencies out of the browser, and hydrate only the pieces that need
-          interaction. When you need HTTP endpoints, structure them with Angular-native controllers.
+          keep their implementations and the modules you mark server-only out of the browser, and
+          hydrate only the pieces that need interaction. When you need HTTP endpoints, structure
+          them with Angular-native controllers.
         </p>
         <div class="hero-actions">
           <a
@@ -183,11 +184,11 @@ const INSTALL_COMMAND = "pnpm add @strata-sc/server-components";
 })
 export class HeroComponent {
   protected readonly links = SITE_LINKS;
-  protected readonly installCommand = INSTALL_COMMAND;
+  protected readonly installCommand = SERVER_COMPONENTS_INSTALL;
   protected readonly copied = signal(false);
 
   protected async copyInstall(): Promise<void> {
-    await copyText(INSTALL_COMMAND);
+    await copyText(SERVER_COMPONENTS_INSTALL);
     this.copied.set(true);
     window.setTimeout(() => this.copied.set(false), 1600);
   }

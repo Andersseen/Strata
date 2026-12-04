@@ -53,7 +53,7 @@ import { LmnCheckCircleIcon } from "lumen-icons/check-circle";
       <volt-card role="listitem" class="ownership-leaf"
         ><volt-card-content
           ><span>│ ├─</span><b>Server dependency</b
-          ><small>Repositories, secrets · never shipped</small></volt-card-content
+          ><small>Mark it server-only to keep it out of the browser</small></volt-card-content
         ></volt-card
       >
       <volt-card role="listitem" class="ownership-leaf ownership-client"
