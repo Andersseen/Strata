@@ -117,7 +117,12 @@ const SECTION_LINE = 0.35;
       </nav>
     </header>
 
-    <ng-template voltDialogRoot [(open)]="menuOpen" let-close="close">
+    <ng-template
+      voltDialogRoot
+      [open]="menuOpen()"
+      (openChange)="onMenuOpenChange($event)"
+      let-close="close"
+    >
       <div voltDrawerOverlay></div>
       <div voltDrawerContent side="right" class="mobile-menu" aria-label="Site menu">
         <div class="mobile-menu-head">
@@ -198,6 +203,20 @@ export class SiteHeaderComponent {
     });
 
     if (browser) afterNextRender(() => this.watchScroll());
+  }
+
+  /**
+   * angular-movement 1.2.0 calls `commitStyles()` when an animation finishes, and Firefox throws if
+   * the drawer was removed first (closed mid-stagger). Cancelling on close avoids that finish.
+   */
+  protected onMenuOpenChange(open: boolean): void {
+    if (!open) {
+      const menu = this.document.querySelector(".mobile-menu");
+
+      for (const animation of menu?.getAnimations({ subtree: true }) ?? []) animation.cancel();
+    }
+
+    this.menuOpen.set(open);
   }
 
   /**

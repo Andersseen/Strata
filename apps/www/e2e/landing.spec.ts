@@ -107,6 +107,25 @@ test("offers a mobile menu, a copyable install command and the quick start", asy
   expect(errors).toEqual([]);
 });
 
+test("closing the mobile menu mid-animation raises no error", async ({ page }) => {
+  const errors = collectAngularErrors(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+  // Delays spread across the stagger: Firefox threw for animations finishing on removed targets.
+  for (const delay of [0, 20, 60, 120, 200, 300]) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.waitForTimeout(delay);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.waitForTimeout(500);
+  }
+
+  expect(errors).toEqual([]);
+});
+
 test("serves the Doqs documentation inside the site shell", async ({ page }) => {
   const errors = collectAngularErrors(page);
 
