@@ -1,5 +1,3 @@
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript ships
-   CommonJS, so only its default export is reliable from ESM. */
 import ts from "typescript";
 
 /**

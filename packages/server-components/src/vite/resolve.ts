@@ -1,5 +1,3 @@
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript ships
-   CommonJS, so only its default export is reliable from ESM. */
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 

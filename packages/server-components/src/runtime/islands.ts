@@ -17,9 +17,9 @@ import {
   StrataBoundaryError,
   StrataBuildMismatchError,
 } from "./boundary-protocol.js";
+import { STRATA_BUILD_ID } from "./build-token.js";
 import { buildClientReferenceRegistry } from "./client-references.js";
 import type { ClientReferenceInput } from "./client-references.js";
-import { STRATA_BUILD_ID } from "./build-token.js";
 import { STRATA_HYDRATION_OBSERVER, notifyStrataHydrationObserver } from "./hydration-observer.js";
 import { BOUNDARY_HOST_SELECTOR, planClientBoundaries } from "./hydration-plan.js";
 import type { PlannedClientBoundary } from "./hydration-plan.js";

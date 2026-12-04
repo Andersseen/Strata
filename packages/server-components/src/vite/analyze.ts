@@ -1,12 +1,14 @@
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript ships
-   CommonJS, so only its default export is reliable from ESM. */
 import { dirname, resolve } from "node:path";
 
 import type {
   ParseSourceSpan,
   TmplAstBoundEvent,
+  TmplAstContent,
   TmplAstDeferredBlock,
   TmplAstElement,
+  TmplAstForLoopBlock,
+  TmplAstIfBlock,
+  TmplAstSwitchBlock,
   TmplAstTemplate,
 } from "@angular/compiler";
 import {
@@ -647,6 +649,61 @@ function deferProblem(deferred: TmplAstDeferredBlock): string {
 }
 
 /**
+ * Whether a client component can remove a slot it projects into: `<ng-content>`
+ * below a control-flow block or an `<ng-template>`. A template the analyzer
+ * cannot read is not judged.
+ */
+function hasConditionalSlot(
+  component: AngularComponentDeclaration,
+  context: AnalysisContext,
+): boolean {
+  const inline = stringLiteral(component.metadata, "template");
+  const url = stringLiteral(component.metadata, "templateUrl");
+
+  if (!inline && !url) return false;
+
+  const template = templateOf(component, context);
+  let depth = 0;
+  let conditional = false;
+
+  class SlotFinder extends TmplAstRecursiveVisitor {
+    override visitContent(content: TmplAstContent): void {
+      conditional ||= depth > 0;
+      super.visitContent(content);
+    }
+    override visitTemplate(node: TmplAstTemplate): void {
+      depth++;
+      super.visitTemplate(node);
+      depth--;
+    }
+    override visitDeferredBlock(block: TmplAstDeferredBlock): void {
+      depth++;
+      super.visitDeferredBlock(block);
+      depth--;
+    }
+    override visitSwitchBlock(block: TmplAstSwitchBlock): void {
+      depth++;
+      super.visitSwitchBlock(block);
+      depth--;
+    }
+    override visitForLoopBlock(block: TmplAstForLoopBlock): void {
+      depth++;
+      super.visitForLoopBlock(block);
+      depth--;
+    }
+    override visitIfBlock(block: TmplAstIfBlock): void {
+      depth++;
+      super.visitIfBlock(block);
+      depth--;
+    }
+  }
+
+  tmplAstVisitAll(new SlotFinder(), parseTemplate(template.text, template.file, {}).nodes);
+
+  return conditional;
+}
+
+/**
  * The client references a server-owned component's subtree hydrates, in
  * first-encounter (template document) order. Walks the template; at an
  * element marked `[strataClient]` it records the component and stops; at an
@@ -695,6 +752,16 @@ function walk(
     }
   };
 
+  /** The client boundaries whose content the visitor is inside, outermost first. */
+  const enclosing: string[] = [];
+  const refuseNested = (element: TmplAstElement, what: string): never =>
+    fail(
+      templateLocation(template, element),
+      `${what} is inside the content of the client boundary <${enclosing[0]}> in ${owner}. ` +
+        `Strata hydrates <${enclosing[0]}> as one root and never the boundaries projected into it, so it would stay inert. ` +
+        `Render it beside <${enclosing[0]}>, or from <${enclosing[0]}>'s own template.`,
+    );
+
   const checkOutputs = (tag: string, outputs: readonly TmplAstBoundEvent[], marked: boolean) => {
     const event = outputs[0];
 
@@ -721,6 +788,10 @@ function walk(
       const local = scope.local.get(element.name);
       const external = scope.external.get(element.name);
 
+      if (marked && enclosing.length > 0) {
+        refuseNested(element, `The client boundary <${element.name}>`);
+      }
+
       if (marked) {
         if (!local && !external) {
           const registration = context.externalComponents.find(
@@ -739,6 +810,15 @@ function walk(
           fail(
             component.file,
             `<${element.name}> is marked [${BOUNDARY_INPUT}], but ${local.className} is a @${DECORATOR}(). A server component cannot be a client boundary.`,
+          );
+        }
+
+        if (local && element.children.length > 0 && hasConditionalSlot(local, context)) {
+          fail(
+            templateLocation(template, element),
+            `<${element.name}> receives content from ${owner}, but ${local.className} declares <ng-content> inside a control-flow block or <ng-template>. ` +
+              "The browser has only the server-rendered nodes, so content removed from that slot cannot come back. " +
+              "Make the <ng-content> unconditional (hide it with CSS or [hidden]), or pass the data as strataClient props.",
           );
         }
 
@@ -768,12 +848,22 @@ function walk(
           );
         }
 
-        for (const reference of walk(local, trail, context)) add(reference);
+        const nested = walk(local, trail, context);
+
+        if (enclosing.length > 0 && nested.length > 0) {
+          refuseNested(
+            element,
+            `<${element.name}>, which renders the client boundary <${nested[0]?.selector}>,`,
+          );
+        }
+        for (const reference of nested) add(reference);
         for (const file of context.cache.owned.get(local.key) ?? []) owned.add(file);
       }
 
       // Projected content is still this template's: keep checking it.
+      if (marked) enclosing.push(element.name);
       super.visitElement(element);
+      if (marked) enclosing.pop();
     }
 
     override visitTemplate(node: TmplAstTemplate): void {
