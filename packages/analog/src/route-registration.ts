@@ -13,6 +13,7 @@ import {
   splitRequestPath,
 } from "./api-boundary.js";
 import type { StrataAnalogBoundaryMethod } from "./api-boundary.js";
+import { StrataAnalogConfigurationError } from "./errors.js";
 import { getEventHeaders } from "./nitro-event.js";
 import type { NitroEvent } from "./nitro-event.js";
 import { ALL_METHODS, routerStates } from "./router-state.js";
@@ -43,8 +44,18 @@ export function commitRegistration(
 
   routerStates.set(router, state);
 
-  for (const route of plan.routes) {
-    router.add(route.path, route.handler, route.method);
+  for (const [index, route] of plan.routes.entries()) {
+    try {
+      router.add(route.path, route.handler, route.method);
+    } catch (error) {
+      throw new StrataAnalogConfigurationError(
+        `The router rejected "${route.key}" (${route.owner}) after ${index} of ${plan.routes.length} ` +
+          "routes in this call had been added. Registration is not transactional: those routes stay " +
+          "registered, so stop startup instead of continuing. Router error: " +
+          (error instanceof Error ? error.message : String(error)),
+        { cause: error },
+      );
+    }
 
     state.routes.set(route.key, {
       owner: route.owner,

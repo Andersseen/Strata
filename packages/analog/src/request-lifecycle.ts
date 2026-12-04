@@ -11,16 +11,13 @@ import { StrataAnalogInputError } from "./input-error.js";
 import { runGuards, runInterceptors } from "./invocation-pipeline.js";
 import type { NitroEvent } from "./nitro-event.js";
 import { describeValue } from "./records.js";
+import type { RegistrationSettings } from "./registration-options.js";
 import { createStrataAnalogRequest } from "./request-adapter.js";
 import { InvocationObservation } from "./request-observation.js";
-import type { StrataAnalogRequestObserver } from "./request-observation.js";
 import { claimStreamResponse } from "./stream-lifecycle.js";
 import type {
   ControllerConstructor,
   ControllerHandler,
-  StrataAnalogControllerFactory,
-  StrataAnalogGuard,
-  StrataAnalogInterceptor,
   StrataAnalogInterceptorContext,
   StrataAnalogRouteInfo,
 } from "./types.js";
@@ -28,14 +25,11 @@ import type {
 export function createRouteHandler(
   controllerClass: ControllerConstructor,
   handler: ControllerHandler,
-  controllerFactory: StrataAnalogControllerFactory<ControllerConstructor>,
-  guards: readonly StrataAnalogGuard[],
-  interceptors: readonly StrataAnalogInterceptor[],
   route: StrataAnalogRouteInfo,
-  observer: StrataAnalogRequestObserver | undefined,
-  correlate: boolean,
-  publicOrigin: string | undefined,
+  settings: RegistrationSettings,
 ): (event: NitroEvent) => Promise<unknown> {
+  const { controllerFactory, guards, interceptors, observer, correlate, publicOrigin } = settings;
+
   return async (event) => {
     const correlationId = correlate ? globalThis.crypto.randomUUID() : undefined;
     const tracker = observer

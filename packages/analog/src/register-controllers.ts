@@ -1,8 +1,5 @@
-import { parseApiBoundary } from "./api-boundary.js";
-import { StrataAnalogConfigurationError } from "./errors.js";
+import { assertRegistrationTargets, parseRegistrationOptions } from "./registration-options.js";
 import { planRegistration } from "./registration-planning.js";
-import type { StrataAnalogRequestObserver } from "./request-observation.js";
-import { parsePublicOrigin } from "./request-url.js";
 import { commitRegistration } from "./route-registration.js";
 import type {
   ControllerClass,
@@ -10,17 +7,7 @@ import type {
   NitroRouter,
   RegisterControllersOptions,
   StrataAnalogControllerFactory,
-  StrataAnalogGuard,
-  StrataAnalogInterceptor,
 } from "./types.js";
-
-/**
- * `new controller()`. Only reachable through the first {@link registerControllers}
- * overload, whose controllers are typed {@link ControllerClass}.
- */
-const defaultControllerFactory: StrataAnalogControllerFactory<ControllerConstructor> = (
-  controller,
-): object => Reflect.construct(controller, []) as object;
 
 /**
  * Registers one or more Strata controllers on the Nitro router of an Analog
@@ -64,7 +51,9 @@ const defaultControllerFactory: StrataAnalogControllerFactory<ControllerConstruc
  * headers, method, URL/path, a shallow context snapshot, and lazy body readers
  * without exposing Nitro's H3 v1 event type or requiring a dependency on H3.
  *
- * Registration validates eagerly and as a whole batch: a class without
+ * Registration validates eagerly and as a whole batch: a first argument that
+ * is not a router, an unknown option name, a path that can never match, a
+ * class without
  * `@Controller()` metadata, a route whose handler isn't a method on the
  * controller's prototype chain, a `controllerFactory` that isn't a function,
  * or a route whose HTTP method and final path another Strata route already
@@ -118,73 +107,11 @@ export function registerControllers<Router extends NitroRouter>(
   controllers: readonly ControllerConstructor[],
   options: RegisterControllersOptions<ControllerConstructor> = {},
 ): Router {
-  if (options === null || typeof options !== "object" || Array.isArray(options)) {
-    throw new StrataAnalogConfigurationError("registerControllers() options must be an object.");
-  }
-  const controllerFactory = options.controllerFactory ?? defaultControllerFactory;
+  assertRegistrationTargets(router, controllers);
 
-  if (typeof controllerFactory !== "function") {
-    throw new StrataAnalogConfigurationError(
-      "registerControllers() option `controllerFactory` must be a function.",
-    );
-  }
-
-  const guardValue: unknown = options.guards === undefined ? [] : options.guards;
-  if (!Array.isArray(guardValue) || !guardValue.every(isStrataAnalogGuard)) {
-    throw new StrataAnalogConfigurationError(
-      "registerControllers() option `guards` must be an array of functions.",
-    );
-  }
-  const guardSnapshot = Object.freeze(guardValue.filter(isStrataAnalogGuard));
-
-  const interceptorValue: unknown = options.interceptors === undefined ? [] : options.interceptors;
-  if (!Array.isArray(interceptorValue) || !interceptorValue.every(isStrataAnalogInterceptor)) {
-    throw new StrataAnalogConfigurationError(
-      "registerControllers() option `interceptors` must be an array of functions.",
-    );
-  }
-  const interceptorSnapshot = Object.freeze(interceptorValue.slice());
-
-  const observer: unknown = options.onRequestSettled;
-  if (observer !== undefined && typeof observer !== "function") {
-    throw new StrataAnalogConfigurationError(
-      "registerControllers() option `onRequestSettled` must be a function.",
-    );
-  }
-
-  const correlation: unknown = options.requestCorrelation;
-  if (correlation !== undefined && typeof correlation !== "boolean") {
-    throw new StrataAnalogConfigurationError(
-      "registerControllers() option `requestCorrelation` must be a boolean.",
-    );
-  }
-
-  const publicOrigin = parsePublicOrigin(options.publicOrigin);
-
-  const boundary =
-    options.apiBoundary === undefined ? undefined : parseApiBoundary(options.apiBoundary);
-
-  const plan = planRegistration(
-    router,
-    controllers,
-    controllerFactory,
-    guardSnapshot,
-    interceptorSnapshot,
-    boundary,
-    observer as StrataAnalogRequestObserver | undefined,
-    correlation === true,
-    publicOrigin,
-  );
+  const plan = planRegistration(router, controllers, parseRegistrationOptions(options));
 
   commitRegistration(router, plan);
 
   return router;
-}
-
-function isStrataAnalogGuard(value: unknown): value is StrataAnalogGuard {
-  return typeof value === "function";
-}
-
-function isStrataAnalogInterceptor(value: unknown): value is StrataAnalogInterceptor {
-  return typeof value === "function";
 }

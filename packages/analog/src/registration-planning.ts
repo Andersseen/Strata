@@ -6,18 +6,11 @@ import { compilePattern, isUnderPrefix, prefixesOverlap, shapeOf } from "./api-b
 import type { BoundaryRequest } from "./api-boundary.js";
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { describeValue } from "./records.js";
+import type { RegistrationSettings } from "./registration-options.js";
 import { createRouteHandler } from "./request-lifecycle.js";
-import type { StrataAnalogRequestObserver } from "./request-observation.js";
 import { ROUTER_METHOD, routerStates } from "./router-state.js";
 import type { BoundaryPlan, PlannedRoute, RouteKey, RouterState } from "./router-state.js";
-import type {
-  ControllerConstructor,
-  ControllerHandler,
-  NitroRouter,
-  StrataAnalogControllerFactory,
-  StrataAnalogGuard,
-  StrataAnalogInterceptor,
-} from "./types.js";
+import type { ControllerConstructor, ControllerHandler, NitroRouter } from "./types.js";
 import { buildRoutePath } from "./utils/build-route-path.js";
 
 /**
@@ -28,13 +21,7 @@ import { buildRoutePath } from "./utils/build-route-path.js";
 export function planRegistration(
   router: NitroRouter,
   controllers: readonly ControllerConstructor[],
-  controllerFactory: StrataAnalogControllerFactory<ControllerConstructor>,
-  guards: readonly StrataAnalogGuard[],
-  interceptors: readonly StrataAnalogInterceptor[],
-  boundary: BoundaryRequest | undefined,
-  observer: StrataAnalogRequestObserver | undefined,
-  correlate: boolean,
-  publicOrigin: string | undefined,
+  settings: RegistrationSettings,
 ): { routes: PlannedRoute[]; boundary: BoundaryPlan | undefined } {
   const state = routerStates.get(router);
   const registered = state?.routes;
@@ -70,10 +57,11 @@ export function planRegistration(
     }
 
     for (const route of definition.routes) {
-      const handler = resolveRouteHandler(controllerClass, route);
       const path = buildRoutePath(definition.path, route.path);
+      const handler = resolveRouteHandler(controllerClass, route, path);
       const key: RouteKey = `${route.method} ${path}`;
       const owner = `${controllerClass.name}.${route.handler}`;
+      assertRegistrablePath(path, route.method, owner);
       const registeredOwner = registered?.get(key)?.owner;
       const plannedOwner = planned.get(key)?.owner;
 
@@ -124,25 +112,20 @@ export function planRegistration(
         handler: createRouteHandler(
           controllerClass,
           handler,
-          controllerFactory,
-          guards,
-          interceptors,
           Object.freeze({
             method: route.method,
             path,
             controller: controllerClass.name,
             handler: route.handler,
           }),
-          observer,
-          correlate,
-          publicOrigin,
+          settings,
         ),
       });
     }
   }
 
   const routes = [...planned.values()];
-  const boundaryPlan = planBoundary(state, routes, boundary);
+  const boundaryPlan = planBoundary(state, routes, settings.boundary);
 
   return { routes, boundary: boundaryPlan };
 }
@@ -258,6 +241,7 @@ function describeController(value: unknown): string {
 function resolveRouteHandler(
   controllerClass: ControllerConstructor,
   route: RouteDefinition,
+  path: string,
 ): ControllerHandler {
   for (
     let owner: object | null = controllerClass.prototype as object;
@@ -278,6 +262,40 @@ function resolveRouteHandler(
   }
 
   throw new StrataAnalogConfigurationError(
-    `"${controllerClass.name}.${route.handler}" is not callable. Strata route handlers must be methods.`,
+    `"${controllerClass.name}.${route.handler}" (${route.method} ${path}) is not callable. ` +
+      "Strata route handlers must be methods declared on the class or its prototype chain.",
   );
+}
+
+/**
+ * Rejects final paths Nitro would accept but could never serve as written.
+ * Wildcards and partial segments stay Nitro's business.
+ */
+function assertRegistrablePath(path: string, method: HttpMethod, owner: string): void {
+  const problem = pathProblem(path);
+
+  if (problem) {
+    throw new StrataAnalogConfigurationError(
+      `Invalid route path ${JSON.stringify(path)} for ${method} on "${owner}": ${problem}`,
+    );
+  }
+}
+
+function pathProblem(path: string): string | undefined {
+  if (/[?#]/.test(path)) {
+    return 'a path cannot contain "?" or "#". Read query values from request.query.';
+  }
+  if (/\s/.test(path)) return "a path cannot contain whitespace.";
+
+  const names = new Set<string>();
+  for (const segment of path.split("/")) {
+    if (!segment.startsWith(":")) continue;
+    if (segment === ":") return 'a ":" parameter needs a name, for example ":id".';
+    if (names.has(segment)) {
+      return `parameter "${segment}" appears twice, so only one value would be delivered.`;
+    }
+    names.add(segment);
+  }
+
+  return undefined;
 }

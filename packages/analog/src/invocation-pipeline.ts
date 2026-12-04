@@ -27,7 +27,8 @@ export async function runGuards(
     );
     if (!isGuardDecision(decision)) {
       throw new StrataAnalogConfigurationError(
-        "A Strata Analog guard returned an invalid decision.",
+        `A Strata Analog guard returned an invalid decision on ${describeRoute(route)}. ` +
+          "Return { allow: true } or { allow: false, status: 401 | 403 }.",
       );
     }
     if (!decision.allow) return decision.status;
@@ -74,13 +75,15 @@ export function runInterceptors(
     const next: StrataAnalogNext = () => {
       if (state === "settled") {
         return Promise.reject(
-          new StrataAnalogConfigurationError("An interceptor called next() after it settled."),
+          new StrataAnalogConfigurationError(
+            `An interceptor called next() after it settled. (${describeRoute(context.route)})`,
+          ),
         );
       }
       if (state === "running") {
         return Promise.reject(
           new StrataAnalogConfigurationError(
-            "An interceptor called next() more than once or concurrently.",
+            `An interceptor called next() more than once or concurrently. (${describeRoute(context.route)})`,
           ),
         );
       }
@@ -97,13 +100,13 @@ export function runInterceptors(
         const value = await interceptor(context, next);
         if (state === "ready") {
           throw new StrataAnalogConfigurationError(
-            "An interceptor completed without calling next().",
+            `An interceptor completed without calling next(). (${describeRoute(context.route)})`,
           );
         }
         if (!downstreamSettled && downstream) {
           await downstream.catch(() => undefined);
           throw new StrataAnalogConfigurationError(
-            "An interceptor must await downstream execution before settling.",
+            `An interceptor must await downstream execution before settling. (${describeRoute(context.route)})`,
           );
         }
         return value;
@@ -123,4 +126,8 @@ export function runInterceptors(
     })();
   };
   return executeInterceptor(0);
+}
+
+function describeRoute(route: StrataAnalogRouteInfo): string {
+  return `${route.method} ${route.path} (${route.controller}.${route.handler})`;
 }
