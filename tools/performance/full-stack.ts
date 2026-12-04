@@ -98,6 +98,8 @@ import type { IslandFault } from "./lib/smoke.ts";
  * the evidence directory (printed at the end).
  *
  * Environment overrides (all recorded in the report):
+ *   STRATA_PERF_PUBLISHED=<version>: measure the tarballs npm serves for that version instead of
+ *     packing this checkout.
  *   STRATA_PERF_REPS (3)  STRATA_PERF_BUILD_REPS (3)  STRATA_PERF_REQUESTS (200)
  *   STRATA_PERF_WARMUP (50)  STRATA_PERF_CONCURRENCY (8)  STRATA_PERF_OUT  STRATA_PERF_KEEP=1
  *   STRATA_PERF_NATIVE_HANDLER=object (diagnostic: idiomatic h3 object-return native route)
@@ -210,27 +212,46 @@ interface Tarball {
 }
 
 function packStrata(): Tarball[] {
-  section("Build and pack the three real packages (pnpm pack, never published)");
-
-  for (const pkg of REGISTRY_PACKAGES)
-    rmSync(join(repoRoot, pkg.dir, "dist"), { recursive: true, force: true });
-  must(
-    run("pnpm", [...REGISTRY_PACKAGES.flatMap(({ name }) => ["--filter", name]), "run", "build"], {
-      cwd: repoRoot,
-    }),
-    "pnpm build (core, analog, server-components)",
-  );
-
+  const published = process.env["STRATA_PERF_PUBLISHED"];
   const dir = join(tmpRoot, "tarballs");
 
   mkdirSync(dir, { recursive: true });
 
+  if (published) {
+    // The exact bytes npm serves for one version, as a lane distinct from this checkout's packs.
+    section(`Download the PUBLISHED packages at ${published} (npm pack, nothing built)`);
+  } else {
+    section("Build and pack the three real packages (pnpm pack, never published)");
+    for (const pkg of REGISTRY_PACKAGES)
+      rmSync(join(repoRoot, pkg.dir, "dist"), { recursive: true, force: true });
+    must(
+      run(
+        "pnpm",
+        [...REGISTRY_PACKAGES.flatMap(({ name }) => ["--filter", name]), "run", "build"],
+        { cwd: repoRoot },
+      ),
+      "pnpm build (core, analog, server-components)",
+    );
+  }
+
+  const download = (name: string): string => {
+    const result = run(
+      "npm",
+      ["pack", `${name}@${published}`, "--pack-destination", dir, "--silent"],
+      { cwd: tmpRoot, env },
+    );
+
+    must(result, `npm pack ${name}@${published}`);
+
+    return join(dir, result.stdout.trim().split("\n").at(-1)!);
+  };
+
   return REGISTRY_PACKAGES.map((pkg) => {
-    const path = packPackage(repoRoot, pkg, dir);
+    const path = published ? download(pkg.name) : packPackage(repoRoot, pkg, dir);
     const inspection = inspectTarball(repoRoot, path);
     const extractedDir = join(tmpRoot, "extracted", pkg.dir.replace("packages/", ""));
     const extracted = readTarball(path, extractedDir);
-    const version = readManifest(join(repoRoot, pkg.dir)).version;
+    const version = published ?? readManifest(join(repoRoot, pkg.dir)).version;
 
     check(
       `${pkg.name}@${version}: release inspector reports 0 problems`,
