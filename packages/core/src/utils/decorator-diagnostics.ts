@@ -42,7 +42,7 @@ export function assertStandardDecorator(
 
   const decorated = context as {
     readonly kind: unknown;
-    readonly name?: unknown;
+    readonly name?: string | symbol;
     metadata?: unknown;
   };
   const name =
