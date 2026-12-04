@@ -23,7 +23,7 @@ import type { ClientReferenceInput } from "./client-references.js";
 import { STRATA_HYDRATION_OBSERVER, notifyStrataHydrationObserver } from "./hydration-observer.js";
 import { BOUNDARY_HOST_SELECTOR, planClientBoundaries } from "./hydration-plan.js";
 import type { PlannedClientBoundary } from "./hydration-plan.js";
-import { SkewRecovery } from "./skew-recovery.js";
+import { SKEW_RECOVERY } from "./skew-recovery.js";
 
 /** The interactive components a server component may render, by selector. */
 const CLIENT_REFERENCES = new InjectionToken<readonly ClientReferenceInput[]>(
@@ -78,7 +78,7 @@ export class StrataIslandHost {
     const host = inject(ElementRef).nativeElement as HTMLElement;
     const registry = buildClientReferenceRegistry(inject(CLIENT_REFERENCES));
     const buildId = inject(STRATA_BUILD_ID);
-    const recovery = inject(SkewRecovery);
+    const recovery = inject(SKEW_RECOVERY, { optional: true });
     const observer = inject(STRATA_HYDRATION_OBSERVER, { optional: true });
     const appRef = inject(ApplicationRef);
     const environmentInjector = inject(EnvironmentInjector);
@@ -151,7 +151,8 @@ export class StrataIslandHost {
         // error is rethrown either way: the ErrorHandler still sees it.
         if (error instanceof StrataBuildMismatchError) {
           mismatch = error;
-          recovery.handle(error);
+          if (recovery) recovery.handle(error);
+          else error.recovery = "disabled";
         }
         if (observer)
           notifyStrataHydrationObserver(observer, {

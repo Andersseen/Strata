@@ -343,6 +343,97 @@ export function checkBoundaryProps(
   }
 }
 
+/**
+ * {@link checkBoundaryProps} for a value that `JSON.parse` has just produced,
+ * which is all the browser ever validates. Such a value cannot hold accessors,
+ * symbols, cycles, sparse arrays or foreign prototypes, so those inspections
+ * stay out of the browser bundle. Every limit, reserved name, message and the
+ * null-prototype copy are the same; `boundary-parse.test.ts` holds the two to
+ * identical results. Never use it for a value that did not come from `JSON.parse`.
+ */
+export function checkParsedBoundaryProps(
+  props: unknown,
+  allowStructured: boolean,
+): Checked<BoundaryEntries> {
+  if (typeof props !== "object" || props === null || Array.isArray(props)) {
+    return fail(`the props must be a plain object; received ${valueCategory(props)}.`);
+  }
+  const rootKeys = Object.keys(props);
+  if (rootKeys.length > MAX_BOUNDARY_PROPS) {
+    return fail(`${rootKeys.length} props; the limit is ${MAX_BOUNDARY_PROPS}.`);
+  }
+
+  let nodes = 0;
+  let problem = "";
+  // `undefined` is not a JSON value, so it marks a refused one.
+  const refuse = (message: string): undefined => void (problem = message);
+
+  const copyValue = (value: unknown, path: string, depth: number): BoundaryValue | undefined => {
+    if (++nodes > MAX_BOUNDARY_NODES) {
+      return refuse(
+        `the payload has more than ${MAX_BOUNDARY_NODES} values (limit ${MAX_BOUNDARY_NODES}).`,
+      );
+    }
+    if (isPrimitive(value)) return value;
+    const at = `prop "${safePath(path)}"`;
+    if (!allowStructured) {
+      return refuse(`${at}: ${valueCategory(value)} is not supported by protocol 1.`);
+    }
+    // `1e999` parses to Infinity.
+    if (typeof value !== "object")
+      return refuse(`${at}: ${valueCategory(value)} is not supported.`);
+    if (depth >= MAX_BOUNDARY_DEPTH) {
+      return refuse(`${at} exceeds the maximum nested depth of ${MAX_BOUNDARY_DEPTH}.`);
+    }
+
+    if (Array.isArray(value)) {
+      if (value.length > MAX_BOUNDARY_ARRAY_LENGTH) {
+        return refuse(
+          `${at} has ${value.length} items; the limit is ${MAX_BOUNDARY_ARRAY_LENGTH}.`,
+        );
+      }
+      const items: BoundaryValue[] = [];
+      for (let index = 0; index < value.length; index++) {
+        const item = copyValue(value[index], `${path}[${index}]`, depth + 1);
+        if (item === undefined) return undefined;
+        items.push(item);
+      }
+      return items;
+    }
+
+    const source = value as Record<string, unknown>;
+    const keys = Object.keys(source);
+    if (keys.length > MAX_BOUNDARY_OBJECT_KEYS) {
+      return refuse(`${at} has ${keys.length} keys; the limit is ${MAX_BOUNDARY_OBJECT_KEYS}.`);
+    }
+    const result = Object.create(null) as Record<string, BoundaryValue>;
+    for (const key of keys) {
+      if (FORBIDDEN_KEYS.has(key)) {
+        return refuse(
+          `prop "${safePath(path)}.${safePath(key)}" uses a reserved key (__proto__, prototype, constructor).`,
+        );
+      }
+      const child = copyValue(source[key], path ? `${path}.${key}` : key, depth + 1);
+      if (child === undefined) return undefined;
+      result[key] = child;
+    }
+    return result;
+  };
+
+  const entries: (readonly [string, BoundaryValue])[] = [];
+  for (const key of rootKeys) {
+    if (FORBIDDEN_KEYS.has(key)) {
+      return fail(
+        `prop "${safePath(key)}" is a reserved name (__proto__, prototype, constructor) and cannot cross.`,
+      );
+    }
+    const value = copyValue((props as Record<string, unknown>)[key], key, 0);
+    if (value === undefined) return fail(problem);
+    entries.push([key, value]);
+  }
+  return { ok: true, value: entries };
+}
+
 function hasStructuredValue(value: BoundaryValue): boolean {
   if (Array.isArray(value)) return true;
   if (value !== null && typeof value === "object") return true;
@@ -430,7 +521,7 @@ export function parseBoundaryAttributes(attributes: BoundaryAttributes): ParsedB
   } catch {
     return problem(`${BOUNDARY_PROPS_ATTRIBUTE} is not valid JSON.`, "props");
   }
-  const checked = checkBoundaryProps(parsed, protocol === STRATA_BOUNDARY_PROTOCOL_V2);
+  const checked = checkParsedBoundaryProps(parsed, protocol === STRATA_BOUNDARY_PROTOCOL_V2);
   if (!checked.ok) return problem(checked.problem, "props");
   const structured = checked.value.some(([, value]) => hasStructuredValue(value));
   if ((protocol === STRATA_BOUNDARY_PROTOCOL_V2) !== structured) {
