@@ -47,7 +47,8 @@ time to interactive was not measured separately. Not measured: three islands, wo
 
 Passed: `format:check`, `lint`, `typecheck`, `test`, `build`, `test:ci`, `test:release`, `test:ga`,
 `test:performance-tools`, `release:state`, `test:consumer:types`, the Server Component suites, `test:analog`,
-`test:package-consumer`, and the full-stack package and registry consumers. `release:ga:check` prints NO-GO,
+`test:package-consumer`, the full-stack package and registry consumers, `test:full-stack-adversarial-security`,
+`test:adoption-recipe` and `test:www:server-components` (Node and local workerd). `release:ga:check` prints NO-GO,
 with `build-inputs` and `source-identity` first, as expected for changed sources.
 
 Website, Chromium, Firefox, WebKit and two mobile viewports: one failure, `the navigation marks where the reader
@@ -56,6 +57,9 @@ is unresolved. This is not a claim about Safari or devices.
 
 `actionlint` reports one shellcheck style note (SC2129) in `server-component-registry.yml`, which this branch
 does not change.
+
+Not run: `test:full-stack-frozen-candidate`, `test:full-stack-registry-upgrade-rollback`, `test:persistent-node`,
+`release:verify`, `release:rc:rehearse`, `release:rc:check`.
 
 ## Dependencies
 
