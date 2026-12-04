@@ -71,11 +71,11 @@ import { CodePanelComponent } from "./code-panel.component";
           </p>
           <div class="note-rule"></div>
           <span class="note-number">03</span>
-          <h3>Experimental, and on npm today.</h3>
+          <h3>Experimental, with a release candidate.</h3>
           <p>
-            <code>&#64;strata-sc/server-components</code> is experimental (0.x): the API may change
-            before 1.0. It powers this page. Streaming SSR and Router navigation into a new Server
-            Component subtree are not supported.
+            <code>&#64;strata-sc/server-components</code> is experimental. 1.0.0-rc.0 is a release
+            candidate; there is no stable 1.0. It powers this page. Streaming SSR and Router
+            navigation into a new Server Component subtree are not supported.
           </p>
         </volt-card-content></volt-card
       >

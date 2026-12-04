@@ -32,7 +32,7 @@ import { createAuthoritativeReader } from "./lib/registry.ts";
  *   --dry-run          print the planned moves without changing the registry
  *   --published=a,b    packages this run expected `changeset publish` to publish
  *
- * STRATA_ACCEPTED_PACKAGES holds changesets/action's `publishedPackages` output.
+ * STRATA_ACCEPTED_PACKAGES holds changesets/action's `published-packages` output.
  * A package in --published that npm never accepted fails at once, without spending
  * the visibility bound on something that cannot appear.
  */
@@ -74,6 +74,7 @@ const accepted =
 
 let failed = false;
 const repaired: string[] = [];
+let repairNeeded = false;
 
 for (const pkg of REGISTRY_PACKAGES) {
   const { name, version } = readManifest(join(repoRoot, pkg.dir));
@@ -108,6 +109,7 @@ for (const pkg of REGISTRY_PACKAGES) {
       continue;
     }
 
+    repairNeeded = true;
     for (const { tag, from, to } of changes) {
       console.log(`${label} ${name}: ${tag} ${from ?? "(absent)"} → ${to}`);
       if (dryRun) continue;
@@ -136,6 +138,8 @@ if (process.env["GITHUB_OUTPUT"]) {
     process.env["GITHUB_OUTPUT"],
     `server-components-repaired=${repaired.includes("@strata-sc/server-components")}\n`,
   );
+  // A dry run only reports: Release asks for the publication environment when this is true.
+  appendFileSync(process.env["GITHUB_OUTPUT"], `repair-needed=${repairNeeded}\n`);
 }
 
 process.exitCode = failed ? 1 : 0;

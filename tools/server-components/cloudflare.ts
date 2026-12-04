@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { stripVTControlCharacters } from "node:util";
 
 import { METHOD_REQUESTS } from "../analog/lib/constants.ts";
 import { httpGet, httpRequest } from "../analog/lib/process.ts";
@@ -31,6 +30,7 @@ import { checkLinkFlow } from "./lib/navigation-checks.ts";
 import { CONTROL_DESTINATION, DESTINATION, ORIGIN, observeNavigation } from "./lib/navigation.ts";
 import type { DomSnapshot } from "./lib/navigation.ts";
 import { until } from "./lib/package-consumer.ts";
+import { pagesRoutingProblems } from "./lib/pages-routing.ts";
 import { COMPATIBILITY_DATE, resolveWrangler, startWranglerPages } from "./lib/wrangler.ts";
 
 /**
@@ -147,6 +147,7 @@ section("Cloudflare build: BUILD_PRESET=cloudflare-pages");
 
 const log = build("Cloudflare", { BUILD_PRESET: "cloudflare-pages" }, stop);
 const meta = readNitroMeta();
+const routing = pagesRoutingProblems(distDir);
 
 console.log(
   `build log (Nitro lines): ${log.match(/^.*(?:Generated|Building Server|Prerender).*$/gm)?.join(" | ") ?? "(none)"}`,
@@ -158,9 +159,9 @@ verdict.preset = all([
     String(meta?.preset),
   ),
   check(
-    "build log shows the Pages routing files Nitro's cloudflare-pages preset writes",
-    // CI output colors file names with ANSI escapes; strip them before matching.
-    /Generated dist\/analog\/_routes\.json/.test(stripVTControlCharacters(log)),
+    "emitted Pages routing keeps documents and API requests on the Worker",
+    routing.length === 0,
+    routing.join("; "),
   ),
   check(
     `Worker entry ${WORKER_DIR}/${WORKER_ENTRY} exists`,

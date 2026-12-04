@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
+  "include": ["src/server/**/*.ts", "src/types/**/*.d.ts"]
+}

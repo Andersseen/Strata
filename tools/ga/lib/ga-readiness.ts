@@ -21,12 +21,14 @@ import type {
   SlotSpec,
 } from "./ga-catalog.ts";
 import { contractProblems, tickOf } from "./ga-contract.ts";
-import type {
-  DeploymentDetail,
-  GaGitFacts,
-  GaHostedReader,
-  PullRequestDetail,
-} from "./ga-sources.ts";
+import {
+  currentDeploymentProblems,
+  EVIDENCE_DIR,
+  observationProblems,
+  sequenceProblems,
+} from "./ga-operations.ts";
+import type { Target } from "./ga-operations.ts";
+import type { GaGitFacts, GaHostedReader, PullRequestDetail, ServiceReader } from "./ga-sources.ts";
 
 /**
  * The General Availability go/no-go decision (docs/specs/005-general-availability-readiness.md). As in
@@ -34,7 +36,7 @@ import type {
  * re-read from GitHub, git and npm on each run, and anything that cannot be read is a blocker.
  */
 
-export const GA_LEDGER_SCHEMA = 1;
+export const GA_LEDGER_SCHEMA = 2;
 export const GA_LEDGER_PATH = "tools/ga/ga-evidence.json";
 export const RC_LEDGER_PATH = "tools/release/rc-evidence.json";
 
@@ -68,6 +70,8 @@ export type GaProof =
       readonly repository: string;
       readonly deploymentId: number;
       readonly url: string;
+      /** The immutable application build the service must report. */
+      readonly buildId: string;
     }
   | {
       readonly kind: "deployment-sequence";
@@ -75,12 +79,12 @@ export type GaProof =
       /** In order: the previous revision, the adopted revision, the rollback to the previous one. */
       readonly deploymentIds: readonly number[];
       readonly url: string;
+      /** Observed identity at each transition, under docs/evidence/. */
+      readonly record: string;
     }
   | {
       readonly kind: "observation";
-      readonly report: string;
-      readonly start: string;
-      readonly end: string;
+      readonly record: string;
     };
 
 export interface GaRow {
@@ -119,7 +123,6 @@ export interface GaLedger {
 const SHA = /^[0-9a-f]{40}$/;
 const RC_VERSION = /^1\.0\.0-rc\.\d+$/;
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]+=*$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 const ROW_KEYS = ["criterion", "id", "note", "proofs", "references", "status"];
@@ -131,9 +134,9 @@ const PROOF_KEYS: Record<GaProof["kind"], readonly string[]> = {
   "published-tuple": ["kind"],
   "consumer-adoption": ["kind", "mergeSha", "pullRequest", "repository", "revision"],
   "consumer-lockfile": ["kind", "path", "repository", "revision"],
-  deployment: ["deploymentId", "kind", "repository", "url"],
-  "deployment-sequence": ["deploymentIds", "kind", "repository", "url"],
-  observation: ["end", "kind", "report", "start"],
+  deployment: ["buildId", "deploymentId", "kind", "repository", "url"],
+  "deployment-sequence": ["deploymentIds", "kind", "record", "repository", "url"],
+  observation: ["kind", "record"],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -176,12 +179,7 @@ function proofProblems(label: string, proof: unknown, spec: SlotSpec): string[] 
       problems.push(`${label}.${key} is not a full commit SHA`);
     }
   }
-  for (const key of ["start", "end"]) {
-    if (key in proof && (typeof proof[key] !== "string" || !DATE.test(proof[key]))) {
-      problems.push(`${label}.${key} is not YYYY-MM-DD`);
-    }
-  }
-  for (const key of ["scope", "path", "report", "url"]) {
+  for (const key of ["scope", "path", "record", "url", "buildId"]) {
     if (key in proof && (typeof proof[key] !== "string" || proof[key] === "")) {
       problems.push(`${label}.${key} is empty`);
     }
@@ -493,6 +491,14 @@ export interface GaFacts {
   readonly git: GaGitFacts;
   readonly hosted: GaHostedReader;
   readonly readRegistry: RegistryReader;
+  /** Code-defined origins (the catalog's). Never read from the ledger. */
+  readonly targets: {
+    readonly consumers: Readonly<Record<string, string | null>>;
+    readonly persistentNode: string | null;
+  };
+  readonly service: ServiceReader;
+  /** Build inputs of two commits, differences only (tools/release/lib/build-inputs.ts). */
+  readonly inputDrift: (from: string, to: string) => readonly string[];
   /** The existing RC post-publication gate, run on the RC ledger. */
   readonly rcPost: () => Promise<{
     readonly verdict: "GO" | "NO-GO";
@@ -523,7 +529,6 @@ export interface GaAssessment {
 }
 
 const SEVERITY: Record<GaStatus, number> = { PASS: 2, BLOCKED: 3, "NOT RUN": 4, PARTIAL: 5 };
-const DAY = 86_400_000;
 
 function rank(blockers: GaBlocker[]): GaBlocker[] {
   const track = (blocker: GaBlocker): number =>
@@ -553,6 +558,8 @@ function memoize(hosted: GaHostedReader): GaHostedReader {
     file: (r, ref, p) => once(`file:${r}:${ref}:${p}`, () => hosted.file(r, ref, p)),
     ancestry: (r, b, h) => once(`cmp:${r}:${b}:${h}`, () => hosted.ancestry(r, b, h)),
     deployment: (r, id) => once(`dep:${r}:${id}`, () => hosted.deployment(r, id)),
+    deploymentHistory: (r, env) => once(`hist:${r}:${env}`, () => hosted.deploymentHistory(r, env)),
+    artifacts: (r, id) => once(`art:${r}:${id}`, () => hosted.artifacts(r, id)),
   };
 }
 
@@ -756,126 +763,23 @@ async function consumerAdoption(
   };
 }
 
-/** What every deployment that counts must be, whatever revision it carries. */
-function targetProblems(deployment: DeploymentDetail, url: string, consumer: Consumer): string[] {
-  const problems: string[] = [];
-  const latest = deployment.statuses[0];
-  const environment = consumer.approved.deploymentEnvironment;
-  const label = `deployment ${deployment.id}`;
+/** The code-defined target of an adopted consumer. */
+const consumerTarget = (consumer: Consumer, context: Context): Target => ({
+  repository: consumer.repository,
+  environment: consumer.approved.deploymentEnvironment,
+  origin: context.facts.targets.consumers[consumer.repository] ?? null,
+});
 
-  if (deployment.repository !== consumer.repository) {
-    problems.push(
-      `${label} belongs to ${deployment.repository || "no repository"}, not ${consumer.repository}`,
-    );
+/** A committed JSON record under docs/evidence/. */
+function readRecord(path: string, context: Context): unknown {
+  if (!path.startsWith(EVIDENCE_DIR) || !path.endsWith(".json") || path.includes("..")) {
+    throw new Error(`${path} is not a JSON record under ${EVIDENCE_DIR}`);
   }
-  if (deployment.environment !== environment) {
-    problems.push(`${label} is to ${deployment.environment}, not ${environment}`);
-  }
-  if (latest?.state !== "success") {
-    problems.push(`${label} last status is ${latest?.state ?? "absent"}`);
-  }
-  if (!url.startsWith("https://") || latest?.environmentUrl !== url) {
-    problems.push(
-      `${label} serves ${latest?.environmentUrl || "no URL"}, the ledger says ${url} (https required)`,
-    );
-  }
+  const content = context.facts.git.read(context.head, path);
 
-  return problems;
-}
+  if (content === null) throw new Error(`${path} is not committed`);
 
-function deploymentProblems(
-  deployment: DeploymentDetail,
-  proof: Extract<GaProof, { kind: "deployment" }>,
-  consumer: Consumer,
-): string[] {
-  const problems = targetProblems(deployment, proof.url, consumer);
-
-  if (deployment.sha !== consumer.revision) {
-    problems.push(
-      `deployment ${deployment.id} deployed ${deployment.sha}, not the adopted revision`,
-    );
-  }
-
-  return problems;
-}
-
-/** A -> B -> A on one environment and URL: the previous revision, the adopted one, the previous one again. */
-function sequenceProblems(
-  deployments: readonly DeploymentDetail[],
-  proof: Extract<GaProof, { kind: "deployment-sequence" }>,
-  consumer: Consumer,
-): string[] {
-  const [first, middle, last] = deployments as [
-    DeploymentDetail,
-    DeploymentDetail,
-    DeploymentDetail,
-  ];
-  const problems = deployments.flatMap((deployment, index) => [
-    ...targetProblems(deployment, proof.url, consumer),
-    ...(deployment.id === proof.deploymentIds[index]
-      ? []
-      : [`GitHub answered deployment ${deployment.id} for ${proof.deploymentIds[index]}`]),
-  ]);
-
-  if (middle.sha !== consumer.revision) {
-    problems.push(`the middle deployment is ${middle.sha}, not the adopted revision`);
-  }
-  if (first.sha !== last.sha) {
-    problems.push(`the rollback deployed ${last.sha}, not the retained previous ${first.sha}`);
-  }
-  if (first.sha === middle.sha) {
-    problems.push("the previous revision is the adopted revision: nothing was upgraded");
-  }
-
-  const [a, b, c] = deployments.map(({ createdAt }) => Date.parse(createdAt)) as [
-    number,
-    number,
-    number,
-  ];
-
-  if (!(a < b && b < c)) {
-    problems.push(
-      `the deployments are not chronological: ${deployments.map((d) => d.createdAt || "?").join(", ")}`,
-    );
-  }
-
-  return problems;
-}
-
-function observationProblems(
-  proof: Extract<GaProof, { kind: "observation" }>,
-  spec: Extract<SlotSpec, { kind: "observation" }>,
-  context: Context,
-  consumer: Consumer | null,
-): string[] {
-  const problems: string[] = [];
-  const start = Date.parse(`${proof.start}T00:00:00Z`);
-  const end = Date.parse(`${proof.end}T00:00:00Z`);
-
-  if (Number.isNaN(start) || Number.isNaN(end)) return ["observation dates are not real dates"];
-  if ((end - start) / DAY < spec.minDays) {
-    problems.push(`observation ${proof.start}..${proof.end} is shorter than ${spec.minDays} days`);
-  }
-  if (end > context.facts.now.getTime())
-    problems.push(`observation ends in the future (${proof.end})`);
-  if (!proof.report.startsWith("docs/"))
-    problems.push(`observation report ${proof.report} is not under docs/`);
-
-  const report = context.facts.git.read(context.head, proof.report);
-
-  if (report === null) return [...problems, `observation report ${proof.report} is not committed`];
-  for (const needle of [proof.start, proof.end, context.candidate.rc]) {
-    if (!report.includes(needle)) problems.push(`observation report does not state ${needle}`);
-  }
-  if (spec.subject === "consumer") {
-    if (!consumer)
-      problems.push("observation of a consumer needs a verified adoption in the same criterion");
-    else if (!report.includes(consumer.revision)) {
-      problems.push(`observation report does not name revision ${consumer.revision}`);
-    }
-  }
-
-  return problems;
+  return JSON.parse(content) as unknown;
 }
 
 async function slotProblems(
@@ -942,10 +846,14 @@ async function slotProblems(
           return [`deployment is recorded in ${deployment.repository}, not ${consumer.repository}`];
         }
 
-        return deploymentProblems(
+        return await currentDeploymentProblems(
           await context.hosted.deployment(deployment.repository, deployment.deploymentId),
           deployment,
-          consumer,
+          consumer.revision,
+          consumerTarget(consumer, context),
+          context.candidate,
+          context.hosted,
+          context.facts.service,
         );
       }
       case "deployment-sequence": {
@@ -961,17 +869,37 @@ async function slotProblems(
           await Promise.all(
             sequence.deploymentIds.map((id) => context.hosted.deployment(sequence.repository, id)),
           ),
+          readRecord(sequence.record, context),
           sequence,
-          consumer,
+          consumer.revision,
+          consumerTarget(consumer, context),
+          context.candidate,
         );
       }
-      case "observation":
-        return observationProblems(
-          proof as Extract<GaProof, { kind: "observation" }>,
-          spec,
-          context,
-          consumer,
-        );
+      case "observation": {
+        const { record } = proof as Extract<GaProof, { kind: "observation" }>;
+
+        if (spec.subject === "consumer" && !consumer) {
+          return ["observation of a consumer needs a verified adoption in the same criterion"];
+        }
+
+        return await observationProblems(readRecord(record, context), {
+          subject: spec.subject,
+          minDays: spec.minDays,
+          revision: spec.subject === "consumer" ? consumer!.revision : null,
+          target:
+            spec.subject === "consumer"
+              ? consumerTarget(consumer!, context)
+              : {
+                  repository: context.facts.repository,
+                  environment: "persistent-node-production",
+                  origin: context.facts.targets.persistentNode,
+                },
+          candidate: context.candidate,
+          now: context.facts.now,
+          hosted: context.hosted,
+        });
+      }
     }
   } catch (error) {
     return [`proof could not be read: ${error instanceof Error ? error.message : String(error)}`];
@@ -1279,6 +1207,20 @@ export async function assessGa(facts: GaFacts): Promise<GaAssessment> {
         reason: `package source differs from the qualified ${candidate.rc} (a new RC must be published and qualified first): ${code.slice(0, 8).join(", ")}`,
       });
     }
+  }
+  // The files under packages/ are not everything that shapes a published package.
+  try {
+    const drift = facts.inputDrift(candidate.sourceSha, head);
+
+    if (drift.length > 0) {
+      block({
+        severity: 1,
+        id: "build-inputs",
+        reason: `${drift.length} build input(s) differ from the qualified ${candidate.rc} (a new RC must be published and qualified first): ${drift.slice(0, 6).join(", ")}`,
+      });
+    }
+  } catch (error) {
+    block({ severity: 1, id: "build-inputs", reason: `build inputs unreadable: ${String(error)}` });
   }
   for (const reason of manifestProblems(facts.manifests, candidate, facts.publishing)) {
     block({ severity: 1, id: "manifest-tuple", reason });

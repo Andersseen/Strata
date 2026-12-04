@@ -48,11 +48,11 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
         moveInViewOnce="true"
         ><volt-card-header>
           <span class="feature-icon"><lmn-lock-closed [size]="24" /></span>
-          <volt-card-title>Server-only by construction</volt-card-title> </volt-card-header
+          <volt-card-title>An explicit server boundary</volt-card-title> </volt-card-header
         ><volt-card-content
           ><p>
-            Component implementations, repositories and server dependencies never enter the browser
-            graph. The build swaps each Server Component for an empty surrogate.
+            The build swaps each Server Component for an empty surrogate and fails if browser code
+            reaches a module marked server-only. Unmarked modules are not protected.
           </p> </volt-card-content
         ><volt-card-footer
           ><a href="#server-components"

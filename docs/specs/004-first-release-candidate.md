@@ -267,6 +267,17 @@ publish through the changed pipeline. Used for 1.0.0-rc.0 on 2026-11-27: Version
 because the tarball inspector in `tools/release/lib/packages.ts` refused every prerelease and a manifest test
 expected `-next.N`. Neither runs in `release.yml`, which publishes with `changeset publish`.
 
+### More than one change: an ordered, rehearsed sequence
+
+Amended 2026-12-04. When more than one pipeline change followed the observed publish, the row records
+`"pipelineChanges": [{ "pullRequest": N, "rehearsalRunId": R }, …]` in merge order. For each entry the gate
+proves that the maintainer merged the pull request, that its description carries the line
+`RC-Pipeline-Change: accepted`, and that run `R` is a successful `prerelease-rehearsal` job on exactly that
+pipeline. The intervals must chain: the first base equals the observed publish's pipeline, each next base
+equals the previous merge's pipeline, and the candidate equals the last merge's. An unlisted change still
+blocks. The RC0 ledger uses the single-change form and is unchanged. A branch cannot accept its own changes:
+every entry needs a merged pull request and a hosted run on it.
+
 ## Rolling back a bad RC
 
 npm versions are immutable; rollback moves consumers, not packages. Never unpublish, and never republish a

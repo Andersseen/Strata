@@ -121,6 +121,9 @@ test("serves the Doqs documentation inside the site shell", async ({ page }) => 
   await expect(page).toHaveURL(/\/docs\/compatibility$/);
   await expect(page.getByRole("heading", { level: 1, name: "Compatibility" })).toBeVisible();
 
+  // Narrow viewports keep the section links in the menu.
+  const menu = page.getByRole("button", { name: "Open menu" });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole("link", { name: "Why Strata" }).first().click();
   await expect(page).toHaveURL(/\/#why$/);
   await expect(page.locator("#why")).toBeVisible();

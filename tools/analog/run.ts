@@ -63,6 +63,11 @@ import type {
   SeamSnapshot,
 } from "./lib/report.ts";
 import { findFilesContaining, listFiles } from "./lib/scan.ts";
+import {
+  G2_PRODUCTION_BY_NITRO,
+  nitroVersionProblem,
+  tracedNodeEntry,
+} from "./lib/server-trace.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..", "..");
@@ -1749,7 +1754,8 @@ async function main(): Promise<void> {
     const tracedFiles = existsSync(tracedTslib)
       ? readdirSync(tracedTslib).sort().join(", ")
       : "none";
-    const nodeEntryTraced = existsSync(join(tracedTslib, "modules", "index.js"));
+    // What Node would actually load from the traced package, whatever its files are called.
+    const nodeEntry = tracedNodeEntry(tracedTslib);
 
     g2Prod = await withProductionServer("G2 production server", async (baseUrl, server) => {
       const page = await probePageObservation(baseUrl);
@@ -1763,22 +1769,16 @@ async function main(): Promise<void> {
       };
     });
 
-    // What Nitro traces beside the missing entry is not part of the claim: hosted run 42220794647
-    // traced no tslib at all on a tree that had just passed, and 12 local builds did not repeat it.
-    // Printed in full, because that run left nothing to tell the two shapes apart.
-    if (!tracedFiles.includes("tslib.es6.mjs")) {
-      const serverModules = join(distDir, "analog", "server", "node_modules");
-
-      console.log(
-        `  note G2 traced no tslib.es6.mjs. ${g2Prod.note}; ` +
-          `server node_modules: ${existsSync(serverModules) ? readdirSync(serverModules).join(", ") : "absent"}`,
-      );
-    }
+    // Under the recorded defect SSR fails because Node's entry is missing; once a Nitro release fixes
+    // it, SSR works. A failure with the entry present would be a different, unexplained defect. What
+    // else Nitro traces is not part of the claim (hosted runs 42220794647 and 46431236509).
+    const expectedG2 = G2_PRODUCTION_BY_NITRO[nitropack.version];
 
     check(
-      "G2 failure cause: Node's `import`+`node` tslib entry is missing from the server output",
-      !g2Prod.ok && !nodeEntryTraced,
-      `traced: ${tracedFiles}; ${g2Prod.note}`,
+      "G2 production SSR matches its cause: Node's tslib entry in the server output",
+      expectedG2 === "C" ? !g2Prod.ok && !nodeEntry.present : expectedG2 === "A" && g2Prod.ok,
+      `nitropack ${nitropack.version}, traced: ${tracedFiles}; node entry ${String(nodeEntry.target)} ` +
+        `${nodeEntry.present ? "present" : "absent"}; ${g2Prod.note}`,
     );
   }
 
@@ -1794,7 +1794,7 @@ async function main(): Promise<void> {
     id: "G2-prod",
     pipeline: "Angular-compiled graph (page → controller)",
     mode: "production server (SSR of the probe page)",
-    expected: "C",
+    expected: G2_PRODUCTION_BY_NITRO[nitropack.version] ?? "C",
     observed: !g2Prod ? "B" : g2Prod.ok ? "A" : "C",
     evidence: g2Prod?.note ?? "no build to run",
   });
@@ -1869,17 +1869,20 @@ async function main(): Promise<void> {
   const metaVersion = /const version = "([^"]+)"/.exec(
     readFileSync(join(nitropack.dir, "dist", "meta", "index.mjs"), "utf8"),
   )?.[1];
-  const knownMislabel = nitropack.version === "2.13.6" && metaVersion === "2.13.5";
+  const versionProblem = nitroVersionProblem(
+    nitroMeta.versions.nitro,
+    nitropack.version,
+    metaVersion,
+  );
 
   check(
     "Built server records the resolved Nitro version",
-    nitroMeta.versions.nitro === metaVersion &&
-      (metaVersion === nitropack.version || knownMislabel),
-    `nitro.json ${nitroMeta.versions.nitro}, resolved ${nitropack.version}, nitropack/meta ${String(metaVersion)}`,
+    versionProblem === null,
+    versionProblem ?? "",
   );
-  if (knownMislabel) {
+  if (metaVersion !== nitropack.version) {
     console.log(
-      "note: nitropack 2.13.6 reports itself as 2.13.5 in nitropack/meta and nitro.json (upstream)",
+      `note: nitropack ${nitropack.version} reports itself as ${String(metaVersion)} (upstream)`,
     );
   }
 

@@ -1,5 +1,13 @@
 # Roadmap to 1.0
 
+**Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
+**RC1 is required** before 1.0: build inputs drifted from RC0 ([SPEC-006](specs/006-stable-artifact-equivalence.md)).
+This supersedes "no RC1 is needed" below. First, in order: [repository protection](REPOSITORY.md#release-governance),
+dependency upgrades, RC1 through the split pipeline, then the
+[operational evidence](research/pre-1.0-operational-handoff.md). Open decisions include the
+[SSR failure default](research/ssr-fail-closed-decision.md) and
+[Cloudflare resource guarantees](research/rc0-performance-reassessment.md#decision-the-maintainer-must-make).
+
 **General Availability is machine-enforced (2026-11-30, [SPEC-005](specs/005-general-availability-readiness.md)).**
 `pnpm release:ga:check` is the 1.0.0 release decision's evidence check. It prints NO-GO, and Release cannot publish
 a stable version without its GO. ForgeCMS adopted `1.0.0-rc.0` in #130

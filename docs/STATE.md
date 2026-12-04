@@ -1,5 +1,12 @@
 # Current implementation audit
 
+## Pre-1.0 independent audit remediation (2026-12-04, branch `stabilize/pre-1.0-independent-audit-remediation`)
+
+[Report](research/pre-1.0-audit-remediation.md). No package source changed; RC0 is unchanged. Channels: `latest`
+core 0.2.2, analog 0.13.0, server-components 0.17.0; `next` and `rc` 1.0.0-rc.0. Repository protection is
+**not configured**. ForgeCMS has adopted the RC and is not deployed. A stable 1.0 now requires RC1 (build-input
+drift, [SPEC-006](specs/006-stable-artifact-equivalence.md)). GA stays NO-GO.
+
 ## ForgeCMS adoption and GA evidence hardening (2026-12-03, branch `release/ga-consumer-adoption-evidence`)
 
 [Report](research/real-application-production-readiness.md#forgecms-adoption-2026-12-03). No package source

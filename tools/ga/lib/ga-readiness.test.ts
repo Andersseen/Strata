@@ -127,8 +127,12 @@ const packageFiles = (version: string): Record<string, string> =>
     ]),
   );
 
-const OBSERVATION = "docs/research/forgecms-observation.md";
-const PERSISTENT_OBSERVATION = "docs/research/persistent-node-observation.md";
+const OBSERVATION = "docs/evidence/consumer-observation.json";
+const PERSISTENT_OBSERVATION = "docs/evidence/persistent-node-observation.json";
+const SEQUENCE = "docs/evidence/consumer-rollback.json";
+const NODE_URL = "https://node.example";
+const EVIDENCE_RUN = 960;
+const NODE_EVIDENCE_RUN = 961;
 
 interface World {
   commits: Record<string, Record<string, string>>;
@@ -151,6 +155,10 @@ interface World {
   manifests: LocalManifest[];
   publishing: boolean;
   failReads: boolean;
+  targets: { consumers: Record<string, string | null>; persistentNode: string | null };
+  identity: Record<string, unknown>;
+  drift: string[];
+  artifacts: Map<string, { name: string; expired: boolean }[]>;
 }
 
 const strataRun = (
@@ -220,14 +228,77 @@ const PNPM_LOCK = [
   ]),
 ].join("\n");
 
+const days = (from: string, count: number): string[] =>
+  Array.from({ length: count }, (_, i) =>
+    new Date(Date.parse(from) + i * 86_400_000).toISOString().replace(".000Z", "Z"),
+  );
+
+const observation = (
+  subject: "consumer" | "persistent-node",
+  from: string,
+  count: number,
+): Record<string, unknown> => {
+  const consumer = subject === "consumer";
+  const revision = consumer ? REV : C.sourceSha;
+  const probes = days(from, count);
+
+  return {
+    schema: 1,
+    kind: "observation",
+    subject,
+    environment: "production",
+    candidate: RC,
+    repository: consumer ? CONSUMER : REPO,
+    revision,
+    deploymentId: consumer ? 77 : 0,
+    buildId: "build-b",
+    origin: consumer ? URL_ : NODE_URL,
+    activatedAt: from,
+    start: from,
+    end: probes.at(-1),
+    usage: consumer ? "real" : "synthetic",
+    objectives: { maxProbeGapMinutes: 1440, maxUnavailableMinutes: 0 },
+    probes: probes.map((at) => ({ at, buildId: "build-b", revision, ready: true })),
+    incidents: [],
+    evidence: [
+      {
+        repository: consumer ? CONSUMER : REPO,
+        runId: consumer ? EVIDENCE_RUN : NODE_EVIDENCE_RUN,
+      },
+    ],
+  };
+};
+
+const sequenceRecord = (): Record<string, unknown> => ({
+  schema: 1,
+  kind: "deployment-sequence",
+  repository: CONSUMER,
+  candidate: RC,
+  retainedAssets: true,
+  transitions: [
+    [81, PREVIOUS, "build-a", "2026-11-01T11:00:00Z"],
+    [82, REV, "build-b", "2026-11-02T11:00:00Z"],
+    [83, PREVIOUS, "build-a", "2026-11-03T11:00:00Z"],
+  ].map(([deploymentId, revision, buildId, observedAt]) => ({
+    deploymentId,
+    revision,
+    buildId,
+    observedAt,
+    ready: true,
+  })),
+});
+
 function world(full: boolean): World {
   const base = { ...packageFiles(RC) };
   const source = { ...packageFiles("0.17.0") };
   const head: Record<string, string> = {
     ...base,
     [CONTRACT_PATH]: full ? ALL_TICKED : REAL_CONTRACT,
-    [OBSERVATION]: `ForgeCMS ${REV} on ${RC}: observed 2026-11-01 to 2026-11-20.`,
-    [PERSISTENT_OBSERVATION]: `Persistent Node on ${RC}: observed 2026-11-10 to 2026-11-20.`,
+    [OBSERVATION]: JSON.stringify(observation("consumer", "2026-11-05T10:00:00Z", 21)),
+    [PERSISTENT_OBSERVATION]: JSON.stringify(
+      observation("persistent-node", "2026-11-10T00:00:00Z", 11),
+    ),
+    [SEQUENCE]: JSON.stringify(sequenceRecord()),
   };
   const commits: World["commits"] = {
     [C.sourceSha]: source,
@@ -331,6 +402,16 @@ function world(full: boolean): World {
     CONSUMER,
   );
 
+  add(strataRun(NODE_EVIDENCE_RUN, PERSISTENT_NODE_WORKFLOW, "workflow_dispatch", HEAD, ["probe"]));
+  add(
+    {
+      ...strataRun(EVIDENCE_RUN, "", "schedule", REV, ["probe"]),
+      repository: CONSUMER,
+      headRepository: CONSUMER,
+    },
+    CONSUMER,
+  );
+
   const pulls = new Map<string, PullRequestDetail>([
     [`${REPO}#215`, pull(215, M215)],
     [`${REPO}#57`, pull(57, M57)],
@@ -399,28 +480,46 @@ function world(full: boolean): World {
     deployments: new Map(
       (
         [
-          [77, REV, "2026-11-05"],
-          [81, PREVIOUS, "2026-11-21"],
-          [82, REV, "2026-11-22"],
-          [83, PREVIOUS, "2026-11-23"],
+          [81, PREVIOUS, "2026-11-01", true],
+          [82, REV, "2026-11-02", true],
+          [83, PREVIOUS, "2026-11-03", true],
+          [77, REV, "2026-11-05", false],
         ] as const
-      ).map(([id, deployed, day]) => [
+      ).map(([id, deployed, day, superseded]) => [
         `${CONSUMER}:${id}`,
         {
           repository: CONSUMER,
           id,
-          createdAt: `${day}T10:00:00Z`,
+          createdAt: `${day}T09:00:00Z`,
           sha: deployed,
           environment: ENVIRONMENT,
-          statuses: [{ state: "success", environmentUrl: URL_ }],
+          statuses: [
+            ...(superseded
+              ? [{ state: "inactive", environmentUrl: URL_, createdAt: "2026-11-05T10:00:00Z" }]
+              : []),
+            { state: "success", environmentUrl: URL_, createdAt: `${day}T10:00:00Z` },
+          ],
         },
       ]),
     ),
+    targets: { consumers: { [CONSUMER]: URL_ }, persistentNode: NODE_URL },
+    identity: {
+      repository: CONSUMER,
+      revision: REV,
+      buildId: "build-b",
+      strata: Object.fromEntries(NAMES.map((name) => [name, RC])),
+      ready: true,
+    },
+    drift: [],
+    artifacts: new Map([
+      [`${CONSUMER}:${EVIDENCE_RUN}`, [{ name: "probes", expired: false }]],
+      [`${REPO}:${NODE_EVIDENCE_RUN}`, [{ name: "probes", expired: false }]],
+    ]),
     registry,
     rcPost: () => Promise.resolve({ verdict: "GO", blockers: [] }),
     ledger: full
       ? fullLedger()
-      : (clone({ schema: 1, target: "1.0.0", ...REAL_LEDGER }) as World["ledger"]),
+      : (clone({ schema: 2, target: "1.0.0", ...REAL_LEDGER }) as World["ledger"]),
     rcLedger: {
       target: RC,
       candidate: { sha: C.sourceSha },
@@ -499,7 +598,8 @@ function fullLedger(): World["ledger"] {
         kind: "deployment",
         repository: CONSUMER,
         deploymentId: 77,
-        url: "https://forge.example",
+        url: URL_,
+        buildId: "build-b",
       };
     if (key === "consumer-rollback")
       return {
@@ -507,16 +607,11 @@ function fullLedger(): World["ledger"] {
         repository: CONSUMER,
         deploymentIds: [81, 82, 83],
         url: URL_,
+        record: SEQUENCE,
       };
-    if (key === "consumer-observation")
-      return { kind: "observation", report: OBSERVATION, start: "2026-11-01", end: "2026-11-20" };
+    if (key === "consumer-observation") return { kind: "observation", record: OBSERVATION };
     if (key === "persistent-node-observation")
-      return {
-        kind: "observation",
-        report: PERSISTENT_OBSERVATION,
-        start: "2026-11-10",
-        end: "2026-11-20",
-      };
+      return { kind: "observation", record: PERSISTENT_OBSERVATION };
 
     return {
       kind: "hosted-run",
@@ -526,7 +621,7 @@ function fullLedger(): World["ledger"] {
   };
 
   return {
-    schema: 1,
+    schema: 2,
     target: "1.0.0",
     candidate: clone(C),
     criteria: GA_CRITERIA.map((c) => ({
@@ -585,6 +680,15 @@ function facts(w: World): GaFacts {
       Promise.resolve(w.files.get(`${repository}:${ref}:${path}`) ?? null),
     ancestry: (repository, b, h) => get(w.ancestry, `${repository}:${b}...${h}`, "compare"),
     deployment: (repository, id) => get(w.deployments, `${repository}:${id}`, "deployment"),
+    deploymentHistory: (repository, environment) =>
+      Promise.resolve(
+        clone(
+          [...w.deployments.values()].filter(
+            (d) => d.repository === repository && d.environment === environment,
+          ),
+        ),
+      ),
+    artifacts: (repository, id) => Promise.resolve(w.artifacts.get(`${repository}:${id}`) ?? []),
   };
   const readRegistry: RegistryReader = (name) => {
     const lookup = w.registry.get(name);
@@ -603,6 +707,9 @@ function facts(w: World): GaFacts {
     git,
     hosted,
     readRegistry,
+    targets: w.targets,
+    service: { identity: () => Promise.resolve(clone(w.identity)) },
+    inputDrift: () => w.drift,
     rcPost: w.rcPost,
     now: NOW,
   };
@@ -737,12 +844,7 @@ describe("the committed ledger (7 PASS / 25 PARTIAL / 0 BLOCKED / 0 NOT RUN)", (
                   runId: 46057150465,
                 }
               : slot.spec.kind === "observation"
-                ? {
-                    kind: "observation",
-                    report: "docs/STATE.md",
-                    start: "2026-01-01",
-                    end: "2026-11-01",
-                  }
+                ? { kind: "observation", record: "docs/STATE.md" }
                 : slot.spec.kind === "consumer-adoption"
                   ? {
                       kind: "consumer-adoption",
@@ -757,6 +859,7 @@ describe("the committed ledger (7 PASS / 25 PARTIAL / 0 BLOCKED / 0 NOT RUN)", (
                         repository: CONSUMER,
                         deploymentId: 1,
                         url: "https://x.example",
+                        buildId: "x",
                       }
                     : slot.spec.kind === "deployment-sequence"
                       ? {
@@ -764,6 +867,7 @@ describe("the committed ledger (7 PASS / 25 PARTIAL / 0 BLOCKED / 0 NOT RUN)", (
                           repository: CONSUMER,
                           deploymentIds: [1, 2, 3],
                           url: "https://x.example",
+                          record: "docs/STATE.md",
                         }
                       : slot.spec.kind === "consumer-lockfile"
                         ? {
@@ -807,6 +911,34 @@ describe("the fully evidenced world is GO (the gate can authorize)", () => {
 
 type Mutation = [string, (w: World) => void, RegExp];
 
+/** The fields of an observation or sequence record that these mutations touch. */
+interface EvidenceRecord {
+  [key: string]: unknown;
+  start: string;
+  end: string;
+  probes: { at: string; buildId: string; revision: string; ready: boolean }[];
+  objectives: { maxProbeGapMinutes: number; maxUnavailableMinutes: number };
+  incidents: { start: string; end: string; description: string; resolution: string }[];
+  transitions: {
+    deploymentId: number;
+    revision: string;
+    buildId: string;
+    observedAt: string;
+    ready: boolean;
+  }[];
+}
+
+const edit =
+  (path: string, change: (record: EvidenceRecord) => void) =>
+  (w: World): void => {
+    const record = JSON.parse(w.commits[HEAD]![path]!) as EvidenceRecord;
+
+    change(record);
+    w.commits[HEAD]![path] = JSON.stringify(record);
+  };
+const status = (w: World, id: number, state: string) =>
+  deployment(w, id).statuses.find((s) => s.state === state)!;
+
 const NEGATIVE_CONTROLS: Mutation[] = [
   // Ledger structure
   ["missing criterion", (w) => void w.ledger.criteria.pop(), /missing from the ledger/],
@@ -844,7 +976,7 @@ const NEGATIVE_CONTROLS: Mutation[] = [
     (w) => void (row(w, "graph-split").status = "WAIVED"),
     /invalid status WAIVED/,
   ],
-  ["schema", (w) => void (w.ledger.schema = 2), /schema is not 1/],
+  ["unversioned evidence schema", (w) => void (w.ledger.schema = 1), /schema is not 2/],
   ["target", (w) => void (w.ledger.target = "1.0.1"), /target is not 1\.0\.0/],
   [
     "proof of a slot the criterion does not take",
@@ -1222,10 +1354,8 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "failed deployment",
-    (w) => {
-      (w.deployments.get(`${CONSUMER}:77`)!.statuses as { state: string }[])[0]!.state = "failure";
-    },
-    /last status is failure/,
+    (w) => void (status(w, 77, "success").state = "failure"),
+    /has a failed status/,
   ],
   [
     "deployment of another revision",
@@ -1233,23 +1363,150 @@ const NEGATIVE_CONTROLS: Mutation[] = [
     /not the adopted revision/,
   ],
   [
-    "insufficient observation period",
+    "stale deployment: a past success that is now inactive",
     (w) =>
-      void ((row(w, "real-application").proofs["consumer-observation"] as { start: string }).start =
-        "2026-11-15"),
+      void deployment(w, 77).statuses.unshift({
+        state: "inactive",
+        environmentUrl: URL_,
+        createdAt: "2026-11-28T00:00:00Z",
+      }),
+    /no longer active/,
+  ],
+  [
+    "replaced deployment",
+    (w) =>
+      void w.deployments.set(`${CONSUMER}:90`, {
+        ...clone(deployment(w, 77)),
+        id: 90,
+        statuses: [{ state: "success", environmentUrl: URL_, createdAt: "2026-11-26T00:00:00Z" }],
+      }),
+    /was replaced by 90/,
+  ],
+  [
+    "wrong service identity",
+    (w) => void (w.identity["buildId"] = "other"),
+    /reports buildId other/,
+  ],
+  [
+    "wrong candidate running",
+    (w) => void (w.identity["strata"] = { "@strata-sc/core": "0.17.0" }),
+    /not the candidate/,
+  ],
+  ["service not ready", (w) => void (w.identity["ready"] = false), /is not ready/],
+  [
+    "no approved origin",
+    (w) => void (w.targets.consumers[CONSUMER] = null),
+    /no approved origin is code-defined/,
+  ],
+  [
+    "no approved persistent origin",
+    (w) => void (w.targets.persistentNode = null),
+    /no approved origin/,
+  ],
+  [
+    "insufficient observation period",
+    edit(OBSERVATION, (r) => {
+      r.probes = r.probes.slice(0, 10);
+      r.end = r.probes.at(-1)!.at;
+    }),
     /shorter than 14 days/,
   ],
   [
     "observation ending in the future",
-    (w) =>
-      void ((row(w, "real-application").proofs["consumer-observation"] as { end: string }).end =
-        "2026-12-20"),
+    edit(OBSERVATION, (r) => void (r.end = "2026-12-20T00:00:00Z")),
     /ends in the future/,
   ],
   [
-    "observation report not committed",
+    "observation predating activation",
+    edit(OBSERVATION, (r) => void (r.start = "2026-11-04T00:00:00Z")),
+    /starts before the activation/,
+  ],
+  [
+    "invented activation time",
+    edit(OBSERVATION, (r) => void (r["activatedAt"] = "2026-11-04T00:00:00Z")),
+    /not the deployment's activation/,
+  ],
+  [
+    "observation spanning an unintended build",
+    edit(OBSERVATION, (r) => void (r.probes[5]!.buildId = "other")),
+    /another build or revision/,
+  ],
+  [
+    "interrupted observation",
+    edit(OBSERVATION, (r) => void r.probes.splice(5, 3)),
+    /is interrupted/,
+  ],
+  [
+    "rehearsal presented as production",
+    edit(OBSERVATION, (r) => void (r["environment"] = "rehearsal")),
+    /expected "production"/,
+  ],
+  [
+    "synthetic monitoring presented as usage",
+    edit(OBSERVATION, (r) => void (r["usage"] = "synthetic")),
+    /usage is "synthetic"/,
+  ],
+  [
+    "lax availability objective",
+    edit(OBSERVATION, (r) => void (r.objectives.maxUnavailableMinutes = 10_000)),
+    /more than 1%/,
+  ],
+  [
+    "unresolved incident",
+    edit(OBSERVATION, (r) =>
+      r.incidents.push({ start: "x", end: "y", description: "d", resolution: "" }),
+    ),
+    /no resolution/,
+  ],
+  [
+    "expired evidence artifact",
+    (w) => void w.artifacts.set(`${CONSUMER}:${EVIDENCE_RUN}`, [{ name: "p", expired: true }]),
+    /no readable artifact/,
+  ],
+  [
+    "forged record with an extra field",
+    edit(OBSERVATION, (r) => void (r["approved"] = true)),
+    /unknown fields: approved/,
+  ],
+  ["malformed record", (w) => void (w.commits[HEAD]![OBSERVATION] = "{"), /could not be read/],
+  [
+    "free-form report",
+    (w) =>
+      void (row(w, "real-application").proofs["consumer-observation"] = {
+        kind: "observation",
+        record: "docs/STATE.md",
+      }),
+    /not a JSON record/,
+  ],
+  [
+    "observation record not committed",
     (w) => void delete w.commits[HEAD]![OBSERVATION],
     /is not committed/,
+  ],
+  [
+    "creation order differing from activation order",
+    (w) => void (status(w, 83, "success").createdAt = "2026-11-01T12:00:00Z"),
+    /not activated in the order A, B, A/,
+  ],
+  [
+    "wrong rollback build",
+    edit(SEQUENCE, (r) => void (r.transitions[2]!.buildId = "build-c")),
+    /not A, B, A/,
+  ],
+  [
+    "transition observed after it was replaced",
+    edit(SEQUENCE, (r) => void (r.transitions[0]!.observedAt = "2026-11-04T00:00:00Z")),
+    /not observed while its deployment was the active one/,
+  ],
+  [
+    "retained assets not preserved",
+    edit(SEQUENCE, (r) => void (r["retainedAssets"] = false)),
+    /retained assets/,
+  ],
+  [
+    "build-input drift",
+    (w) => void w.drift.push("changed config:tsconfig.base.json"),
+    /build input\(s\) differ/,
   ],
   [
     "missing rollback evidence",
@@ -1308,11 +1565,7 @@ const NEGATIVE_CONTROLS: Mutation[] = [
     (w) => void (deployment(w, 77).repository = "evil/ForgeCMS"),
     /belongs to evil\/ForgeCMS/,
   ],
-  [
-    "deployment without a status",
-    (w) => void (deployment(w, 77).statuses = []),
-    /last status is absent/,
-  ],
+  ["deployment without a status", (w) => void (deployment(w, 77).statuses = []), /never activated/],
   [
     "http deployment URL",
     (w) => {
@@ -1320,7 +1573,7 @@ const NEGATIVE_CONTROLS: Mutation[] = [
       (row(w, "real-application").proofs["consumer-deployment"] as { url: string }).url =
         "http://forge.example";
     },
-    /https required/,
+    /not the approved https:\/\/forge\.example/,
   ],
   [
     "deployment URL mismatch",
@@ -1352,28 +1605,18 @@ const NEGATIVE_CONTROLS: Mutation[] = [
     /nothing was upgraded/,
   ],
   [
-    "rollback out of order",
-    (w) => void (deployment(w, 83).createdAt = "2026-11-20T10:00:00Z"),
-    /not chronological/,
-  ],
-  [
-    "rollback without timestamps",
-    (w) => void (deployment(w, 82).createdAt = ""),
-    /not chronological/,
-  ],
-  [
     "rollback in another environment",
     (w) => void (deployment(w, 81).environment = "staging"),
     /deployment 81 is to staging/,
   ],
   [
     "failed rollback deployment",
-    (w) => void (deployment(w, 83).statuses[0]!.state = "failure"),
-    /deployment 83 last status is failure/,
+    (w) => void (status(w, 83, "success").state = "failure"),
+    /deployment 83 was never activated/,
   ],
   [
     "rollback to another URL",
-    (w) => void (deployment(w, 83).statuses[0]!.environmentUrl = "https://other.example"),
+    (w) => void (status(w, 83, "success").environmentUrl = "https://other.example"),
     /deployment 83 serves https:\/\/other\.example/,
   ],
   [
@@ -1430,10 +1673,10 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "persistent observation too short",
-    (w) =>
-      void ((
-        row(w, "node-runtime").proofs["persistent-node-observation"] as { start: string }
-      ).start = "2026-11-18"),
+    edit(PERSISTENT_OBSERVATION, (r) => {
+      r.probes = r.probes.slice(0, 4);
+      r.end = r.probes.at(-1)!.at;
+    }),
     /shorter than 7 days/,
   ],
   [

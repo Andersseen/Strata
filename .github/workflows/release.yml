@@ -13,6 +13,14 @@ name: Release
 #   VERSION_REQUIRED (nonempty changesets), PUBLISH_REQUIRED, ALREADY_PUBLISHED
 #   or BLOCKED (unreadable registry, bad dependency versions; fails the run).
 #   Empty changesets never suppress publishing.
+# - Jobs are split by privilege (docs/REPOSITORY.md#release-governance): `assess` and
+#   `artifacts` are read-only and hold no publication credential; `version-pr` writes the
+#   pull request only; `release` ("Version or publish") alone receives NPM_TOKEN and
+#   id-token, inside the protected environment `npm-publish`, and runs only when something
+#   must be published or a dist-tag repaired.
+# - `artifacts` packs once (`changeset pack`), records the digests, and for a stable 1.x
+#   requires equivalence with the qualified RC (SPEC-006). `release` publishes exactly
+#   those tarballs.
 # - On PUBLISH_REQUIRED (e.g. that version PR was just merged), it publishes every
 #   non-private package whose version is not on npm yet, with npm provenance,
 #   and creates the git tags and GitHub Releases. Stable versions go to the
@@ -27,7 +35,7 @@ name: Release
 #   propagation lag; the remedy is re-running this job, never republishing.
 #
 # Requires the repository secret NPM_TOKEN (npm granular token with publish
-# access to @strata-sc/*), and "Allow GitHub Actions to create and approve pull
+# access to @strata-sc/*; scope it to the `npm-publish` environment), and "Allow GitHub Actions to create and approve pull
 # requests" enabled in Settings → Actions → General.
 on:
   workflow_run:
@@ -40,7 +48,6 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  actions: read
   contents: read
 
 jobs:
@@ -56,7 +63,15 @@ jobs:
       # The authorizer itself comes from the default branch. Do not execute a
       # script from the untrusted workflow_run head before it is authorized.
       - name: Checkout trusted default-branch authorizer
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+
       - name: Validate source run, exact Verify job and current main head
         id: verify
         env:
@@ -77,22 +92,23 @@ jobs:
     permissions:
       actions: read
       contents: read
+      deployments: read
       pull-requests: read
     outputs:
       stable: ${{ steps.scope.outputs.stable }}
       verdict: ${{ steps.gate.outputs.verdict }}
     steps:
       - name: Checkout authorized commit
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.authorize.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 22.23.5
 
       # Reads the manifests only; needs no dependency install.
       - name: Detect a stable release
@@ -107,32 +123,34 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
-  release:
-    name: Version or publish
+  # Read-only decision: what, if anything, is left to do. No publication credential and no write scope,
+  # so an ALREADY_PUBLISHED run finishes here without asking anyone to approve a publication.
+  assess:
+    name: Assess release state
     needs: [authorize, general-availability]
     if: needs.authorize.outputs.sha != '' && needs.general-availability.result == 'success'
     runs-on: ubuntu-latest
     permissions:
-      actions: read
-      contents: write # version commit, tags, GitHub Releases
-      pull-requests: write # Version Packages PR
-      id-token: write # npm provenance
+      contents: read
+    outputs:
+      state: ${{ steps.state.outputs.state }}
+      unpublished: ${{ steps.state.outputs.unpublished }}
+      tag-repair: ${{ steps.tags.outputs.repair-needed }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout authorized commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.authorize.outputs.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
+          node-version: 22.23.5
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -143,9 +161,157 @@ jobs:
       # Read-only decision from the Changesets and the npm registry (never from
       # changesets/action's hasChangesets: empty-only Changesets make it report
       # true, skip publishing and still succeed). A BLOCKED state, including
-      # an unreadable registry, fails here. PUBLISH_REQUIRED drops the empty
-      # Changesets from this ephemeral checkout so the action runs its publish
-      # script; nothing is committed.
+      # an unreadable registry, fails here.
+      - name: Classify release state
+        id: state
+        run: node --experimental-strip-types tools/release/release-state.ts classify
+        env:
+          # Unset, a stable 1.x version is BLOCKED: see classifyRelease.
+          STRATA_RELEASE_STABLE_1_0: ${{ vars.STRATA_RELEASE_STABLE_1_0 }}
+          # Anything but GO, a stable 1.x version is BLOCKED too: the variable never bypasses the gate.
+          STRATA_GA_VERDICT: ${{ needs.general-availability.outputs.verdict }}
+
+      - name: Plan dist-tag repair (reads only)
+        id: tags
+        if: steps.state.outputs.state != 'PUBLISH_REQUIRED'
+        run: node --experimental-strip-types tools/release/sync-dist-tags.ts --dry-run
+
+      - name: Verify the already published release
+        if: steps.state.outputs.state == 'ALREADY_PUBLISHED' && steps.tags.outputs.repair-needed != 'true'
+        run: node --experimental-strip-types tools/release/release-state.ts verify
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+
+  version-pr:
+    name: Prepare version PR
+    needs: [authorize, assess]
+    if: needs.assess.outputs.state == 'VERSION_REQUIRED'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write # version branch and commit
+      pull-requests: write # Version Packages PR
+    steps:
+      - name: Checkout authorized commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Recheck exact main CI result before release action
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node --experimental-strip-types tools/release/authorize.ts
+
+      # No publish script and no npm credential: this job can only open or update the pull request.
+      - name: Open or update the Version Packages PR
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2
+        with:
+          commit-message: "chore(release): version packages"
+          pr-title: "chore(release): version packages"
+
+  # Packs exactly what would be published, once, without any credential.
+  artifacts:
+    name: Prepare and verify release artifacts
+    needs: [authorize, assess]
+    if: needs.assess.outputs.state == 'PUBLISH_REQUIRED'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout authorized commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Pack the publish plan
+        run: pnpm changeset pack --out-dir "$RUNNER_TEMP/release-artifacts"
+
+      # Stable 1.x: no build-input drift and content equivalence with the qualified RC, or fail.
+      - name: Record artifact digests and stable equivalence
+        run: pnpm release:artifacts record "--dir=$RUNNER_TEMP/release-artifacts"
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-artifacts
+          path: ${{ runner.temp }}/release-artifacts
+          if-no-files-found: error
+          retention-days: 90
+
+  # The only job with publication credentials. The job and step names below are what the RC gate's
+  # pipeline proofs name (tools/release/lib/rc-catalog.ts); renaming them invalidates those proofs.
+  release:
+    name: Version or publish
+    needs: [authorize, general-availability, assess, artifacts]
+    if: >-
+      always() && needs.authorize.outputs.sha != '' && needs.general-availability.result == 'success' &&
+      needs.assess.result == 'success' &&
+      ((needs.assess.outputs.state == 'PUBLISH_REQUIRED' && needs.artifacts.result == 'success') ||
+      needs.assess.outputs.tag-repair == 'true')
+    runs-on: ubuntu-latest
+    # Maintainer approval and a main-only policy (docs/REPOSITORY.md#release-governance).
+    environment: npm-publish
+    permissions:
+      actions: read
+      contents: write # tags and GitHub Releases
+      id-token: write # npm provenance
+      pull-requests: read # RC gate
+    steps:
+      - name: Checkout authorized commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # PUBLISH_REQUIRED drops the empty Changesets from this ephemeral checkout; nothing is committed.
       - name: Classify release state
         id: state
         run: node --experimental-strip-types tools/release/release-state.ts classify --prepare
@@ -165,11 +331,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
+      - name: Download the verified artifacts
+        if: steps.state.outputs.state == 'PUBLISH_REQUIRED'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-artifacts
+          path: ${{ runner.temp }}/release-artifacts
+
+      - name: Require the recorded artifact digests
+        if: steps.state.outputs.state == 'PUBLISH_REQUIRED'
+        run: pnpm release:artifacts verify "--dir=$RUNNER_TEMP/release-artifacts"
+
       # Close the window in which a queued release can become stale while its
       # dependencies are installing and building. Verify again immediately
-      # before the one step that can version or publish.
+      # before the one step that can publish.
       - name: Recheck exact main CI result before release action
-        if: steps.state.outputs.state == 'VERSION_REQUIRED' || steps.state.outputs.state == 'PUBLISH_REQUIRED'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -177,8 +353,7 @@ jobs:
 
       # A run that died after publishing, with Changesets merged since, is classified
       # VERSION_REQUIRED and would otherwise never align its tags (0.15.0 kept `next` on
-      # 0.14.0 this way). Runs here because changesets/action leaves the checkout on the
-      # bumped version branch. Idempotent; a manifest version not on npm yet is skipped.
+      # 0.14.0 this way). Idempotent; a manifest version not on npm yet is skipped.
       - name: Repair dist-tags of already published versions
         if: steps.state.outputs.state == 'VERSION_REQUIRED'
         run: pnpm release:sync-dist-tags
@@ -193,15 +368,14 @@ jobs:
           echo "::error::A stable release needs a GO from pnpm release:ga:check --publishing for this commit."
           exit 1
 
+      # Publishes the verified tarballs; nothing is rebuilt or repacked. No --tag: the pack plan
+      # records `latest`, or the pre-mode tag for prereleases.
       - name: Version PR or publish to npm
         id: changesets
-        if: steps.state.outputs.state == 'VERSION_REQUIRED' || steps.state.outputs.state == 'PUBLISH_REQUIRED'
-        uses: changesets/action@v2
+        if: steps.state.outputs.state == 'PUBLISH_REQUIRED'
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2
         with:
-          commit-message: "chore(release): version packages"
-          pr-title: "chore(release): version packages"
-          # No --tag: Changesets publishes to `latest`, or to the pre-mode tag for prereleases.
-          publish-script: pnpm changeset publish
+          publish-script: pnpm changeset publish --from-pack-dir ${{ runner.temp }}/release-artifacts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
@@ -215,7 +389,7 @@ jobs:
         run: pnpm release:sync-dist-tags --published=${{ steps.state.outputs.unpublished }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          STRATA_ACCEPTED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
+          STRATA_ACCEPTED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
 
       - name: Verify npm registry, tags and GitHub Releases
         if: steps.state.outputs.state == 'PUBLISH_REQUIRED' || steps.state.outputs.state == 'ALREADY_PUBLISHED'

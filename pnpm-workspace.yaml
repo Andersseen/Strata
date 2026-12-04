@@ -23,3 +23,13 @@ packageExtensions:
   "@analogjs/router":
     dependencies:
       h3: ^1.15.11
+
+# Security floors for transitive resolutions with a published advisory and a patch inside the major
+# already in use. Each entry only rewrites the affected range; remove it once every parent requires
+# the patched version by itself. Dispositions: docs/research/pre-1.0-audit-remediation.md.
+overrides:
+  "terser@>=5.0.0 <5.51.3": ^5.51.3 # GHSA-6jpm-p5cq-9q44
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0 # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh
+  "shell-quote@>=1.8.4 <1.11.0": ^1.11.0 # GHSA-pqg4-j6r4-53mv
+  "launch-editor@<=2.14.1": ^2.14.2 # GHSA-587h-7wmj-h5pm, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw
+  "node-forge@<=1.4.3": ^1.4.4 # GHSA-w73w-hhm4-q25p

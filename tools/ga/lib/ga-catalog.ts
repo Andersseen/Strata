@@ -79,7 +79,7 @@ export type SlotSpec =
    * revision again. A workflow run or its artifacts (a rehearsal included) can never fill it.
    */
   | { readonly kind: "deployment-sequence" }
-  /** An observation report in this repository spanning at least `minDays` up to a past date. */
+  /** A structured observation record under docs/evidence/ spanning at least `minDays`. */
   | {
       readonly kind: "observation";
       readonly subject: "consumer" | "persistent-node";
@@ -127,7 +127,15 @@ export interface ApprovedConsumer {
   readonly branch: string;
   readonly ciWorkflow: string;
   readonly deploymentEnvironment: string;
+  /**
+   * The only origin deployments and identity probes of this consumer may name. Null until the
+   * maintainer approves one in review: no deployment evidence can verify before that.
+   */
+  readonly deploymentOrigin: string | null;
 }
+
+/** The approved external persistent Node origin; null until the maintainer approves one. */
+export const PERSISTENT_NODE_ORIGIN: string | null = null;
 
 export const APPROVED_CONSUMERS: Readonly<Record<string, ApprovedConsumer>> = {
   "Andersseen/ForgeCMS": {
@@ -137,6 +145,7 @@ export const APPROVED_CONSUMERS: Readonly<Record<string, ApprovedConsumer>> = {
     ciWorkflow: ".github/workflows/strata-editorial.yml",
     // `production` already records the public website and demos, so the editorial app gets its own.
     deploymentEnvironment: "production-editorial",
+    deploymentOrigin: null,
   },
 };
 

@@ -28,6 +28,8 @@ export function createGitFacts(cwd: string): GitFacts {
       return paths === null ? null : paths.split("\n").filter(Boolean);
     },
     parent: (sha) => git(cwd, ["rev-parse", "--verify", "--quiet", `${sha}^1`])?.trim() || null,
+    isAncestor: (ancestor, descendant) =>
+      git(cwd, ["merge-base", "--is-ancestor", ancestor, descendant]) !== null,
   };
 }
 
@@ -110,6 +112,7 @@ export function createHostedReader(
         merged: pull["merged"] === true,
         mergedBy: isRecord(pull["merged_by"]) ? text(pull["merged_by"]["login"]) : null,
         mergeSha: nullableText(pull["merge_commit_sha"]),
+        body: text(pull["body"]),
       };
     },
   };

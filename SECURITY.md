@@ -18,6 +18,10 @@ privately through GitHub's
 [private vulnerability reporting](https://github.com/Andersseen/Strata/security/advisories/new)
 with a reproduction, impact assessment, affected commit or package version, and any suggested mitigation.
 
+If that form is not offered (private vulnerability reporting is a repository setting; on 2026-12-04 it was
+**not yet enabled**), open an issue that only asks the maintainer for a private channel. Put no technical
+detail, reproduction or affected component in it.
+
 We will acknowledge a report within seven days, investigate it privately, and coordinate a fix and disclosure
 timeline with the reporter. Please give us a reasonable opportunity to address the issue before sharing it
 publicly.

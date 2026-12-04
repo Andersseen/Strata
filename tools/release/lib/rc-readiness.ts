@@ -38,6 +38,16 @@ export interface EvidenceRow {
    * the gate still proves that nothing else in the pipeline moved before or after it.
    */
   readonly pipelineChange?: { readonly pullRequest: number };
+  /**
+   * Pipeline rows only, for several changes since the observed publish: every maintainer-merged pull
+   * request that touched the pipeline, oldest first, each with the non-publishing rehearsal that ran
+   * on its pipeline. The pull request must record the decision (`RC-Pipeline-Change: accepted`).
+   * The observed publish stays the recorded proof; nothing replaces it.
+   */
+  readonly pipelineChanges?: readonly {
+    readonly pullRequest: number;
+    readonly rehearsalRunId: number;
+  }[];
 }
 
 /** The code the evidence is about. Everything but `sha` is recomputed from that commit. */
@@ -84,6 +94,8 @@ export interface GitFacts {
   changedPaths(from: string, to: string): readonly string[] | null;
   /** The first parent of a commit (the branch a merge landed on), or null. */
   parent(sha: string): string | null;
+  /** Whether `ancestor` is reachable from `descendant`; false when either is unknown. */
+  isAncestor(ancestor: string, descendant: string): boolean;
 }
 
 export interface HostedStep {
@@ -116,6 +128,7 @@ export interface HostedPullRequest {
   readonly merged: boolean;
   readonly mergedBy: string | null;
   readonly mergeSha: string | null;
+  readonly body?: string;
 }
 
 /** Live GitHub reads. A failure rejects, and a rejection is a blocker. */
@@ -169,7 +182,16 @@ const SHA = /^[0-9a-f]{40}$/;
 const RC_VERSION = /^1\.0\.0-rc\.\d+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]+=*$/;
-const ROW_KEYS = ["artifact", "gate", "id", "note", "pipelineChange", "proof", "status"];
+const ROW_KEYS = [
+  "artifact",
+  "gate",
+  "id",
+  "note",
+  "pipelineChange",
+  "pipelineChanges",
+  "proof",
+  "status",
+];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -258,6 +280,32 @@ function rowProblems(row: unknown, seen: Set<string>): string[] {
       problems.push(`${id} is not bound to the release pipeline, so it accepts no pipeline change`);
     } else if (!isRecord(change) || !Number.isSafeInteger(change["pullRequest"])) {
       problems.push(`${id} names a pipeline change without a pull request number`);
+    }
+  }
+
+  if (row["pipelineChanges"] !== undefined) {
+    const changes = row["pipelineChanges"];
+
+    if (spec.binding !== "pipeline") {
+      problems.push(`${id} is not bound to the release pipeline, so it accepts no pipeline change`);
+    } else if (row["pipelineChange"] !== undefined) {
+      problems.push(`${id} records pipeline changes in two forms`);
+    } else if (
+      !Array.isArray(changes) ||
+      changes.length === 0 ||
+      !changes.every(
+        (change) =>
+          isRecord(change) &&
+          Object.keys(change).sort().join() === "pullRequest,rehearsalRunId" &&
+          Number.isSafeInteger(change["pullRequest"]) &&
+          Number.isSafeInteger(change["rehearsalRunId"]),
+      ) ||
+      new Set(changes.map((change) => (change as { pullRequest: number }).pullRequest)).size !==
+        changes.length
+    ) {
+      problems.push(
+        `${id} needs an ordered list of distinct pull requests, each with a rehearsal run id`,
+      );
     }
   }
 
@@ -557,6 +605,74 @@ export function checkRunIdentity(
   return valid;
 }
 
+const pipelinePaths = (paths: readonly string[] | null): readonly string[] | null =>
+  paths && paths.filter((path) => RELEASE_PIPELINE_PATHS.some((p) => p.test(path)));
+
+/**
+ * An ordered sequence of accepted pipeline changes: the pipeline must be identical from the observed
+ * publish to the base of the first merge, from each merge to the base of the next, and from the last
+ * merge to the candidate. Each change needs the maintainer's merge, the recorded decision and a
+ * successful non-publishing rehearsal that ran on exactly the pipeline it produced.
+ */
+async function checkPipelineSequence(
+  row: EvidenceRow,
+  observedSha: string,
+  candidateSha: string,
+  facts: RcFacts,
+  block: (reason: string) => void,
+): Promise<void> {
+  const { git } = facts;
+  const rehearsal = RC_REQUIREMENTS.find(({ id }) => id === "prerelease-rehearsal")!.proof;
+  const unchanged = (from: string, to: string, what: string): boolean => {
+    const moved = pipelinePaths(git.changedPaths(from, to));
+
+    if (moved === null) block(`${what}: a commit is not in this repository's history`);
+    else if (moved.length > 0) block(`${what}: ${moved.join(", ")}`);
+
+    return moved !== null && moved.length === 0;
+  };
+  let previous = observedSha;
+
+  for (const change of row.pipelineChanges!) {
+    const label = `pipeline change ${change.pullRequest}`;
+    const pull = await facts.hosted.pullRequest(change.pullRequest);
+
+    if (!pull.merged || pull.mergedBy !== facts.maintainer || pull.mergeSha === null) {
+      block(`${label} was not merged by ${facts.maintainer}`);
+
+      return;
+    }
+    if (!/^RC-Pipeline-Change:\s*accepted\s*$/m.test(pull.body ?? "")) {
+      block(`${label} does not record "RC-Pipeline-Change: accepted"`);
+    }
+
+    const base = git.parent(pull.mergeSha);
+
+    if (base === null || !git.isAncestor(previous, base)) {
+      block(`${label} (${pull.mergeSha}) does not follow ${previous}`);
+
+      return;
+    }
+    if (!unchanged(previous, base, `the release pipeline changed outside ${label}`)) return;
+
+    const run = await facts.hosted.run(change.rehearsalRunId);
+
+    if (
+      rehearsal.kind === "hosted-run" &&
+      checkRunIdentity(run, rehearsal, facts.repository, block)
+    ) {
+      unchanged(pull.mergeSha, run.headSha, `rehearsal ${run.id} did not run ${label}'s pipeline`);
+    }
+    previous = pull.mergeSha;
+  }
+  if (!git.isAncestor(previous, candidateSha)) {
+    block(`the candidate does not contain the last accepted pipeline change`);
+
+    return;
+  }
+  unchanged(previous, candidateSha, "the release pipeline changed after the last accepted change");
+}
+
 /** Is the run's commit one this requirement may reuse? */
 function checkBinding(
   row: EvidenceRow,
@@ -671,6 +787,14 @@ async function checkRow(
         accepted = { number, mergeSha: pull.mergeSha };
       }
       if (checkRunIdentity(run, spec.proof, facts.repository, block)) {
+        if (row.pipelineChanges) {
+          if (!ledger.candidate) block(`${row.id} needs a candidate in the ledger`);
+          else {
+            await checkPipelineSequence(row, run.headSha, ledger.candidate.sha, facts, block);
+          }
+
+          return;
+        }
         checkBinding(row, spec, run.headSha, ledger, facts.git, block, accepted);
       }
     }
