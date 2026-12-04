@@ -93,6 +93,7 @@ const PARENTS: Record<string, string> = {};
 
 const git = (head = CANDIDATE): GitFacts => ({
   parent: (commit) => PARENTS[commit] ?? null,
+  isAncestor: (ancestor) => !UNRELATED.has(ancestor),
   head: () => head,
   read: (commit, path) => COMMITS[commit]?.[path] ?? null,
   tree: (commit) =>
@@ -649,6 +650,119 @@ describe("the observed pipeline", () => {
     });
 
     await expect(blockerIds(input)).resolves.not.toContain("release-pipeline-observed");
+  });
+});
+
+/** Commits a test declares to be on no common line of history. */
+const UNRELATED = new Set<string>();
+
+describe("an ordered sequence of pipeline changes", () => {
+  const pipeline = (v: string): Record<string, string> => ({
+    ...COMMITS[CANDIDATE]!,
+    "tools/release/lib/dist-tags.ts": v,
+  });
+  const [BASE1, MERGE1, BASE2, MERGE2] = ["b1", "m1", "b2", "m2"].map((s) => sha(`seq-${s}`)) as [
+    string,
+    string,
+    string,
+    string,
+  ];
+
+  COMMITS[BASE1] = { ...COMMITS[OLD_PIPELINE]! };
+  COMMITS[MERGE1] = pipeline("first change");
+  COMMITS[BASE2] = pipeline("first change");
+  COMMITS[MERGE2] = { ...COMMITS[CANDIDATE]! };
+  PARENTS[MERGE1] = BASE1;
+  PARENTS[MERGE2] = BASE2;
+
+  const REHEARSALS: Record<number, string> = { 901: MERGE1, 902: MERGE2 };
+  const accepting = (): EvidenceLedger =>
+    withRow(goodLedger(), "release-pipeline-observed", {
+      pipelineChanges: [
+        { pullRequest: 61, rehearsalRunId: 901 },
+        { pullRequest: 62, rehearsalRunId: 902 },
+      ],
+    });
+  const reader = (
+    options: { body?: string; mergedBy?: string; rehearsalSha?: string; conclusion?: string } = {},
+  ): HostedReader => {
+    const base = hosted((run) =>
+      run.path.endsWith("release.yml") ? { ...run, headSha: OLD_PIPELINE } : run,
+    );
+
+    return {
+      run: async (id) => {
+        const commit = REHEARSALS[id];
+
+        if (!commit) return base.run(id);
+
+        return {
+          id,
+          repository: "Andersseen/Strata",
+          headRepository: "Andersseen/Strata",
+          path: ".github/workflows/extended.yml",
+          event: "workflow_dispatch",
+          headBranch: "main",
+          headSha: options.rehearsalSha ?? commit,
+          title: "rehearsal",
+          status: "completed",
+          conclusion: options.conclusion ?? "success",
+          jobs: [
+            {
+              name: "RC readiness report and non-publishing prerelease rehearsal",
+              status: "completed",
+              conclusion: options.conclusion ?? "success",
+              steps: [],
+            },
+          ],
+        };
+      },
+      pullRequest: (number) =>
+        number === 61 || number === 62
+          ? Promise.resolve({
+              merged: true,
+              mergedBy: options.mergedBy ?? "Andersseen",
+              mergeSha: number === 61 ? MERGE1 : MERGE2,
+              body: options.body ?? "RC-Pipeline-Change: accepted",
+            })
+          : Promise.resolve({ merged: true, mergedBy: "Andersseen", mergeSha: DOCS_ONLY }),
+    };
+  };
+  const blocked = (input: Parameters<typeof facts>[0]) => blockerIds(facts(input));
+
+  it("accepts every interval, rehearsed and decided", async () => {
+    await expect(blocked({ ledger: accepting(), hosted: reader() })).resolves.not.toContain(
+      "release-pipeline-observed",
+    );
+  });
+
+  it.each([
+    ["an undecided change", { body: "looks fine" }],
+    ["another merger", { mergedBy: "someone" }],
+    ["a rehearsal of another pipeline", { rehearsalSha: OLD_PIPELINE }],
+    ["a failed rehearsal", { conclusion: "failure" }],
+  ])("refuses %s", async (_name, options) => {
+    await expect(blocked({ ledger: accepting(), hosted: reader(options) })).resolves.toContain(
+      "release-pipeline-observed",
+    );
+  });
+
+  it("refuses a list that skips a change", async () => {
+    const skipped = withRow(goodLedger(), "release-pipeline-observed", {
+      pipelineChanges: [{ pullRequest: 62, rehearsalRunId: 902 }],
+    });
+
+    await expect(blocked({ ledger: skipped, hosted: reader() })).resolves.toContain(
+      "release-pipeline-observed",
+    );
+  });
+
+  it("refuses bare pull request numbers", async () => {
+    const bare = withRow(goodLedger(), "release-pipeline-observed", {
+      pipelineChanges: [61, 62] as unknown as { pullRequest: number; rehearsalRunId: number }[],
+    });
+
+    await expect(blocked({ ledger: bare, hosted: reader() })).resolves.toContain("invalid-ledger");
   });
 });
 
