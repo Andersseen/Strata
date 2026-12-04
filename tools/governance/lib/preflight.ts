@@ -97,7 +97,7 @@ async function branchRules(get: Get): Promise<Finding[]> {
         finding("main-bypass", "UNVERIFIABLE", "bypass actors are only shown to administrators"),
       ];
     }
-    actors.push(...detail.body["bypass_actors"]);
+    actors.push(...(detail.body["bypass_actors"] as unknown[]));
   }
 
   return [...results, rule("main-bypass", actors.length === 0, `${actors.length} bypass actor(s)`)];

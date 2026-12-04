@@ -30,8 +30,8 @@ const configured: Record<string, Answer> = {
 };
 const assess = async (over: Record<string, Answer> = {}): Promise<Record<string, string>> => {
   const answers = { ...configured, ...over };
-  const findings = await assessGovernance(
-    async (path) => answers[path] ?? { status: 404, body: null },
+  const findings = await assessGovernance((path) =>
+    Promise.resolve(answers[path] ?? { status: 404, body: null }),
   );
 
   return Object.fromEntries(findings.map(({ id, state }) => [id, state]));

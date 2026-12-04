@@ -911,10 +911,27 @@ describe("the fully evidenced world is GO (the gate can authorize)", () => {
 
 type Mutation = [string, (w: World) => void, RegExp];
 
+/** The fields of an observation or sequence record that these mutations touch. */
+interface EvidenceRecord {
+  [key: string]: unknown;
+  start: string;
+  end: string;
+  probes: { at: string; buildId: string; revision: string; ready: boolean }[];
+  objectives: { maxProbeGapMinutes: number; maxUnavailableMinutes: number };
+  incidents: { start: string; end: string; description: string; resolution: string }[];
+  transitions: {
+    deploymentId: number;
+    revision: string;
+    buildId: string;
+    observedAt: string;
+    ready: boolean;
+  }[];
+}
+
 const edit =
-  (path: string, change: (record: Record<string, any>) => void) =>
+  (path: string, change: (record: EvidenceRecord) => void) =>
   (w: World): void => {
-    const record = JSON.parse(w.commits[HEAD]![path]!) as Record<string, any>;
+    const record = JSON.parse(w.commits[HEAD]![path]!) as EvidenceRecord;
 
     change(record);
     w.commits[HEAD]![path] = JSON.stringify(record);
@@ -1389,19 +1406,19 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   [
     "insufficient observation period",
     edit(OBSERVATION, (r) => {
-      r["probes"] = r["probes"].slice(0, 10);
-      r["end"] = r["probes"].at(-1).at;
+      r.probes = r.probes.slice(0, 10);
+      r.end = r.probes.at(-1)!.at;
     }),
     /shorter than 14 days/,
   ],
   [
     "observation ending in the future",
-    edit(OBSERVATION, (r) => void (r["end"] = "2026-12-20T00:00:00Z")),
+    edit(OBSERVATION, (r) => void (r.end = "2026-12-20T00:00:00Z")),
     /ends in the future/,
   ],
   [
     "observation predating activation",
-    edit(OBSERVATION, (r) => void (r["start"] = "2026-11-04T00:00:00Z")),
+    edit(OBSERVATION, (r) => void (r.start = "2026-11-04T00:00:00Z")),
     /starts before the activation/,
   ],
   [
@@ -1411,12 +1428,12 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "observation spanning an unintended build",
-    edit(OBSERVATION, (r) => void (r["probes"][5].buildId = "other")),
+    edit(OBSERVATION, (r) => void (r.probes[5]!.buildId = "other")),
     /another build or revision/,
   ],
   [
     "interrupted observation",
-    edit(OBSERVATION, (r) => void r["probes"].splice(5, 3)),
+    edit(OBSERVATION, (r) => void r.probes.splice(5, 3)),
     /is interrupted/,
   ],
   [
@@ -1431,13 +1448,13 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "lax availability objective",
-    edit(OBSERVATION, (r) => void (r["objectives"].maxUnavailableMinutes = 10_000)),
+    edit(OBSERVATION, (r) => void (r.objectives.maxUnavailableMinutes = 10_000)),
     /more than 1%/,
   ],
   [
     "unresolved incident",
     edit(OBSERVATION, (r) =>
-      r["incidents"].push({ start: "x", end: "y", description: "d", resolution: "" }),
+      r.incidents.push({ start: "x", end: "y", description: "d", resolution: "" }),
     ),
     /no resolution/,
   ],
@@ -1473,12 +1490,12 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   ],
   [
     "wrong rollback build",
-    edit(SEQUENCE, (r) => void (r["transitions"][2].buildId = "build-c")),
+    edit(SEQUENCE, (r) => void (r.transitions[2]!.buildId = "build-c")),
     /not A, B, A/,
   ],
   [
     "transition observed after it was replaced",
-    edit(SEQUENCE, (r) => void (r["transitions"][0].observedAt = "2026-11-04T00:00:00Z")),
+    edit(SEQUENCE, (r) => void (r.transitions[0]!.observedAt = "2026-11-04T00:00:00Z")),
     /not observed while its deployment was the active one/,
   ],
   [
@@ -1657,8 +1674,8 @@ const NEGATIVE_CONTROLS: Mutation[] = [
   [
     "persistent observation too short",
     edit(PERSISTENT_OBSERVATION, (r) => {
-      r["probes"] = r["probes"].slice(0, 4);
-      r["end"] = r["probes"].at(-1).at;
+      r.probes = r.probes.slice(0, 4);
+      r.end = r.probes.at(-1)!.at;
     }),
     /shorter than 7 days/,
   ],
