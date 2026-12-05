@@ -8,14 +8,10 @@ import { z } from "zod";
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogHttpError } from "./http-error.js";
 import { registerControllers } from "./register-controllers.js";
-import type {
-  ControllerClass,
-  RegisterControllersOptions,
-  StrataAnalogRequest,
-} from "./register-controllers.js";
 import type { StrataAnalogRequestObservation } from "./request-observation.js";
 import { jsonResponse, noContent } from "./responses.js";
 import { streamResponse } from "./stream-lifecycle.js";
+import type { ControllerClass, RegisterControllersOptions, StrataAnalogRequest } from "./types.js";
 
 const CANARY = "synthetic-private-canary-7f3a";
 

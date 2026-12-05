@@ -17,13 +17,13 @@ import {
   StrataBoundaryError,
   StrataBuildMismatchError,
 } from "./boundary-protocol.js";
+import { STRATA_BUILD_ID } from "./build-token.js";
 import { buildClientReferenceRegistry } from "./client-references.js";
 import type { ClientReferenceInput } from "./client-references.js";
-import { STRATA_BUILD_ID } from "./build-token.js";
 import { STRATA_HYDRATION_OBSERVER, notifyStrataHydrationObserver } from "./hydration-observer.js";
 import { BOUNDARY_HOST_SELECTOR, planClientBoundaries } from "./hydration-plan.js";
 import type { PlannedClientBoundary } from "./hydration-plan.js";
-import { SkewRecovery } from "./skew-recovery.js";
+import { SKEW_RECOVERY } from "./skew-recovery.js";
 
 /** The interactive components a server component may render, by selector. */
 const CLIENT_REFERENCES = new InjectionToken<readonly ClientReferenceInput[]>(
@@ -59,9 +59,9 @@ function discoverBoundaries(host: HTMLElement): HTMLElement[] {
  * server already wrote on its host element.
  *
  * Hydration is all-or-nothing per host: discover every boundary, validate
- * all of them (protocol, payload, selector, input names), then commit. A
- * failed preflight throws before any component exists; a commit failure
- * destroys the islands this commit created (restoring their inert SSR host
+ * all of them (protocol, payload, selector, input names), then commit
+ * (construct, set inputs, run first change detection). A failed preflight
+ * throws before any component exists; a commit failure destroys the islands this commit created (restoring their inert SSR host
  * elements in place) before rethrowing. Either way the server-rendered DOM
  * stays, with no fallback, retry or reload.
  *
@@ -78,7 +78,7 @@ export class StrataIslandHost {
     const host = inject(ElementRef).nativeElement as HTMLElement;
     const registry = buildClientReferenceRegistry(inject(CLIENT_REFERENCES));
     const buildId = inject(STRATA_BUILD_ID);
-    const recovery = inject(SkewRecovery);
+    const recovery = inject(SKEW_RECOVERY, { optional: true });
     const observer = inject(STRATA_HYDRATION_OBSERVER, { optional: true });
     const appRef = inject(ApplicationRef);
     const environmentInjector = inject(EnvironmentInjector);
@@ -108,6 +108,10 @@ export class StrataIslandHost {
 
           created.push(island);
           for (const [name, value] of props) island.setInput(name, value);
+          // First change detection (ngOnInit, template) inside the transaction:
+          // a component that cannot initialize rolls the host back instead of
+          // staying half-built and interactive.
+          island.changeDetectorRef.detectChanges();
           appRef.attachView(island.hostView);
         }
       } catch (error) {
@@ -147,7 +151,8 @@ export class StrataIslandHost {
         // error is rethrown either way: the ErrorHandler still sees it.
         if (error instanceof StrataBuildMismatchError) {
           mismatch = error;
-          recovery.handle(error);
+          if (recovery) recovery.handle(error);
+          else error.recovery = "disabled";
         }
         if (observer)
           notifyStrataHydrationObserver(observer, {

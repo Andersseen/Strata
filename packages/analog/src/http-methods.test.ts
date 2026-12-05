@@ -3,7 +3,7 @@ import { createApp, createRouter, toWebHandler } from "h3";
 import { describe, expect, it } from "vitest";
 
 import { registerControllers } from "./register-controllers.js";
-import type { RegisterControllersOptions, StrataAnalogRequest } from "./register-controllers.js";
+import type { RegisterControllersOptions, StrataAnalogRequest } from "./types.js";
 
 /** The H3 v1 app + preemptive router Nitro 2 builds, from H3's public primitives. */
 function createNitroLikeApp() {

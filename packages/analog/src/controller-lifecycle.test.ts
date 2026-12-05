@@ -10,7 +10,7 @@ import type {
   StrataAnalogControllerFactory,
   StrataAnalogControllerFactoryContext,
   StrataAnalogRequest,
-} from "./register-controllers.js";
+} from "./types.js";
 
 /** Same H3 v1 app + preemptive router shape Nitro 2 builds (see register-controllers.test.ts). */
 function createNitroLikeApp(

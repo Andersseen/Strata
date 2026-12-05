@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from "@angular/core";
+import type { OnInit } from "@angular/core";
 
 import { failureProbe, failureSwitch, islandKey } from "./failure-switch";
 
@@ -22,7 +23,7 @@ import { failureProbe, failureSwitch, islandKey } from "./failure-switch";
   template: `<button type="button" (click)="press()">Press {{ label() }}</button>
     <output>Presses: {{ presses() }}</output>`,
 })
-export class FailureIslandComponent {
+export class FailureIslandComponent implements OnInit {
   private readonly key = islandKey(inject(ElementRef).nativeElement as Element);
 
   readonly label = input.required<string>();
@@ -50,6 +51,12 @@ export class FailureIslandComponent {
       inject(DestroyRef).onDestroy(() => {
         probe.destroyed[this.key] = (probe.destroyed[this.key] ?? 0) + 1;
       });
+    }
+  }
+
+  ngOnInit(): void {
+    if (failureSwitch().ngOnInit === this.key) {
+      throw new Error(`[fixture] injected ngOnInit failure for ${this.key}`);
     }
   }
 

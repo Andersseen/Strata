@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, InjectionToken, inject } from "@angular/core";
+import { DOCUMENT, InjectionToken, inject } from "@angular/core";
 import type { Provider } from "@angular/core";
 
 import type { StrataBuildMismatchError } from "./boundary-protocol.js";
@@ -38,9 +38,10 @@ export interface SkewRecoveryEnvironment {
   reload(): void;
 }
 
-export const SKEW_RECOVERY_ENVIRONMENT = new InjectionToken<SkewRecoveryEnvironment>(
-  "STRATA_SKEW_RECOVERY_ENVIRONMENT",
-  {
+// The PURE annotations and the undecorated class let a bundler drop the whole
+// policy from an application that never calls provideSkewRecovery().
+export const SKEW_RECOVERY_ENVIRONMENT =
+  /* @__PURE__ */ new InjectionToken<SkewRecoveryEnvironment>("STRATA_SKEW_RECOVERY_ENVIRONMENT", {
     providedIn: "root",
     factory: () => {
       const view = inject(DOCUMENT).defaultView;
@@ -52,13 +53,15 @@ export const SKEW_RECOVERY_ENVIRONMENT = new InjectionToken<SkewRecoveryEnvironm
         reload: () => view!.location.reload(),
       };
     },
+  });
+
+const SKEW_RECOVERY_OPTIONS = /* @__PURE__ */ new InjectionToken<SkewRecoveryOptions>(
+  "STRATA_SKEW_RECOVERY",
+  {
+    providedIn: "root",
+    factory: () => ({}),
   },
 );
-
-const SKEW_RECOVERY_OPTIONS = new InjectionToken<SkewRecoveryOptions>("STRATA_SKEW_RECOVERY", {
-  providedIn: "root",
-  factory: () => ({}),
-});
 
 /**
  * Opts in to reporting and, optionally, bounded recovery from a confirmed
@@ -66,8 +69,16 @@ const SKEW_RECOVERY_OPTIONS = new InjectionToken<SkewRecoveryOptions>("STRATA_SK
  * application's `ErrorHandler` and the server-rendered DOM stays as it is.
  */
 export function provideSkewRecovery(options: SkewRecoveryOptions = {}): Provider {
-  return { provide: SKEW_RECOVERY_OPTIONS, useValue: options };
+  return [
+    { provide: SKEW_RECOVERY_OPTIONS, useValue: options },
+    { provide: SKEW_RECOVERY, useFactory: () => new SkewRecovery() },
+  ];
 }
+
+/** The installed policy, if any. What the island host asks for. */
+export const SKEW_RECOVERY = /* @__PURE__ */ new InjectionToken<SkewRecovery>(
+  "STRATA_SKEW_RECOVERY_POLICY",
+);
 
 /** One tab-scoped key holding only counters and a timestamp, never a URL or a build identity. */
 export const SKEW_RECOVERY_STORAGE_KEY = "strata:skew-recovery";
@@ -82,9 +93,8 @@ const clamp = (value: number | undefined, fallback: number, min: number, max: nu
  * scheduled per instance, and at most `maxReloads` per window and tab, counted
  * in `sessionStorage` before the reload is requested. Anything unreadable,
  * unwritable or implausible in that record means no reload: the page stays in
- * its fail-closed state.
+ * its fail-closed state. Constructed only in an injection context.
  */
-@Injectable({ providedIn: "root" })
 export class SkewRecovery {
   private readonly options = inject(SKEW_RECOVERY_OPTIONS);
   private readonly environment = inject(SKEW_RECOVERY_ENVIRONMENT);

@@ -15,7 +15,7 @@
     "preview:cloudflare": "pnpm run build:cloudflare && wrangler pages dev dist/analog/public --port 8789",
     "pages:create": "wrangler pages project create strata-www --production-branch main",
     "deploy:cloudflare": "pnpm run build:cloudflare && wrangler pages deploy dist/analog/public --project-name=strata-www --branch=main",
-    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "typecheck": "tsc --project tsconfig.json --noEmit --rootDir ../..",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"

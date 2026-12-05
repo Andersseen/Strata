@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { registerControllers } from "./register-controllers.js";
-import type { ControllerClass, NitroRouter } from "./register-controllers.js";
+import type { ControllerClass, NitroRouter } from "./types.js";
 
 /** Same H3 v1 app + preemptive router shape Nitro 2 builds (see register-controllers.test.ts). */
 function createNitroLikeApp(controllers: readonly ControllerClass[]) {

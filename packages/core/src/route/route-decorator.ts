@@ -1,4 +1,5 @@
 import { recordRoute } from "../metadata/controller-metadata.js";
+import { assertPathArgument, assertStandardDecorator } from "../utils/decorator-diagnostics.js";
 import { normalizePath } from "../utils/normalize-path.js";
 
 import type { HttpMethod } from "./route.types.js";
@@ -17,10 +18,14 @@ import type { HttpMethod } from "./route.types.js";
  */
 export function createRouteDecorator(method: HttpMethod, decoratorName: string) {
   return function routeDecorator(path?: string) {
+    assertPathArgument(path, decoratorName);
+
     return function decorateRoute<This, Args extends unknown[], Return>(
-      _target: (this: This, ...args: Args) => Return,
+      target: (this: This, ...args: Args) => Return,
       context: ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Return>,
     ): void {
+      assertStandardDecorator(decoratorName, "method", target, context);
+
       if (context.static) {
         throw new TypeError(
           `@${decoratorName}() cannot decorate the static method "${String(context.name)}". Route handlers must be instance methods.`,

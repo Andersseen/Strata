@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 
 import { StrataBuildMismatchError } from "./boundary-protocol.js";
 import {
+  SKEW_RECOVERY,
   SKEW_RECOVERY_ENVIRONMENT,
   SKEW_RECOVERY_STORAGE_KEY,
-  SkewRecovery,
   provideSkewRecovery,
 } from "./skew-recovery.js";
-import type { SkewRecoveryOptions } from "./skew-recovery.js";
+import type { SkewRecovery, SkewRecoveryOptions } from "./skew-recovery.js";
 
 class FakeBrowser {
   readonly data = new Map<string, string>();
@@ -44,12 +44,11 @@ function recovery(browser: FakeBrowser, options: SkewRecoveryOptions = {}): Skew
     [
       provideSkewRecovery(options),
       { provide: SKEW_RECOVERY_ENVIRONMENT, useValue: browser.environment },
-      SkewRecovery,
     ],
     Injector.NULL as EnvironmentInjector,
   );
 
-  return injector.get(SkewRecovery);
+  return injector.get(SKEW_RECOVERY);
 }
 
 const run = (policy: SkewRecovery): StrataBuildMismatchError => {
@@ -163,11 +162,10 @@ describe("skew recovery policy", () => {
           },
         }),
         { provide: SKEW_RECOVERY_ENVIRONMENT, useValue: failing },
-        SkewRecovery,
       ],
       Injector.NULL as EnvironmentInjector,
     );
 
-    expect(run(injector.get(SkewRecovery)).recovery).toBe("exhausted");
+    expect(run(injector.get(SKEW_RECOVERY)).recovery).toBe("exhausted");
   });
 });

@@ -24,7 +24,7 @@ export type {
   StrataAnalogQuery,
   StrataAnalogQueryValue,
   StrataAnalogRequest,
-} from "./register-controllers.js";
+} from "./types.js";
 export type { StrataAnalogCleanup } from "./cleanup-scope.js";
 export type {
   StrataAnalogRequestObservation,

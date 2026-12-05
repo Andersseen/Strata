@@ -1202,6 +1202,16 @@ const COMMIT_CASES = [
     constructed: { "B:1": 1, "B:2": 1 },
     destroyed: { "B:1": 1, "B:2": 1 },
   },
+  {
+    name: "ngOnInit (first change detection) throws on the second island of host B",
+    init: () => {
+      window.__STRATA_FAILURE__ = { ngOnInit: "B:2" };
+    },
+    message: "injected ngOnInit failure for B:2",
+    // Without detection inside the transaction, B committed with a half-initialized island.
+    constructed: { "B:1": 1, "B:2": 1 },
+    destroyed: { "B:1": 1, "B:2": 1 },
+  },
 ] as const;
 
 /**

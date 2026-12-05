@@ -15,8 +15,8 @@
  * error hierarchy is out of scope for this iteration.
  */
 export class StrataAnalogConfigurationError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "StrataAnalogConfigurationError";
   }
 }

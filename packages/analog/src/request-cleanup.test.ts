@@ -11,7 +11,7 @@ import type {
   StrataAnalogControllerFactory,
   StrataAnalogControllerFactoryContext,
   StrataAnalogRequest,
-} from "./register-controllers.js";
+} from "./types.js";
 
 /**
  * Registers `controller` on a minimal router and returns its single route

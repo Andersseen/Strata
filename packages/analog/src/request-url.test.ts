@@ -14,12 +14,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { registerControllers } from "./register-controllers.js";
+import { resolveRequestUrl, UNKNOWN_ORIGIN } from "./request-url.js";
 import type {
   RegisterControllersOptions,
   StrataAnalogGuard,
   StrataAnalogRequest,
-} from "./register-controllers.js";
-import { resolveRequestUrl, UNKNOWN_ORIGIN } from "./request-url.js";
+} from "./types.js";
 
 /**
  * S-1 (docs/research/pre-rc0-consolidation.md): what `request.url` may be trusted for.

@@ -1,6 +1,6 @@
 import { StrataAnalogHttpError } from "./http-error.js";
 import { StrataAnalogInputError } from "./input-error.js";
-import type { StrataAnalogRouteInfo } from "./register-controllers.js";
+import type { StrataAnalogRouteInfo } from "./types.js";
 
 /**
  * How a Strata-owned controller invocation ended. Finite and safe to log.

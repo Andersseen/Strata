@@ -6,13 +6,9 @@ import { describe, expect, it } from "vitest";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { registerControllers } from "./register-controllers.js";
-import type {
-  ControllerClass,
-  RegisterControllersOptions,
-  StrataAnalogRequest,
-} from "./register-controllers.js";
 import { jsonResponse } from "./responses.js";
 import { streamResponse } from "./stream-lifecycle.js";
+import type { ControllerClass, RegisterControllersOptions, StrataAnalogRequest } from "./types.js";
 
 const CANARY = "synthetic-private-canary-7f3a";
 
