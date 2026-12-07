@@ -13,7 +13,7 @@
     "preview": "node dist/analog/server/index.mjs"
   },
   "dependencies": {
-    "@analogjs/content": "^2.9.6",
+    "@analogjs/content": "^2.9.8",
     "@analogjs/router": "^2.9.8",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
