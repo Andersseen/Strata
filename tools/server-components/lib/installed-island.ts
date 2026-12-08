@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 import { run } from "../../consumer/lib/exec.ts";
@@ -172,7 +172,16 @@ export function prepareWorkspace(): Workspace {
   const strataTarballs = join(root, "tarballs");
   const kitTarballs = join(root, "kit-tarballs");
 
-  if (!reused) {
+  // Measurement only: an already published tarball (for example `npm pack <name>@<version>`, whose
+  // integrity the caller verified) takes the place of the source build, so a published release and
+  // the candidate can be measured by the same fixture and toolchain.
+  const publishedTarball = process.env["STRATA_PUBLISHED_TARBALL"];
+
+  if (!reused && publishedTarball) {
+    mkdirSync(strataTarballs, { recursive: true });
+    cpSync(publishedTarball, join(strataTarballs, basename(publishedTarball)));
+  }
+  if (!reused && !publishedTarball) {
     rmSync(join(packageDir, "dist"), { recursive: true, force: true });
     must(
       run("pnpm", ["--filter", STRATA_PACKAGE, "run", "build"], { cwd: repoRoot }),
@@ -183,7 +192,8 @@ export function prepareWorkspace(): Workspace {
       run("pnpm", ["pack", "--pack-destination", strataTarballs], { cwd: packageDir }),
       "pnpm pack",
     );
-
+  }
+  if (!reused) {
     const kitDir = join(root, "kit");
 
     cpSync(join(testsDir, "kit"), kitDir, { recursive: true });
