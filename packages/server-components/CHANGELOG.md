@@ -1,5 +1,54 @@
 # @strata-sc/server-components
 
+## 1.0.0-rc.2
+
+### Patch Changes
+
+- 4fc54c1: Two more compositions that used to build and then misbehave in the browser are refused at build
+  time.
+
+  - **A server-owned wrapper that forwards its content into a client boundary.** When a server-owned
+    component renders `<x-island [strataClient]><ng-content /></x-island>` and its parent hands it
+    another client boundary, that boundary ends up nested inside `<x-island>` and is never hydrated.
+    The build now follows the forwarding, through any number of server-owned wrappers, and names the
+    wrapper and the boundary. Static server content through such a wrapper is still allowed.
+  - **Content projected into a registered package island.** The package's template is now read from
+    the Angular partial declaration it publishes, and the build fails when that template declares
+    `<ng-content>` inside a control-flow block or an `<ng-template>`, as it already did for local
+    components. When the template cannot be read (the package is not partially compiled, or the
+    export cannot be found), projection into that island is refused instead of assumed safe.
+
+  If a build now fails: render the boundary beside the wrapper, pass data as `strataClient` props, or
+  render the content from the island's own template. A package island that receives no content is
+  not inspected and is unaffected.
+
+- 961083a: A production build now warns when its SSR graph contains Server Components and no module in it
+  imports `@strata-sc/server-components/ssr`.
+
+  That entry is the opt-in SSR failure contract. Without it an unexpected render error is answered
+  by the host framework alone: under Analog, HTTP 200 with an incomplete page. Nothing about the
+  contract or the default behavior changes, and the warning never fails a build.
+
+  The warning reports what a build can see, which is imports. It does not know whether the
+  application handles render failures another way, and an import does not prove the two halves are
+  wired: an incomplete wiring is still refused at runtime, on the request.
+
+  **What to do.** Either opt in, as the package README shows (`withStrataSsrFailureContract()` around
+  the server render, `provideStrataSsrFailureHandler()` in the server application config), or keep
+  the host behavior on purpose and say so:
+
+  ```ts
+  strataServerComponents({
+    root: import.meta.dirname,
+    sourceDir: "src/app",
+    generatedDir: "src/generated/server-components",
+    ssrFailureContract: "ignore",
+  });
+  ```
+
+  `ssrFailureContract` is a new optional plugin option, `"warn"` (the default) or `"ignore"`. Any
+  other value is refused when the plugin is created.
+
 ## 1.0.0-rc.1
 
 ### Patch Changes
