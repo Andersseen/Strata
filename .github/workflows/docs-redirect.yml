@@ -22,19 +22,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-docs-redirect:
-    name: Redirect GitHub Pages to the official documentation
+  # Two jobs on purpose. Run 47558156284 (2026-12-05) failed with both steps in one job: the
+  # artifact was finalized (ID 15948259277) and `deploy-pages` listed the run's artifacts 0.7 s
+  # later and found none. The listing is not read-after-write consistent; a job boundary puts the
+  # runner start-up between the upload and the first listing.
+  prepare-docs-redirect:
+    name: Prepare the GitHub Pages redirect
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,5 +47,16 @@ jobs:
         with:
           path: apps/www/pages-redirect
 
+  deploy-docs-redirect:
+    name: Redirect GitHub Pages to the official documentation
+    needs: prepare-docs-redirect
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
