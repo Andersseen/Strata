@@ -1,7 +1,7 @@
 # Roadmap to 1.0
 
 **RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
-The product work for RC1 is done on the branch and unpublished; the candidate still versions to `1.0.0-rc.1`.
+The product work for RC1 is done on the branch and unpublished; with #222 merged, the next version proposal is `1.0.0-rc.2`.
 What remains before RC1 is not feature work: repository protection, the maintainer's review and pipeline
 requalification decision, hosted Extended and the frozen capture on the merged commit, then publication through
 the existing process ([exact steps](research/rc1-final-product-stabilization.md#before-publishing-rc1)). GA stays
