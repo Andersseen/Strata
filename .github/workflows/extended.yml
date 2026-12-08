@@ -118,7 +118,7 @@ jobs:
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: node-production-${{ matrix.candidate }}-evidence
           path: ${{ env.STRATA_NODE_PRODUCTION_OUT }}
@@ -149,7 +149,7 @@ jobs:
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: persistent-node-evidence
           path: ${{ env.STRATA_PERSISTENT_NODE_OUT }}
@@ -175,8 +175,9 @@ jobs:
       - name: Published RC built with the workspace's Angular
         run: |
           version=$(node -p "require('./apps/www/node_modules/@angular/core/package.json').version")
-          echo "Angular lane: $version"
-          STRATA_COMPAT_ANGULAR="$version" pnpm test:full-stack-registry-consumer
+          build=$(node -p "require('./apps/www/node_modules/@angular/build/package.json').version")
+          echo "Angular lane: $version (@angular/build $build)"
+          STRATA_COMPAT_ANGULAR="$version" STRATA_COMPAT_ANGULAR_BUILD="$build" pnpm test:full-stack-registry-consumer
 
   ssr-duplicate-install:
     name: SSR contract with a duplicated package installation (Node + local workerd)
@@ -223,6 +224,129 @@ jobs:
         run: |
           set -o pipefail
           pnpm release:rc:rehearse | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The transfer release.yml relies on, with the same pinned actions and the same commands, and nothing
+  # that can publish: no credential, no registry write, no `changeset publish`. The tree is versioned
+  # in place first because a pull request still carries the published versions, for which
+  # `changeset pack` plans nothing. A green pair is evidence about the artifact transfer only.
+  artifact-transfer-prepare:
+    name: Release artifact transfer rehearsal (pack, record, upload; no publication)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          build: "false"
+
+      - name: Version the tuple in place (never committed)
+        run: pnpm changeset version
+
+      - name: Build
+        run: pnpm exec turbo run build --filter='./packages/*'
+
+      - name: Pack the publish plan
+        run: pnpm changeset pack --out-dir "$RUNNER_TEMP/release-artifacts"
+
+      - name: Record artifact digests
+        run: pnpm release:artifacts record "--dir=$RUNNER_TEMP/release-artifacts"
+
+      - name: Upload the recorded artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-artifacts-rehearsal
+          path: ${{ runner.temp }}/release-artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+  artifact-transfer-verify:
+    name: Release artifact transfer rehearsal (download, verify, negative controls)
+    needs: artifact-transfer-prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          build: "false"
+
+      - name: Download the recorded artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts-rehearsal
+          path: ${{ runner.temp }}/release-artifacts
+
+      - name: Require the archive layout release.yml expects
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-artifacts"
+          test -f release-manifest.json
+          test -f publish-plan.json
+          test "$(find packages -name '*.tgz' | wc -l)" -eq 3
+          find . -type f | sort
+
+      - name: Require the recorded artifact digests
+        run: pnpm release:artifacts verify "--dir=$RUNNER_TEMP/release-artifacts"
+
+      # Each control alters a copy and must be refused; an accepted one fails the job.
+      - name: Refuse changed, missing, unrecorded and unplanned artifacts
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/release-artifacts"
+          refused() {
+            if pnpm -s release:artifacts verify "--dir=$1" > /dev/null 2>&1; then
+              echo "::error::$2 was accepted"
+              exit 1
+            fi
+            echo "refused: $2"
+          }
+          fresh() {
+            rm -rf "$RUNNER_TEMP/control"
+            cp -R "$source" "$RUNNER_TEMP/control"
+          }
+          tarball="$(cd "$source" && find packages -name '*core*.tgz')"
+
+          fresh
+          printf x >> "$RUNNER_TEMP/control/$tarball"
+          refused "$RUNNER_TEMP/control" "a tarball with changed bytes"
+
+          fresh
+          rm "$RUNNER_TEMP/control/$tarball"
+          refused "$RUNNER_TEMP/control" "a missing tarball"
+
+          fresh
+          cp "$RUNNER_TEMP/control/$tarball" "$RUNNER_TEMP/control/packages/unrecorded-0.0.0.tgz"
+          refused "$RUNNER_TEMP/control" "a tarball that was never recorded"
+
+          fresh
+          node -e '
+            const fs = require("node:fs");
+            const file = process.argv[1] + "/publish-plan.json";
+            const plan = JSON.parse(fs.readFileSync(file, "utf8"));
+            plan.plan[0].push({ kind: "publish", name: "@strata-sc/unplanned", version: "0.0.0", tarball: { path: "packages/unplanned.tgz" } });
+            fs.writeFileSync(file, JSON.stringify(plan));
+          ' "$RUNNER_TEMP/control"
+          refused "$RUNNER_TEMP/control" "a publish plan naming an unverified package"
+
+          fresh
+          node -e '
+            const fs = require("node:fs");
+            const file = process.argv[1] + "/release-manifest.json";
+            const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+            manifest.runId = "0";
+            fs.writeFileSync(file, JSON.stringify(manifest));
+          ' "$RUNNER_TEMP/control"
+          refused "$RUNNER_TEMP/control" "a manifest from another run"
 
   # Same suites as the RC report, in its own job so a GitHub or npm read failure here can never fail
   # the RC rehearsal job that RC evidence binds. Read-only, no build, no credential beyond reading.
@@ -285,7 +409,7 @@ jobs:
 
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-stack-adversarial-security-diagnostics
           path: |
@@ -377,7 +501,7 @@ jobs:
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-stack-performance-evidence
           path: ${{ env.EVIDENCE }}
@@ -426,7 +550,7 @@ jobs:
 
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-stack-performance-scaling-evidence
           path: ${{ env.STRATA_PERF_OUT }}
@@ -481,9 +605,13 @@ jobs:
       - name: Documented adoption recipe (published tuple)
         run: pnpm test:adoption-recipe
 
+      # Controllers only, Server Components only and both, from the packed candidate of this commit.
+      - name: Adoption paths (packed candidate, no publication)
+        run: pnpm test:adoption-paths
+
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-stack-registry-diagnostics
           path: |
@@ -518,7 +646,7 @@ jobs:
 
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-stack-frozen-candidate-diagnostics
           path: ${{ runner.temp }}/strata-diagnostics
@@ -588,7 +716,7 @@ jobs:
 
       - name: Upload failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ssr-integrity-diagnostics
           path: ${{ runner.temp }}/strata-diagnostics

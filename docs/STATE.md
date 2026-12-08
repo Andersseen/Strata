@@ -1,5 +1,22 @@
 # Current implementation audit
 
+## RC1 final product stabilization (2026-12-08, branch `stabilize/rc1-final-product-stabilization`)
+
+[Report](research/rc1-final-product-stabilization.md). Unpublished; RC0 is unchanged; GA stays NO-GO.
+
+- **Finishes #221:** every item its report left open has a
+  [disposition](research/rc1-final-product-stabilization.md#disposition-of-the-items-221-left-open).
+- **Packages:** a Node client disconnect ends a `streamResponse()` body; boundaries forwarded into a boundary
+  and unreadable package slots are refused at build time; a build warns when Server Components are present and
+  the `/ssr` contract is never imported. `main` now carries #222 (`1.0.0-rc.1`, unpublished); the three changesets added here version to `1.0.0-rc.2`.
+- **Tuple:** the workspace and every external fixture run Angular 22.3.2, Analog 2.9.8, Nitro 2.14.0, Vite
+  8.4.1 and Wrangler 4.171.0 ([proposed RC1 tuple](COMPATIBILITY.md#proposed-rc1-framework-tuple)). It is not
+  qualified until Extended, the frozen capture and a deployed run exist for the candidate.
+- **Adoption:** Controllers only, Server Components only and both are verified from packed tarballs
+  (`pnpm test:adoption-paths`).
+- **Website:** five demonstrations under `/demos`, with browser tests on five Playwright projects, inside the
+  site's leak gate on Node and local workerd.
+
 ## RC1 product and runtime work (2026-12-04, branch `stabilize/rc1-product-runtime-excellence`)
 
 [Report](research/rc1-product-runtime-excellence.md). Unpublished and partial. Package sources now differ from

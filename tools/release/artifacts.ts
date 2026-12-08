@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -224,6 +232,11 @@ if (command === "inputs") {
     },
     plannedPublishes(readFileSync(join(dir, "publish-plan.json"), "utf8")),
     (file) => (existsSync(join(dir, file)) ? sha512(readFileSync(join(dir, file))) : null),
+    // What was transferred must be exactly what was recorded: a tarball nobody verified is refused
+    // even though the publish plan would not name it.
+    (readdirSync(dir, { recursive: true }) as string[])
+      .map((file) => file.split("\\").join("/"))
+      .filter((file) => file.endsWith(".tgz")),
   );
 
   if (problems.length > 0)

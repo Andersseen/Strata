@@ -44,6 +44,7 @@ import type {
 } from "./graph.js";
 import { stripQuery } from "./module-id.js";
 import { serverOnlyOptimizerPlugin } from "./optimizer.js";
+import { resolvePackageEntry } from "./package-template.js";
 import { createModuleResolver, findTsconfig } from "./resolve.js";
 import type { ViteAlias } from "./resolve.js";
 import {
@@ -121,6 +122,14 @@ export interface ServerComponentsOptions {
    * `A-Za-z0-9._:+-`: never a secret. Omitted: nothing is stamped or enforced.
    */
   readonly buildId?: string;
+  /**
+   * What a production build does when its SSR graph contains Server Components and no module in
+   * it imports `@strata-sc/server-components/ssr`, the opt-in SSR failure contract. `"warn"` (the
+   * default) prints one build warning; `"ignore"` prints nothing, for an application that keeps
+   * its host framework's behaviour on purpose or handles render failures another way. The check
+   * reads imports only: it never fails a build and never claims the contract is wired correctly.
+   */
+  readonly ssrFailureContract?: "warn" | "ignore";
 }
 
 const SOURCE_EXTENSION = ".ts";
@@ -191,6 +200,17 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         "starting with a letter or digit. It is public: do not use a secret.",
     );
   }
+  const ssrFailureContract = (options as { readonly ssrFailureContract?: unknown })
+    .ssrFailureContract;
+  if (
+    ssrFailureContract !== undefined &&
+    ssrFailureContract !== "warn" &&
+    ssrFailureContract !== "ignore"
+  ) {
+    throw new Error('[strata] ssrFailureContract must be "warn" or "ignore".');
+  }
+  /** Set when a module of this build's `ssr` environment imports the SSR failure contract entry. */
+  let ssrContractImported = false;
   const root = resolve(options.root);
   const sourceDir = join(root, options.sourceDir);
   const generatedDir = join(root, options.generatedDir);
@@ -265,6 +285,11 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
       sourceDir,
       generatedDir,
       clientComponents,
+      // A package island's slots are verified from the package as installed for the importer.
+      resolvePackageEntry: (specifier, importer) =>
+        resolvePackageEntry(specifier, importer, (path) =>
+          existsSync(path) ? readFileSync(path, "utf8") : undefined,
+        ),
       files: listSourceFiles(sourceDir, generatedDir),
       readFile,
       // A resolver per generation: its TypeScript resolution cache is dropped
@@ -708,6 +733,7 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         parents.clear();
         walks.clear();
       }
+      if (this.environment?.name === "ssr") ssrContractImported = false;
       if (building && this.environment) activeBuilds.add(this.environment.name);
     },
 
@@ -721,7 +747,18 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
      * boundary until every environment of the build has finished transforming.
      * Plain Rollup hooks; no Analog or Angular internals.
      */
-    async buildEnd() {
+    async buildEnd(error) {
+      if (
+        !error &&
+        enabled &&
+        building &&
+        this.environment?.name === "ssr" &&
+        ssrFailureContract !== "ignore" &&
+        graph.bySource.size > 0 &&
+        !ssrContractImported
+      ) {
+        this.warn(ssrContractWarning(graph.bySource.size));
+      }
       await leaveBuild(this.environment?.name);
     },
 
@@ -765,6 +802,12 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
     },
 
     moduleParsed(info) {
+      if (
+        this.environment?.name === "ssr" &&
+        [...info.importedIds, ...info.dynamicallyImportedIds].some(isSsrContractEntry)
+      ) {
+        ssrContractImported = true;
+      }
       if (!enabled || this.environment?.name !== "client") return;
 
       for (const child of [...info.importedIds, ...info.dynamicallyImportedIds]) {
@@ -850,6 +893,38 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
  * Who imported `id`, for the diagnostic. Rollup's `getModuleInfo` knows during a
  * build; the dev server throws on `importers`, so it asks its own module graph.
  */
+const SSR_CONTRACT_SPECIFIER = "@strata-sc/server-components/ssr";
+
+/**
+ * Whether a resolved import is the SSR failure contract entry: the bare specifier when the SSR
+ * build keeps the package external, otherwise the entry file of an installed or linked copy.
+ */
+export function isSsrContractEntry(id: string): boolean {
+  const file = stripQuery(id).replaceAll("\\", "/");
+
+  return (
+    file === SSR_CONTRACT_SPECIFIER ||
+    /\/server-components\/dist\/fesm2022\/ssr\/index\.js$/.test(file)
+  );
+}
+
+/** Says what the build saw, and no more: it read imports, not behaviour. */
+export function ssrContractWarning(serverComponents: number): string {
+  return (
+    `[strata] This SSR build contains ${String(serverComponents)} Server Component${
+      serverComponents === 1 ? "" : "s"
+    } and no module in it imports "${SSR_CONTRACT_SPECIFIER}". ` +
+    "That entry is the opt-in SSR failure contract: with it, a render that reports an unexpected " +
+    "error answers a generic HTTP 500 instead of the host framework's own response (under Analog, " +
+    "HTTP 200 with an incomplete page). This is a statement about the imports of this build. The " +
+    "build does not know whether the application handles render failures another way, and an " +
+    "import alone would not prove the contract is wired completely: an incomplete wiring is refused " +
+    "at runtime, on the request. To opt in, wrap the server render with " +
+    "withStrataSsrFailureContract() and add provideStrataSsrFailureHandler() to the server " +
+    'application config. To keep the host behaviour, set ssrFailureContract: "ignore".'
+  );
+}
+
 function firstImporter(
   plugin: PluginContext,
   id: string,

@@ -58,6 +58,7 @@ import {
   ANGULAR_LANE_ENV,
   angularLane,
   angularLaneProblems,
+  angularBuildLane,
   applyAngularLane,
 } from "./compat-lane.ts";
 import {
@@ -236,12 +237,16 @@ export function installRegistryConsumer(context: {
     section(
       `COMPATIBILITY LANE (${ANGULAR_LANE_ENV}=${lane}): the published tuple on another Angular. Not the frozen RC tuple and not RC evidence`,
     );
-    for (const change of applyAngularLane(consumerManifest, lane)) console.log(`  ${change}`);
+    const build = angularBuildLane(process.env, lane);
+
+    for (const change of applyAngularLane(consumerManifest, lane, build)) {
+      console.log(`  ${change}`);
+    }
     tupleOk.push(
       check(
-        `every @angular/* dependency names exactly ${lane}`,
-        angularLaneProblems(consumerManifest, lane).length === 0,
-        angularLaneProblems(consumerManifest, lane).join("; "),
+        `every @angular/* dependency names exactly ${lane}${build === lane ? "" : ` (@angular/build ${build})`}`,
+        angularLaneProblems(consumerManifest, lane, build).length === 0,
+        angularLaneProblems(consumerManifest, lane, build).join("; "),
       ),
     );
   }

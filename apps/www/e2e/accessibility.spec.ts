@@ -3,7 +3,19 @@ import { expect, test } from "@playwright/test";
 // Focused checks, not a WCAG audit: names, landmarks, keyboard reach, direct documentation URLs,
 // history navigation, theme and horizontal overflow.
 
-for (const path of ["/", "/docs/getting-started", "/docs/controller-contracts"]) {
+for (const path of [
+  "/",
+  "/docs/getting-started",
+  "/docs/controller-contracts",
+  "/demos",
+  "/demos/controllers",
+  "/demos/server-components",
+  "/demos/server-components/ownership",
+  "/demos/server-components/composition",
+  "/demos/security",
+  "/demos/recovery",
+  "/demos/performance",
+]) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} (${colorScheme}): named controls, one main heading, no page overflow`, async ({
       page,

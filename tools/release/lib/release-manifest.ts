@@ -28,6 +28,8 @@ export function releaseManifestProblems(
   /** The pack directory's publish plan: what `changeset publish --from-pack-dir` will publish. */
   plan: readonly { readonly name: string; readonly version: string; readonly file: string }[],
   integrityOf: (file: string) => string | null,
+  /** Every tarball found in the pack directory, as a path inside it. Anything unrecorded is refused. */
+  present: readonly string[] = [],
 ): string[] {
   const problems: string[] = [];
 
@@ -61,6 +63,12 @@ export function releaseManifestProblems(
         `${entry.name}: ${entry.file} is ${actual ?? "missing"}, verified ${entry.integrity}`,
       );
     }
+  }
+
+  const recorded = new Set(manifest.packages.map((entry) => entry.file));
+
+  for (const file of present) {
+    if (!recorded.has(file)) problems.push(`${file} is in the pack directory but was not verified`);
   }
 
   return problems;

@@ -5,6 +5,8 @@ import {
   angularLane,
   angularLaneProblems,
   applyAngularLane,
+  ANGULAR_BUILD_LANE_ENV,
+  angularBuildLane,
 } from "./lib/compat-lane.ts";
 
 describe("Angular compatibility lane", () => {
@@ -64,5 +66,23 @@ describe("Angular compatibility lane", () => {
       "@angular/common@22.2.7",
       "@angular/build@^22.3.0",
     ]);
+  });
+
+  it("moves @angular/build to its own exact version when one is given", () => {
+    const manifest = {
+      dependencies: { "@angular/core": "22.2.7" },
+      devDependencies: { "@angular/build": "22.2.7", "@angular/compiler-cli": "22.2.7" },
+    };
+
+    expect(angularBuildLane({}, "22.3.2")).toBe("22.3.2");
+    expect(angularBuildLane({ [ANGULAR_BUILD_LANE_ENV]: "22.3.0" }, "22.3.2")).toBe("22.3.0");
+    expect(() => angularBuildLane({ [ANGULAR_BUILD_LANE_ENV]: "^22.3.0" }, "22.3.2")).toThrow();
+    expect(applyAngularLane(manifest, "22.3.2", "22.3.0")).toEqual([
+      "@angular/core 22.2.7 → 22.3.2",
+      "@angular/build 22.2.7 → 22.3.0",
+      "@angular/compiler-cli 22.2.7 → 22.3.2",
+    ]);
+    expect(angularLaneProblems(manifest, "22.3.2", "22.3.0")).toEqual([]);
+    expect(angularLaneProblems(manifest, "22.3.2")).toEqual(["@angular/build@22.3.0"]);
   });
 });

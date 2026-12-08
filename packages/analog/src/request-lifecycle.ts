@@ -63,7 +63,7 @@ export function createRouteHandler(
         // Only the response that leaves the last interceptor owns the scope, so an
         // interceptor that replaces a streamResponse() hands nothing over.
         tracker?.invoked();
-        streaming = claimStreamResponse(result, scope, tracker?.streamSettled);
+        streaming = claimStreamResponse(result, scope, tracker?.streamSettled, event.node?.res);
       }
     } catch (error) {
       tracker?.invoked();

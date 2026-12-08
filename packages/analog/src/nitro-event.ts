@@ -12,7 +12,19 @@ export interface NitroEvent {
   };
   readonly node?: {
     readonly req?: NitroNodeRequest;
+    readonly res?: NitroNodeResponse;
   };
+}
+
+/**
+ * The part of Node's `ServerResponse` that tells a client disconnect apart from a normal end: it
+ * closes without having finished, on a destroyed socket. Runtimes that call H3 with a mock response
+ * (Nitro on workerd) never satisfy all three, so nothing is inferred there.
+ */
+export interface NitroNodeResponse {
+  readonly once?: (event: "close", listener: () => void) => unknown;
+  readonly writableFinished?: boolean;
+  readonly socket?: { readonly destroyed?: boolean } | null;
 }
 
 export interface NitroNodeRequest extends AsyncIterable<Uint8Array | string> {

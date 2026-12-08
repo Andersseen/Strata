@@ -21,14 +21,20 @@ const component = (className: string, selector: string, template: string, import
     `export class ${className} {}`,
   ].join("\n");
 
-function analyze(pageTemplate: string, cardTemplate = "<ng-content />") {
+function analyze(
+  pageTemplate: string,
+  cardTemplate = "<ng-content />",
+  extra: Record<string, string> = {},
+  pageImports: string[] = ["Card", "Counter", "Wrap"],
+) {
   const files: Record<string, string> = {
+    ...extra,
     [`${DIR}/Card.ts`]: component("Card", "x-card", cardTemplate),
     [`${DIR}/Counter.ts`]: component("Counter", "x-counter", "<button></button>"),
     [`${DIR}/Wrap.ts`]: component("Wrap", "x-wrap", `<x-counter [strataClient]="{}" />`, [
       "Counter",
     ]),
-    [`${DIR}/page.ts`]: component("Page", "x-page", pageTemplate, ["Card", "Counter", "Wrap"]),
+    [`${DIR}/page.ts`]: component("Page", "x-page", pageTemplate, pageImports),
   };
 
   return analyzeServerComponent(`${DIR}/page.ts`, files[`${DIR}/page.ts`]!, (path) => {
@@ -85,5 +91,60 @@ describe("server content projected into a client boundary", () => {
     expect(() =>
       analyze(`<x-card [strataClient]="{}"></x-card>`, "@if (open) { <ng-content /> }"),
     ).not.toThrow();
+  });
+});
+
+describe("a server-owned wrapper that forwards its content into a client boundary", () => {
+  // <x-frame> is server-owned and renders <x-card [strataClient]> around its own <ng-content>.
+  const frame = (template = `<x-card [strataClient]="{}"><ng-content /></x-card>`) => ({
+    [`${DIR}/Frame.ts`]: component("Frame", "x-frame", template, ["Card"]),
+  });
+  const imports = ["Card", "Counter", "Wrap", "Frame"];
+
+  it.each([
+    `<x-frame><x-counter [strataClient]="{}" /></x-frame>`,
+    `<x-frame><section><x-counter [strataClient]="{}" /></section></x-frame>`,
+    `<x-frame><x-wrap /></x-frame>`,
+  ])("refuses a boundary handed to it, which would end up nested: %s", (template) => {
+    expect(() => analyze(template, undefined, frame(), imports)).toThrow(
+      /is inside <x-frame>, which projects its content into the client boundary <x-card>.*would stay inert/,
+    );
+  });
+
+  it("follows the forwarding through a second server-owned wrapper", () => {
+    const files = {
+      ...frame(),
+      [`${DIR}/Outer.ts`]: component("Outer", "x-outer", "<x-frame><ng-content /></x-frame>", [
+        "Frame",
+      ]),
+    };
+
+    expect(() =>
+      analyze(`<x-outer><x-counter [strataClient]="{}" /></x-outer>`, undefined, files, [
+        ...imports,
+        "Outer",
+      ]),
+    ).toThrow(/is inside <x-outer>, which projects its content into the client boundary <x-card>/);
+  });
+
+  it("still allows static server content through the wrapper", () => {
+    const found = analyze(`<x-frame><p>static</p></x-frame>`, undefined, frame(), imports);
+
+    expect(found?.clientReferences.map((reference) => reference.selector)).toEqual(["x-card"]);
+  });
+
+  it("does not constrain a wrapper whose slot is outside its boundary", () => {
+    const beside = frame(`<x-card [strataClient]="{}"></x-card><div><ng-content /></div>`);
+    const found = analyze(
+      `<x-frame><x-counter [strataClient]="{}" /></x-frame>`,
+      undefined,
+      beside,
+      imports,
+    );
+
+    expect(found?.clientReferences.map((reference) => reference.selector)).toEqual([
+      "x-card",
+      "x-counter",
+    ]);
   });
 });

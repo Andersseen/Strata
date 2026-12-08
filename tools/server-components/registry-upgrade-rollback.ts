@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { observeCorrelation } from "../analog/lib/correlation.ts";
 import { httpGet } from "../analog/lib/process.ts";
 import { listFiles } from "../analog/lib/scan.ts";
-import { observeStreaming } from "../analog/lib/streaming.ts";
+import { observeStreaming, predatesStreamDisconnect } from "../analog/lib/streaming.ts";
 import { TUPLE_PACKAGES, tupleProblems } from "../release/lib/registry-tuple.ts";
 import type { LockEntry, TuplePackage } from "../release/lib/registry-tuple.ts";
 
@@ -41,7 +41,7 @@ import { surfaceSuite } from "./lib/full-stack-remote.ts";
 import { routingBrowserSuite, routingSuite } from "./lib/full-stack-routing.ts";
 import { httpSuite, islandSuite, navigationSuite } from "./lib/full-stack-verify.ts";
 import { check, failureCount, finish, section } from "./lib/harness.ts";
-import { startNodeServer, startWrangler, until } from "./lib/package-consumer.ts";
+import { installedVersion, startNodeServer, startWrangler, until } from "./lib/package-consumer.ts";
 import type { RunningServer } from "./lib/package-consumer.ts";
 import { deployToPages } from "./lib/pages-deploy.ts";
 import { ssrBridged } from "./lib/ssr-recipe-bridge.ts";
@@ -911,7 +911,11 @@ try {
         return passed;
       };
 
-      await observeStreaming(base, label, record, () => server.output());
+      await observeStreaming(base, label, record, () => server.output(), {
+        disconnectEndsBody: !predatesStreamDisconnect(
+          installedVersion(dirs[side], "@strata-sc/analog"),
+        ),
+      });
       await observeCorrelation(base, label, record);
 
       const html = (await httpGet(`${base}${PAGE}`)).body;

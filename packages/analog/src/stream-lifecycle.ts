@@ -1,5 +1,6 @@
 import type { CleanupScope } from "./cleanup-scope.js";
 import { StrataAnalogConfigurationError } from "./errors.js";
+import type { NitroNodeResponse } from "./nitro-event.js";
 import type { StreamTerminal } from "./request-observation.js";
 
 /** What a streamed body may yield: text (UTF-8 encoded) or raw bytes. */
@@ -19,6 +20,8 @@ class StreamOwnership {
   #abandoned = false;
   #release: Promise<void> | undefined;
   #onSettled: StreamSettled | undefined;
+  /** Stops the producer as a consumer cancellation would. Set by `streamResponse()`. */
+  abandon: (() => void) | undefined;
 
   get claimed(): boolean {
     return this.#claimed;
@@ -109,7 +112,10 @@ const ownerships = new WeakMap<Response, StreamOwnership>();
  * stream.
  *
  * Release depends on the transport reading the body to its end or cancelling
- * it. Strata does not observe client disconnects: use a finite `body`.
+ * it. On a Node server the adapter also ends the body when the response closes
+ * unfinished on a destroyed socket, that is, when the client went away. No other
+ * runtime reports that, so keep `body` finite. A producer blocked in an `await`
+ * is not interrupted: it stops at its next `yield`.
  */
 export function streamResponse(body: StrataAnalogStreamBody, init: ResponseInit = {}): Response {
   if (body === null || typeof body !== "object" || !(Symbol.asyncIterator in body)) {
@@ -120,6 +126,7 @@ export function streamResponse(body: StrataAnalogStreamBody, init: ResponseInit 
   const encoder = new TextEncoder();
   let iterator: AsyncIterator<StrataAnalogStreamChunk> | undefined;
   let ended = false;
+  let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
 
   // Stops the producer, then releases the scope. `failure` is set when the
   // stream, not the consumer, ended it.
@@ -136,8 +143,29 @@ export function streamResponse(body: StrataAnalogStreamBody, init: ResponseInit 
     await ownership.release(terminal, failure);
   };
 
+  // The transport lost its client: nobody will read or cancel the body, so end it here exactly as
+  // a consumer cancellation would, then settle the stream so whatever is piping it can finish.
+  ownership.abandon = () => {
+    if (ended) return;
+    void (async () => {
+      try {
+        await end("cancelled");
+        stream?.close();
+      } catch (settled) {
+        try {
+          stream?.error(settled);
+        } catch {
+          // Already closed or errored by a step that was in flight.
+        }
+      }
+    })();
+  };
+
   const source = new ReadableStream<Uint8Array>(
     {
+      start(controller) {
+        stream = controller;
+      },
       async pull(controller) {
         if (ended) return;
         if (!ownership.claimed) {
@@ -217,9 +245,32 @@ export function claimStreamResponse(
   result: unknown,
   scope: CleanupScope,
   onSettled?: StreamSettled,
+  response?: NitroNodeResponse,
 ): boolean {
   if (!(result instanceof Response)) return false;
   const ownership = ownerships.get(result);
   if (!ownership) return false;
-  return ownership.claim(scope, onSettled);
+  if (!ownership.claim(scope, onSettled)) return false;
+  watchDisconnect(response, ownership);
+  return true;
+}
+
+/**
+ * Ends the claimed body when its client disconnects. Measured on Node 22 with H3 v1's
+ * `toNodeListener` (client-disconnect.test.ts): the response closing before it finished, on a
+ * destroyed socket, happens for every disconnect and for no normal completion, whereas the
+ * request's own `close` also fires when a body was simply read to its end. One `once` listener,
+ * which Node removes when `close` fires, as it does for every response.
+ */
+function watchDisconnect(
+  response: NitroNodeResponse | undefined,
+  ownership: StreamOwnership,
+): void {
+  if (!response || typeof response.once !== "function" || !response.socket) return;
+
+  response.once("close", () => {
+    if (response.writableFinished === false && response.socket?.destroyed === true) {
+      ownership.abandon?.();
+    }
+  });
 }

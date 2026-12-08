@@ -68,6 +68,10 @@ A plain `Response` over a stream outlives its cleanups: they run when the handle
 - `StrataAnalogRequest` exposes **no `AbortSignal`**. A client disconnect does not cancel a guard, factory,
   interceptor or handler; they run to completion, then cleanups run. The only cancellation Strata observes is
   of a `streamResponse()` body.
+- On a Node server a client disconnect ends a `streamResponse()` body: the producer stops at its next `yield`
+  and cleanups run once (RC1 candidate; [evidence](https://github.com/Andersseen/Strata/blob/main/packages/analog/src/client-disconnect.test.ts)). A
+  producer blocked in an `await` is not interrupted. Cloudflare Workers report no disconnect, so a body must
+  be finite there.
 - Strata applies no handler timeout, concurrency limit or rate limit.
 - Bound your own outbound work, for example `fetch(url, { signal: AbortSignal.timeout(5_000) })`, and set
   request and header timeouts at your host or proxy. A `Promise.race` timeout answers the client but does not

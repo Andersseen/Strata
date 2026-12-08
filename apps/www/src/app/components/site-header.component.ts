@@ -81,6 +81,11 @@ const SECTION_LINE = 0.35;
               >
             }
             <volt-navigation-menu-item
+              ><a voltNavigationMenuLink [href]="links.demos" [active]="onDemos()"
+                >Demos</a
+              ></volt-navigation-menu-item
+            >
+            <volt-navigation-menu-item
               ><a voltNavigationMenuLink [href]="links.docs" [active]="onDocs()"
                 >Docs</a
               ></volt-navigation-menu-item
@@ -153,6 +158,11 @@ const SECTION_LINE = 0.35;
               >
             }
             <volt-navigation-menu-item move="fade-left"
+              ><a voltNavigationMenuLink [href]="links.demos" [active]="onDemos()" (click)="close()"
+                >Demos</a
+              ></volt-navigation-menu-item
+            >
+            <volt-navigation-menu-item move="fade-left"
               ><a voltNavigationMenuLink [href]="links.docs" [active]="onDocs()" (click)="close()"
                 >Docs</a
               ></volt-navigation-menu-item
@@ -191,6 +201,7 @@ export class SiteHeaderComponent {
   private readonly url = signal(this.router.url);
 
   protected readonly onDocs = computed(() => /^\/docs(\/|$|[?#])/.test(this.url()));
+  protected readonly onDemos = computed(() => /^\/demos(\/|$|[?#])/.test(this.url()));
 
   constructor() {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));

@@ -1,0 +1,29 @@
+{
+  "controllers-only": {
+    "packages": ["@strata-sc/core", "@strata-sc/analog"],
+    "dropDependencies": ["@strata-sc/server-components"],
+    "remove": [
+      "src/app/products/product-details.server-component.ts",
+      "src/app/products/product.repository.ts"
+    ],
+    "typecheck": ["tsconfig.server.json", "tsconfig.nitro.json"],
+    "serverOwnedMarkup": false,
+    "controllers": true
+  },
+  "server-components-only": {
+    "packages": ["@strata-sc/server-components"],
+    "dropDependencies": ["@strata-sc/core", "@strata-sc/analog", "zod"],
+    "remove": ["src/server/plugins/strata.ts", "src/server/products/products.controller.ts"],
+    "typecheck": ["tsconfig.nitro.json"],
+    "serverOwnedMarkup": true,
+    "controllers": false
+  },
+  "both": {
+    "packages": ["@strata-sc/core", "@strata-sc/analog", "@strata-sc/server-components"],
+    "dropDependencies": [],
+    "remove": [],
+    "typecheck": ["tsconfig.server.json", "tsconfig.nitro.json"],
+    "serverOwnedMarkup": true,
+    "controllers": true
+  }
+}

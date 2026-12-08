@@ -1,7 +1,7 @@
 import { dirname, join, relative } from "node:path";
 
 import { analyzeServerComponent, createAnalysisCache } from "./analyze.js";
-import type { ExternalClientComponent, ReadFile } from "./analyze.js";
+import type { ExternalClientComponent, ReadFile, ResolvePackageEntry } from "./analyze.js";
 import type { ModuleResolver } from "./resolve.js";
 import { createModuleResolver } from "./resolve.js";
 import { scanServerOnlyModules } from "./server-only.js";
@@ -48,6 +48,8 @@ export interface GraphInput {
   readonly files: readonly string[];
   readonly readFile: ReadFile;
   readonly clientComponents?: readonly ExternalClientComponent[];
+  /** Resolves a registered package to the file its template is read from; none when omitted. */
+  readonly resolvePackageEntry?: ResolvePackageEntry;
   /** Builds the resolver for the scanned module set; relative paths only when omitted. */
   readonly resolver?: (modules: ReadonlySet<string>) => ModuleResolver;
 }
@@ -89,6 +91,7 @@ export function buildServerComponentGraph(input: GraphInput): ServerComponentGra
       readFile,
       cache,
       input.clientComponents,
+      input.resolvePackageEntry,
     );
 
     if (!found) continue;

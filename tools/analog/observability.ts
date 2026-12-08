@@ -12,8 +12,8 @@ import {
   startWranglerPages,
 } from "../server-components/lib/wrangler.ts";
 
-import { findFreePort, spawnManaged, waitForHttp } from "./lib/process.ts";
 import { observeObservability } from "./lib/observability.ts";
+import { findFreePort, spawnManaged, waitForHttp } from "./lib/process.ts";
 import { observeServerFunctions } from "./lib/streaming.ts";
 import type { Runtime } from "./lib/streaming.ts";
 

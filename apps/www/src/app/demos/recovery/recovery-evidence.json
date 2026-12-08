@@ -1,0 +1,195 @@
+{
+  "recordedAt": "2026-12-08T10:27:47.573Z",
+  "candidate": {
+    "Strata source": "commit c6668b35b6630639ae52246fb1b94e0077118293 with uncommitted changes",
+    "node": "22.23.1",
+    "@angular/core": "22.3.2",
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "@angular/platform-server": "22.3.2",
+    "@angular/router": "22.3.2",
+    "@analogjs/platform": "2.9.8",
+    "@analogjs/vite-plugin-angular": "2.9.8",
+    "nitropack (resolved from @analogjs/platform)": "2.14.0",
+    "vite (fixture)": "8.4.1",
+    "typescript (fixture)": "6.0.3",
+    "playwright": "1.65.2"
+  },
+  "environment": {
+    "runtime": "Node.js v22.23.1, Nitro node-server preset",
+    "machine": "darwin arm64",
+    "browser": "Chromium (Playwright)"
+  },
+  "fixture": "apps/analog-fixture (production build)",
+  "http": [
+    {
+      "id": "healthy",
+      "title": "A healthy render",
+      "request": "GET /server-component-ssr-recovery",
+      "status": 200,
+      "contentType": "text/html",
+      "cacheControl": null,
+      "bodyBytes": 1196,
+      "facts": {
+        "renders the repository's content": true,
+        "renders the generic fallback": false,
+        "contains the private value": false,
+        "names the error or its message": false
+      }
+    },
+    {
+      "id": "expected-failure",
+      "title": "The repository fails in a way the component expects",
+      "request": "GET /server-component-ssr-recovery?mode=unavailable",
+      "status": 503,
+      "contentType": "text/html",
+      "cacheControl": "no-store",
+      "bodyBytes": 1207,
+      "facts": {
+        "renders the repository's content": false,
+        "renders the generic fallback": true,
+        "contains the private value": false,
+        "names the error or its message": false
+      }
+    },
+    {
+      "id": "recovered",
+      "title": "The next request",
+      "request": "GET /server-component-ssr-recovery",
+      "status": 200,
+      "contentType": "text/html",
+      "cacheControl": null,
+      "bodyBytes": 1196,
+      "facts": {
+        "renders the repository's content": true,
+        "renders the generic fallback": false,
+        "contains the private value": false,
+        "names the error or its message": false
+      }
+    },
+    {
+      "id": "unexpected-failure",
+      "title": "A component throws while rendering, and nothing handles it",
+      "request": "GET /server-component-failure/constructor",
+      "status": 200,
+      "contentType": "text/html",
+      "cacheControl": null,
+      "bodyBytes": 545,
+      "facts": {
+        "renders the failing component": false,
+        "carries a Strata boundary": false,
+        "contains a stack trace": false,
+        "names the error message": false
+      }
+    },
+    {
+      "id": "after-unexpected",
+      "title": "The next request after the unhandled failure",
+      "request": "GET /server-component-ssr-recovery",
+      "status": 200,
+      "contentType": "text/html",
+      "cacheControl": null,
+      "bodyBytes": 1196,
+      "facts": {
+        "renders the repository's content": true,
+        "renders the generic fallback": false,
+        "contains the private value": false,
+        "names the error or its message": false
+      }
+    }
+  ],
+  "overlap": {
+    "pairs": 4,
+    "failureStatuses": [503, 503, 503, 503],
+    "successStatuses": [200, 200, 200, 200],
+    "isolated": true
+  },
+  "hydration": {
+    "healthy": {
+      "observations": [
+        {
+          "outcome": "committed",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 3,
+          "failureCategory": null
+        },
+        {
+          "outcome": "committed",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 3,
+          "failureCategory": null
+        },
+        {
+          "outcome": "committed",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 3,
+          "failureCategory": null
+        }
+      ],
+      "hosts": [
+        {
+          "host": "A",
+          "islands": 3,
+          "interactive": true
+        },
+        {
+          "host": "B",
+          "islands": 3,
+          "interactive": true
+        },
+        {
+          "host": "C",
+          "islands": 3,
+          "interactive": true
+        }
+      ],
+      "documentLoads": 1,
+      "pageErrors": 0,
+      "reportedBoundaryErrors": 0
+    },
+    "mismatch": {
+      "tamper": "The response is altered on its way to the browser: the first boundary of host B announces protocol version 999.",
+      "observations": [
+        {
+          "outcome": "committed",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 3,
+          "failureCategory": null
+        },
+        {
+          "outcome": "committed",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 3,
+          "failureCategory": null
+        },
+        {
+          "outcome": "preflight-refused",
+          "discoveredBoundaries": 3,
+          "committedBoundaries": 0,
+          "failureCategory": "protocol"
+        }
+      ],
+      "hosts": [
+        {
+          "host": "A",
+          "islands": 3,
+          "interactive": true
+        },
+        {
+          "host": "B",
+          "islands": 3,
+          "interactive": false
+        },
+        {
+          "host": "C",
+          "islands": 3,
+          "interactive": true
+        }
+      ],
+      "documentLoads": 1,
+      "pageErrors": 0,
+      "reportedBoundaryErrors": 1
+    }
+  }
+}

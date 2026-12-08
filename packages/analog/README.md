@@ -858,14 +858,21 @@ Cancellation on client disconnect is not exposed.
 
 ## Troubleshooting
 
-| Error                                                | Fix                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------- |
-| `Unknown registerControllers() option "…"`           | Correct the option name; an ignored option would be a missing guard |
-| `received … instead of a router`                     | Pass `nitroApp.router`, not `nitroApp`                              |
-| `Duplicate Strata route` / `Ambiguous Strata routes` | Change a static segment; parameter names do not distinguish routes  |
-| `Invalid route path`                                 | Remove `?`, `#` or spaces; give each parameter one distinct name    |
-| `The router rejected …`                              | Fail startup: routes added before the rejection stay registered     |
-| `is not a Strata controller`                         | Add `@Controller()` to the registered class itself                  |
-| `was invoked as a legacy (experimental) decorator`   | See `@strata-sc/core`'s TypeScript configuration                    |
+| Error                                                  | Fix                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `Unknown registerControllers() option "…"`             | Correct the option name; an ignored option would be a missing guard |
+| `received … instead of a router`                       | Pass `nitroApp.router`, not `nitroApp`                              |
+| `Duplicate Strata route` / `Ambiguous Strata routes`   | Change a static segment; parameter names do not distinguish routes  |
+| `Invalid route path`                                   | Remove `?`, `#` or spaces; give each parameter one distinct name    |
+| `The router rejected …`                                | Fail startup: routes added before the rejection stay registered     |
+| `is not a Strata controller`                           | Add `@Controller()` to the registered class itself                  |
+| `was invoked as a legacy (experimental) decorator`     | See `@strata-sc/core`'s TypeScript configuration                    |
+| 404 for a controller under `/api`, log shows no `/api` | Create `src/server/routes/api` with one native route: see below     |
+
+**Controllers under `/api` in Analog.** Analog serves `/api` from Nitro's router only when the
+application has a `src/server/routes/api` directory. Without it, Analog installs a middleware that
+strips the prefix and forwards the request, so `GET /api/users` is looked up as `/users` and never
+reaches a controller registered at `/api/users`. One native route in that directory is enough, for
+example `src/server/routes/api/health.get.ts`.
 
 Documentation: <https://strata.andersseen.dev/docs>. License: MIT.

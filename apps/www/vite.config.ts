@@ -3,6 +3,8 @@ import { doqPrerenderRoutes } from "@doqs/analog";
 import { doqDeterministicMarkdown } from "@doqs/analog/vite";
 import { strataServerComponents } from "@strata-sc/server-components/vite";
 import tailwindcss from "@tailwindcss/vite";
+import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
+import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 
 import { doqPaths } from "./src/doq.paths";
@@ -31,6 +33,30 @@ const cloudflareOutput =
 // `STRATA_SERVER_COMPONENTS=off`, the control build that proves
 // `pnpm test:www:server-components` can see a leak. That gate qualifies the
 // browser/server graph split on production builds.
+// Controllers use standard decorators, while the Angular program of this app compiles with
+// `experimentalDecorators`. Their modules are therefore transpiled on their own, as in apps/relay.
+function strataControllerDecorators(): Plugin {
+  return {
+    name: "www:strata-standard-decorators",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.includes("/src/server/strata/") || !id.endsWith(".controller.ts")) return null;
+
+      const result = transpileModule(code, {
+        fileName: id,
+        compilerOptions: {
+          target: ScriptTarget.ES2022,
+          module: ModuleKind.ESNext,
+          verbatimModuleSyntax: true,
+          sourceMap: true,
+        },
+      });
+
+      return { code: result.outputText, map: result.sourceMapText ?? null };
+    },
+  };
+}
+
 export default defineConfig(() => ({
   build: {
     target: ["es2022"],
@@ -49,6 +75,7 @@ export default defineConfig(() => ({
       enabled:
         process.env["VITEST"] === undefined && process.env["STRATA_SERVER_COMPONENTS"] !== "off",
     }),
+    strataControllerDecorators(),
     tailwindcss(),
     analog({
       ssr: true,

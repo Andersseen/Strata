@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { cpus, platform, release } from "node:os";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { cpus, platform, release } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { chromium } from "playwright";
@@ -43,13 +43,13 @@ const repeat = (
 ): ("counter" | "picker" | "badge")[] => Array.from({ length: count }, () => kind);
 
 const VARIANTS: readonly Variant[] = [
-  ...[1, 8, 32].map((count) => ({
+  ...[1, 3, 8, 32].map((count) => ({
     name: `local-${count}`,
     kind: "local" as const,
     count,
     boundaries: repeat("counter", count),
   })),
-  ...[1, 8, 32].map((count) => ({
+  ...[1, 3, 8, 32].map((count) => ({
     name: `package-${count}`,
     kind: "package" as const,
     count,
@@ -62,6 +62,13 @@ const VARIANTS: readonly Variant[] = [
     boundaries: [...repeat("picker", 16), ...repeat("badge", 16)],
   },
 ];
+
+/** The island a real click is sent to, and the text its own output shows once it has answered. */
+const INTERACTION = {
+  local: { island: "legacy-counter", output: "output", after: "Legacy count: 1" },
+  package: { island: "acme-product-picker", output: "[data-package-events]", after: "1" },
+  mixed: { island: "acme-product-picker", output: "[data-package-events]", after: "1" },
+} as const;
 
 const className = (name: string): string =>
   name
@@ -341,6 +348,8 @@ try {
     for (const variant of VARIANTS) {
       const elapsed: number[] = [];
       const ready: number[] = [];
+      const interaction: number[] = [];
+      const interactiveAt: number[] = [];
       let javascript = { raw: 0, gzip: 0 };
       let allCorrect = true;
 
@@ -389,10 +398,29 @@ try {
             ).__STRATA_HYDRATION_OBSERVATIONS__![0]!,
         );
 
+        // A real pointer action on the LAST interactive island, confirmed by its own output: the
+        // page is usable once the island hydrated last answers. `interactiveAtMs` is the page's
+        // clock (milliseconds since navigation start) when the answer was visible, so it includes
+        // the driver's round trips and is an upper bound.
+        const target = INTERACTION[variant.kind];
+        const island = tab.locator(target.island).last();
+        const interactionStart = performance.now();
+
+        await island.locator("button").first().click();
+        await island
+          .locator(target.output)
+          .filter({ hasText: target.after })
+          .waitFor({ timeout: 10_000 });
+
+        const interactionMs = performance.now() - interactionStart;
+        const interactiveAtMs = await tab.evaluate(() => performance.now());
+
         // The first sample warms the server and the HTTP stack; it is discarded.
         if (sample > 0) {
           elapsed.push(observation.elapsedMs);
           ready.push(readyMs);
+          interaction.push(interactionMs);
+          interactiveAt.push(interactiveAtMs);
           javascript = { raw, gzip };
         }
         if (
@@ -413,6 +441,8 @@ try {
         variant: variant.name,
         elapsedMs: stats(elapsed),
         loadToCommittedMs: stats(ready),
+        interactionMs: stats(interaction),
+        navigationToInteractiveMs: stats(interactiveAt),
         pageJavaScript: javascript,
       });
     }
@@ -426,6 +456,8 @@ try {
     timings.map((row) => {
       const e = row["elapsedMs"] as ReturnType<typeof stats>;
       const r = row["loadToCommittedMs"] as ReturnType<typeof stats>;
+      const i = row["interactionMs"] as ReturnType<typeof stats>;
+      const n = row["navigationToInteractiveMs"] as ReturnType<typeof stats>;
       const j = row["pageJavaScript"] as { raw: number; gzip: number };
 
       return {
@@ -433,7 +465,11 @@ try {
         "preflight+commit median ms": ms(e.median),
         "min–max": `${ms(e.min)}–${ms(e.max)}`,
         MAD: ms(e.mad),
+        p90: ms(e.p90),
         "load→committed median ms": ms(r.median),
+        "click→answer median ms": ms(i.median),
+        "nav→interactive median ms": ms(n.median),
+        "nav→interactive p90": ms(n.p90),
         "page JS B": j.raw,
         "page JS gz": j.gzip,
       };

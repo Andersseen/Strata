@@ -1,5 +1,12 @@
 # Roadmap to 1.0
 
+**RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
+The product work for RC1 is done on the branch and unpublished; with #222 merged, the next version proposal is `1.0.0-rc.2`.
+What remains before RC1 is not feature work: repository protection, the maintainer's review and pipeline
+requalification decision, hosted Extended and the frozen capture on the merged commit, then publication through
+the existing process ([exact steps](research/rc1-final-product-stabilization.md#before-publishing-rc1)). GA stays
+NO-GO.
+
 **Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
 **RC1 is required** before 1.0: build inputs drifted from RC0 ([SPEC-006](specs/006-stable-artifact-equivalence.md)).
 This supersedes "no RC1 is needed" below. First, in order: [repository protection](REPOSITORY.md#release-governance),
