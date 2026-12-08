@@ -185,7 +185,11 @@ test("the navigation marks where the reader is", async ({ page }) => {
     ["architecture", "Architecture"],
     ["start", "Quick start"],
   ]) {
+    // Each smooth scroll starts while the previous section's entrance animation may still run.
+    // WebKit used to cancel it there (scroll anchoring on the animated element), so the page
+    // never arrived: assert the arrival, then the marker.
     await page.locator(`#${id}`).evaluate((section) => section.scrollIntoView());
+    await expect(page.locator(`#${id}`)).toBeInViewport();
     await expect(current).toHaveText(label);
   }
 

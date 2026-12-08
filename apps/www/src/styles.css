@@ -118,6 +118,14 @@ body {
 [id] {
   scroll-margin-top: 88px;
 }
+/*
+ * An element that animates into view must not be the browser's scroll anchor. WebKit follows its
+ * entrance offset with small scroll adjustments, and each adjustment cancels a smooth scroll that
+ * is in flight, so a section link followed during the animation never arrived at its section.
+ */
+[moveInViewOnce] {
+  overflow-anchor: none;
+}
 .site-shell {
   /* clip, not hidden: hidden would make this a scroll container and break the sticky header. */
   overflow-x: clip;
