@@ -48,25 +48,61 @@ interface Manifest {
  * Moves every `@angular/*` dependency of the copied consumer to `version`, in both sections.
  * Returns what changed as `name from → to`, in manifest order. Nothing outside `@angular/` moves.
  */
-export function applyAngularLane(manifest: Manifest, version: string): string[] {
+export function applyAngularLane(
+  manifest: Manifest,
+  version: string,
+  buildVersion = version,
+): string[] {
   const changed: string[] = [];
 
   for (const section of [manifest.dependencies, manifest.devDependencies]) {
     for (const [name, from] of Object.entries(section)) {
-      if (!name.startsWith("@angular/") || from === version) continue;
-      section[name] = version;
-      changed.push(`${name} ${from} → ${version}`);
+      const to = laneVersion(name, version, buildVersion);
+
+      if (!name.startsWith("@angular/") || from === to) continue;
+      section[name] = to;
+      changed.push(`${name} ${from} → ${to}`);
     }
   }
 
   return changed;
 }
 
+/**
+ * `@angular/build` is released on its own schedule: a framework patch (22.3.2) can exist while the
+ * newest build of that line is still 22.3.0. `STRATA_COMPAT_ANGULAR_BUILD` names it exactly.
+ */
+export const ANGULAR_BUILD_LANE_ENV = "STRATA_COMPAT_ANGULAR_BUILD";
+
+const laneVersion = (name: string, version: string, buildVersion: string): string =>
+  name === "@angular/build" ? buildVersion : version;
+
+/** The exact `@angular/build` version of the lane: its own variable, or the lane's version. */
+export function angularBuildLane(env: NodeJS.ProcessEnv, version: string): string {
+  const raw = env[ANGULAR_BUILD_LANE_ENV];
+
+  if (raw === undefined || raw === "") return version;
+  if (!EXACT_VERSION.test(raw) || !raw.startsWith(`${String(SUPPORTED_MAJOR)}.`)) {
+    throw new Error(
+      `${ANGULAR_BUILD_LANE_ENV} must be one exact Angular ${String(SUPPORTED_MAJOR)} version: "${raw}"`,
+    );
+  }
+
+  return raw;
+}
+
 /** Every `@angular/*` entry that does not name `version` exactly (empty when the lane applied). */
-export function angularLaneProblems(manifest: Manifest, version: string): string[] {
+export function angularLaneProblems(
+  manifest: Manifest,
+  version: string,
+  buildVersion = version,
+): string[] {
   return [manifest.dependencies, manifest.devDependencies].flatMap((section) =>
     Object.entries(section)
-      .filter(([name, spec]) => name.startsWith("@angular/") && spec !== version)
+      .filter(
+        ([name, spec]) =>
+          name.startsWith("@angular/") && spec !== laneVersion(name, version, buildVersion),
+      )
       .map(([name, spec]) => `${name}@${spec}`),
   );
 }

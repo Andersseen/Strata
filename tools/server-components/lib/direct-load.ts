@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 
 import { httpGet } from "../../analog/lib/process.ts";
+
 import { observeBrowser } from "./browser.ts";
 import type { BrowserObservation } from "./browser.ts";
 import { MARKERS, SERVER_ONLY, check, section } from "./harness.ts";

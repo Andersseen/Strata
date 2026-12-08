@@ -205,12 +205,26 @@ const replayNote = (invocations: number, reported: number): string =>
     ? ` (each of ${String(invocations)} invocations; Wrangler's dev proxy reported ${String(reported)} attempts)`
     : "";
 
+/** The first `@strata-sc/analog` whose Node adapter ends a stream body when the client disconnects. */
+export const STREAM_DISCONNECT_SINCE = "1.0.0-rc.1";
+
+/** Whether an installed `@strata-sc/analog` is older than {@link STREAM_DISCONNECT_SINCE}. */
+export function predatesStreamDisconnect(version: string): boolean {
+  return /^0\./.test(version) || version === "1.0.0-rc.0";
+}
+
 export async function observeStreaming(
   baseUrl: string,
   runtime: Runtime,
   report: Report,
   output?: () => string,
+  /**
+   * `disconnectEndsBody: false` for a published tuple that predates the disconnect fix: its known
+   * behaviour (the body runs to its end) is then required exactly, not tolerated.
+   */
+  options: { readonly disconnectEndsBody?: boolean } = {},
 ): Promise<StreamingObservation> {
+  const disconnectEndsBody = options.disconnectEndsBody ?? true;
   const label = `${runtime}:`;
   const expected = runtime === "workerd" ? "buffered" : "incremental";
 
@@ -535,8 +549,8 @@ export async function observeStreaming(
         : "retained until the producer ends";
     report(
       `${label} client disconnect while the producer keeps yielding: ${disconnectWhileYielding}`,
-      incremental ? first.kind === "chunk" && early : true,
-      `first read ${describeStep(first)}`,
+      incremental ? first.kind === "chunk" && early === disconnectEndsBody : true,
+      `first read ${describeStep(first)}; expected ${disconnectEndsBody ? "an early release" : `no early release (older than ${STREAM_DISCONNECT_SINCE})`}`,
     );
     const finished = await until(
       async () => (await stats(baseUrl)).closed === before.closed + 1,

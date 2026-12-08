@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 
 import { observeCorrelation } from "../analog/lib/correlation.ts";
 import { listFiles } from "../analog/lib/scan.ts";
-import { observeStreaming } from "../analog/lib/streaming.ts";
+import { observeStreaming, predatesStreamDisconnect } from "../analog/lib/streaming.ts";
 import { run } from "../consumer/lib/exec.ts";
 import type { CommandResult } from "../consumer/lib/exec.ts";
 import { readManifest } from "../release/lib/packages.ts";
@@ -532,11 +532,24 @@ try {
 
   const nodeStreaming: boolean[] = [];
 
-  await observeStreaming(node.baseUrl, "node", (name, passed, detail) => {
-    nodeStreaming.push(check(name, passed, detail));
+  await observeStreaming(
+    node.baseUrl,
+    "node",
+    (name, passed, detail) => {
+      nodeStreaming.push(check(name, passed, detail));
 
-    return passed;
-  });
+      return passed;
+    },
+    undefined,
+    {
+      // A source-packed candidate still carries the published version number, so only a tuple
+      // installed from the registry can predate the fix.
+      disconnectEndsBody: !(
+        registryMode() &&
+        predatesStreamDisconnect(installedVersion(consumerDir, "@strata-sc/analog"))
+      ),
+    },
+  );
 
   const nodeCorrelation: boolean[] = [];
 

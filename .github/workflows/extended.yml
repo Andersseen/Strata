@@ -175,8 +175,9 @@ jobs:
       - name: Published RC built with the workspace's Angular
         run: |
           version=$(node -p "require('./apps/www/node_modules/@angular/core/package.json').version")
-          echo "Angular lane: $version"
-          STRATA_COMPAT_ANGULAR="$version" pnpm test:full-stack-registry-consumer
+          build=$(node -p "require('./apps/www/node_modules/@angular/build/package.json').version")
+          echo "Angular lane: $version (@angular/build $build)"
+          STRATA_COMPAT_ANGULAR="$version" STRATA_COMPAT_ANGULAR_BUILD="$build" pnpm test:full-stack-registry-consumer
 
   ssr-duplicate-install:
     name: SSR contract with a duplicated package installation (Node + local workerd)
