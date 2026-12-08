@@ -44,6 +44,7 @@ import type {
 } from "./graph.js";
 import { stripQuery } from "./module-id.js";
 import { serverOnlyOptimizerPlugin } from "./optimizer.js";
+import { resolvePackageEntry } from "./package-template.js";
 import { createModuleResolver, findTsconfig } from "./resolve.js";
 import type { ViteAlias } from "./resolve.js";
 import {
@@ -265,6 +266,11 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
       sourceDir,
       generatedDir,
       clientComponents,
+      // A package island's slots are verified from the package as installed for the importer.
+      resolvePackageEntry: (specifier, importer) =>
+        resolvePackageEntry(specifier, importer, (path) =>
+          existsSync(path) ? readFileSync(path, "utf8") : undefined,
+        ),
       files: listSourceFiles(sourceDir, generatedDir),
       readFile,
       // A resolver per generation: its TypeScript resolution cache is dropped

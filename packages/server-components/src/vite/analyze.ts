@@ -20,6 +20,8 @@ import {
 } from "@angular/compiler";
 import ts from "typescript";
 
+import { readPackageTemplate } from "./package-template.js";
+
 /** The package whose imports are server-component runtime, never client references. */
 export const RUNTIME_PACKAGE = "@strata-sc/server-components";
 
@@ -136,6 +138,13 @@ export interface ServerComponentDeclaration {
 export type ReadFile = (path: string) => string;
 
 /**
+ * The file a bare package specifier resolves to for the module that imports it, or `undefined`
+ * when it cannot be resolved. Used only to read the template of a registered package island that
+ * receives projected content.
+ */
+export type ResolvePackageEntry = (specifier: string, importer: string) => string | undefined;
+
+/**
  * Per-generation memo of parsed app modules and analyzed component subtrees.
  * Create one per build (or per surrogate generation) and drop it afterwards:
  * it never outlives the files it read.
@@ -145,10 +154,15 @@ export interface AnalysisCache {
   readonly subtrees: Map<string, readonly FoundReference[]>;
   /** Component key → the server-owned files of its subtree, itself included. */
   readonly owned: Map<string, ReadonlySet<string>>;
+  /**
+   * Component key → the client boundary its own `<ng-content>` ends up inside, for the server-owned
+   * components that forward what they are given into a boundary. Absent for every other component.
+   */
+  readonly forwarding: Map<string, string>;
 }
 
 export function createAnalysisCache(): AnalysisCache {
-  return { modules: new Map(), subtrees: new Map(), owned: new Map() };
+  return { modules: new Map(), subtrees: new Map(), owned: new Map(), forwarding: new Map() };
 }
 
 // ---------------------------------------------------------------------------
@@ -201,6 +215,7 @@ interface AnalysisContext {
   readonly readFile: ReadFile;
   readonly cache: AnalysisCache;
   readonly externalComponents: readonly ExternalClientComponent[];
+  readonly resolvePackageEntry: ResolvePackageEntry | undefined;
 }
 
 function fail(location: string, message: string): never {
@@ -663,6 +678,12 @@ function hasConditionalSlot(
   if (!inline && !url) return false;
 
   const template = templateOf(component, context);
+
+  return templateHasConditionalSlot(template.text, template.file);
+}
+
+/** Whether `<ng-content>` appears below a control-flow block or an `<ng-template>` in `text`. */
+function templateHasConditionalSlot(text: string, file: string): boolean {
   let depth = 0;
   let conditional = false;
 
@@ -698,9 +719,50 @@ function hasConditionalSlot(
     }
   }
 
-  tmplAstVisitAll(new SlotFinder(), parseTemplate(template.text, template.file, {}).nodes);
+  tmplAstVisitAll(new SlotFinder(), parseTemplate(text, file, {}).nodes);
 
   return conditional;
+}
+
+/**
+ * Refuses content projected into a registered package island unless the package's own template
+ * shows that every slot is unconditional. The template is read from the partial declaration the
+ * package publishes; when it cannot be read, nothing is assumed about its slots.
+ */
+function checkPackageSlots(
+  where: string,
+  element: TmplAstElement,
+  external: ExternalClientComponent,
+  owner: string,
+  importer: string,
+  context: AnalysisContext,
+): void {
+  if (!context.resolvePackageEntry) return;
+
+  const advice =
+    "Pass the data as strataClient props, or render the content from the component's own template.";
+  const entry = context.resolvePackageEntry(external.module, importer);
+  const template = entry
+    ? readPackageTemplate(entry, external.exportName, context.readFile)
+    : ({ kind: "unreadable", reason: "the package could not be resolved" } as const);
+
+  if (template.kind === "unreadable") {
+    fail(
+      where,
+      `<${element.name}> receives content from ${owner}, but Strata cannot read the template of ${external.exportName} from package "${external.module}": ${template.reason}. ` +
+        "Projection into a package island is supported only when its slots can be verified from the package's Angular partial declaration. " +
+        advice,
+    );
+  }
+
+  if (templateHasConditionalSlot(template.text, `${external.module}#${external.exportName}`)) {
+    fail(
+      where,
+      `<${element.name}> receives content from ${owner}, but ${external.exportName} from package "${external.module}" declares <ng-content> inside a control-flow block or <ng-template>. ` +
+        "The browser has only the server-rendered nodes, so content removed from that slot cannot come back. " +
+        advice,
+    );
+  }
 }
 
 /**
@@ -752,15 +814,27 @@ function walk(
     }
   };
 
-  /** The client boundaries whose content the visitor is inside, outermost first. */
-  const enclosing: string[] = [];
-  const refuseNested = (element: TmplAstElement, what: string): never =>
-    fail(
+  /**
+   * The client boundaries whose content the visitor is inside, outermost first. `via` names the
+   * server-owned component that forwards its content into the boundary, when the boundary is not
+   * in this template.
+   */
+  const enclosing: { readonly boundary: string; readonly via?: string }[] = [];
+  /** The boundary this component's own `<ng-content>` is rendered inside, if any. */
+  let forwardsInto: string | undefined;
+  const refuseNested = (element: TmplAstElement, what: string): never => {
+    const { boundary, via } = enclosing[0]!;
+    const where = via
+      ? `is inside <${via}>, which projects its content into the client boundary <${boundary}>,`
+      : `is inside the content of the client boundary <${boundary}>`;
+
+    return fail(
       templateLocation(template, element),
-      `${what} is inside the content of the client boundary <${enclosing[0]}> in ${owner}. ` +
-        `Strata hydrates <${enclosing[0]}> as one root and never the boundaries projected into it, so it would stay inert. ` +
-        `Render it beside <${enclosing[0]}>, or from <${enclosing[0]}>'s own template.`,
+      `${what} ${where} in ${owner}. ` +
+        `Strata hydrates <${boundary}> as one root and never the boundaries projected into it, so it would stay inert. ` +
+        `Render it beside <${via ?? boundary}>, or from <${boundary}>'s own template.`,
     );
+  };
 
   const checkOutputs = (tag: string, outputs: readonly TmplAstBoundEvent[], marked: boolean) => {
     const event = outputs[0];
@@ -822,6 +896,17 @@ function walk(
           );
         }
 
+        if (external && element.children.length > 0) {
+          checkPackageSlots(
+            templateLocation(template, element),
+            element,
+            external,
+            owner,
+            component.file,
+            context,
+          );
+        }
+
         // The boundary: its own template belongs to the browser graph. Stop.
         if (local) {
           add({
@@ -860,10 +945,24 @@ function walk(
         for (const file of context.cache.owned.get(local.key) ?? []) owned.add(file);
       }
 
-      // Projected content is still this template's: keep checking it.
-      if (marked) enclosing.push(element.name);
+      // Projected content is still this template's: keep checking it. A server-owned component
+      // that forwards its content into a boundary encloses its children exactly as the boundary
+      // itself would.
+      const forwarded = !marked && local ? context.cache.forwarding.get(local.key) : undefined;
+      const entered = marked
+        ? { boundary: element.name }
+        : forwarded
+          ? { boundary: forwarded, via: element.name }
+          : undefined;
+
+      if (entered) enclosing.push(entered);
       super.visitElement(element);
-      if (marked) enclosing.pop();
+      if (entered) enclosing.pop();
+    }
+
+    override visitContent(content: TmplAstContent): void {
+      forwardsInto ??= enclosing[0]?.boundary;
+      super.visitContent(content);
     }
 
     override visitTemplate(node: TmplAstTemplate): void {
@@ -880,6 +979,7 @@ function walk(
   }
 
   tmplAstVisitAll(new CompositionVisitor(), parsed.nodes);
+  if (forwardsInto) context.cache.forwarding.set(component.key, forwardsInto);
   context.cache.subtrees.set(component.key, found);
   context.cache.owned.set(component.key, owned);
 
@@ -920,6 +1020,7 @@ export function analyzeServerComponent(
   readFile: ReadFile,
   cache: AnalysisCache = createAnalysisCache(),
   externalComponents: readonly ExternalClientComponent[] = [],
+  resolvePackageEntry?: ResolvePackageEntry,
 ): ServerComponentDeclaration | undefined {
   if (!text.includes(`@${DECORATOR}(`)) return undefined;
 
@@ -948,7 +1049,7 @@ export function analyzeServerComponent(
   if (!metadata) fail(file, `@${DECORATOR}() must decorate an @Component({...}) class.`);
 
   const root = componentDeclaration(module, declaration, metadata);
-  const found = walk(root, [], { readFile, cache, externalComponents });
+  const found = walk(root, [], { readFile, cache, externalComponents, resolvePackageEntry });
 
   return {
     className: root.className,
