@@ -1,5 +1,24 @@
 # @strata-sc/server-components
 
+## 1.0.0-rc.1
+
+### Patch Changes
+
+- 91b4ea7: Smaller browser runtime. Boundary payloads that come out of `JSON.parse` are now checked by a
+  smaller validator with the same limits, messages and prototype safety, and the deployment-skew
+  recovery code is only bundled when the application calls `provideSkewRecovery`. No behavior, wire
+  format or public API change.
+- 21819b9: An island whose first change detection throws (`ngOnInit`, a template binding) now fails its host's hydration transaction: every island of that host is destroyed and its server-rendered DOM stays, and the observer reports `commit-failed`. Previously the host was marked hydrated and the half-initialized island stayed interactive.
+
+  Each island's first change detection now runs synchronously during commit.
+
+- 2f4c307: The build now refuses two compositions that previously compiled and failed silently in the browser:
+
+  - a `[strataClient]` boundary inside the content of another `[strataClient]` boundary (it was never hydrated);
+  - server content projected into a client component whose `<ng-content>` is inside a control-flow block or `<ng-template>` (removed content never came back).
+
+  Static content projected into an unconditional `<ng-content>` builds as before. The conditional-slot check covers app components; a registered package component's template is not inspected.
+
 ## 1.0.0-rc.0
 
 ### Major Changes
