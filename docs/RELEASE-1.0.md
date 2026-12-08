@@ -1,5 +1,10 @@
 # Strata 1.0 exit criteria
 
+**RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
+No item is ticked and the matrix is unchanged (PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0). The report carries
+[proposals](research/rc1-final-product-stabilization.md#ga-contract-proposals) for the open GA contract
+decisions; none is an accepted decision, and no GA requirement is removed. Verdict: **NO-GO**.
+
 **Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
 No item is ticked. A stable `1.x` additionally needs identical build inputs and equivalent tarball contents
 ([SPEC-006](specs/006-stable-artifact-equivalence.md)); current `main` has neither, so RC1 is required. Operational

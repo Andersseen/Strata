@@ -1,5 +1,12 @@
 # Technical risk register
 
+**RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
+No runtime risk is new. Dependency advisories: production tree clean; 25 in development tooling, all one cause
+(`tar` 7.x, `minimatch` 10.x and `esbuild` 0.27.x reached through Nitro and Analog, fixed only in a later
+major), each [dispositioned](research/rc1-final-product-stabilization.md#dependency-security). Release-pipeline
+paths changed again on this branch, so the RC1 requalification decision below is still required. Repository
+protection is still **not configured** (10 of 10 preflight items).
+
 **Pre-1.0 audit remediation (2026-12-04, [report](research/pre-1.0-audit-remediation.md)).**
 Release governance is a required, unconfigured control ([settings](REPOSITORY.md#release-governance)). R17 as
 written predates ForgeCMS #130: ForgeCMS has adopted the RC, and production use is still unproven.
