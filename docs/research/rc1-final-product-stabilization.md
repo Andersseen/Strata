@@ -323,7 +323,18 @@ that runs them, stay red on `main` after this merge.
 this branch's own pushes, not product defects: the public documentation had not been synced, and documents
 linked to this report before it was committed.
 
-The runs on the final pushed head are recorded in the pull request.
+**After the fixes and the merge of `main`** (commit `8d8494f`):
+
+- `Verify` on the pull request: all 14 jobs pass (2 are skipped by design: the website deployment and the
+  Pages redirect).
+- Extended run 48091155884: the published A/B upgrade and rollback now passes, which confirms the streaming
+  fix on hosted Linux. The three frozen RC0 lanes fail as described above.
+- The published full-stack tuple and the Angular compatibility lane now stop with **NOT AVAILABLE** (exit 3),
+  for a new reason that is not a defect: with #222 merged the manifests name `1.0.0-rc.1`, and that version is
+  not on npm. The same jobs answer the same way on `main`. Both were run locally against the published
+  `1.0.0-rc.0` instead (`STRATA_REGISTRY_*_VERSION`), with Angular 22.3.2 and `@angular/build` 22.3.0: 0 failing
+  checks, which confirms the lane fix. Because that job stops early, its `test:adoption-recipe` and
+  `test:adoption-paths` steps have not run hosted; `test:adoption-paths` passes locally.
 
 ## Not done
 
