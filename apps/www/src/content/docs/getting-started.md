@@ -66,6 +66,9 @@ These are four different things. Only the first is a promise.
 | **Experimental**         | `EX-*` in [Compatibility](/docs/compatibility#experimental): `@defer`, `serverFn`, `streamResponse()`, observation hooks, Angular DI in controllers                                            |
 | **Unsupported**          | `NO-*` in [Compatibility](/docs/compatibility#unsupported): streaming SSR, SPA subtree navigation, JIT integrations on workerd, the H3 v2 adapter, a TLS-terminating proxy in front of Node, … |
 
+The next candidate is being prepared on a [newer tuple](/docs/compatibility#proposed-rc1-framework-tuple). It is
+not supported until an RC is published on it.
+
 **The supported tuple** ([RC0 support contract](/docs/compatibility#rc0-support-contract)):
 
 | Component  | Version                                                                   |
