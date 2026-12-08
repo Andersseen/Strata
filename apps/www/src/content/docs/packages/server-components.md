@@ -43,24 +43,37 @@ Peer dependencies: `@angular/core` and `@angular/compiler` `^22.1.7`, `typescrip
 
 ## Composition support at a glance
 
-| Composition                                                                  | Status                          |
-| ---------------------------------------------------------------------------- | ------------------------------- |
-| Local standalone component as a `[strataClient]` island                      | supported                       |
-| Unmarked local children, nested Server Components, `@if` `@for` `@switch`    | supported, server-owned         |
-| Several islands, sibling or repeated                                         | supported                       |
-| `@defer` inside an island's own template                                     | supported, scheduled by Angular |
-| Registered installed Angular package component as an island                  | experimental                    |
-| Static server content into an island's unconditional `<ng-content>`          | experimental (see below)        |
-| Server content into an `<ng-content>` inside `@if`, `@for`, `<ng-template>`… | build error                     |
-| An island inside the content of another island                               | build error                     |
-| `@defer` or event bindings in a server-owned template                        | build error                     |
-| Angular Router navigation into a Server Component subtree                    | unsupported (use `/navigation`) |
-| Streaming SSR                                                                | unsupported                     |
+| Composition                                                                    | Status                          |
+| ------------------------------------------------------------------------------ | ------------------------------- |
+| Local standalone component as a `[strataClient]` island, with signal inputs    | supported                       |
+| Signal outputs handled inside an island, by the island's own template          | supported                       |
+| Unmarked local children, nested Server Components, `@if` `@for` `@switch`      | supported, server-owned         |
+| A boundary inside `@if`, `@for` or `@switch` of a server-owned template        | supported                       |
+| Several islands, sibling or repeated                                           | supported                       |
+| Static content projected into a server-owned component                         | supported, server-owned         |
+| `@defer` inside an island's own template                                       | supported, scheduled by Angular |
+| Registered installed Angular package component as an island                    | experimental                    |
+| Static server content into an island's unconditional `<ng-content>`            | experimental (see below)        |
+| `@defer` hydrate triggers around an island (incremental hydration)             | experimental, listed shapes     |
+| Server content into an `<ng-content>` inside `@if`, `@for`, `<ng-template>`…   | build error                     |
+| Server content into a package island whose template cannot be verified         | build error                     |
+| An island inside the content of another island, directly or forwarded          | build error                     |
+| An island's output bound in a server-owned template                            | build error                     |
+| `@defer`, event or two-way bindings, host listeners in a server-owned template | build error                     |
+| Angular Router navigation into a Server Component subtree                      | unsupported (use `/navigation`) |
+| Streaming SSR                                                                  | unsupported                     |
+
+Every supported and experimental row is exercised in a browser against a production build, on
+Nitro `node-server` and local workerd: the composition page of the official website
+(`apps/www/e2e/demos.spec.ts`), `pnpm test:server-components`, `pnpm test:server-component-defer`
+and `pnpm test:server-component-installed-island`. Every build-error row has a unit test of the
+analyzer and names the template position.
 
 **Projected content.** The island does not know about server-rendered nodes in its slot: it keeps
 them in place and never updates them. Treat them as static markup. The build checks the slots of
-your own components; it cannot inspect a package component's template, so do not project into a
-package island whose slot is conditional.
+your own components, and of a package island by reading the compiled template the package ships.
+When that template cannot be read, or a slot in it is conditional, projecting into the package
+island is a build error instead of a guess.
 
 ## Troubleshooting
 
@@ -72,6 +85,7 @@ package island whose slot is conditional.
 | Build error `[strata] … server-only`                  | Browser code imports a marked module. Follow the import chain in the message.                                     |
 | Every request answers 500 `StrataSsrIntegrationError` | One half of the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr) is missing, or two package copies exist.      |
 | Failed render answers HTTP 200                        | Neither half of the `/ssr` contract is installed. That is Angular's native behaviour.                             |
+| Build warns that nothing imports `/ssr`               | Opt in to the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr), or set `ssrFailureContract: "ignore"`.         |
 | `build-mismatch` in the console after a deployment    | The document and scripts come from different releases. See [Deployment compatibility](#deployment-compatibility). |
 
 ## Quick start
@@ -1120,6 +1134,12 @@ entry uses that window. Two public seams, both required:
 
 The entry imports only `@angular/core`; it has no Analog, Nitro or H3 dependency and is never in the
 browser graph. An application that does not import it renders exactly as before.
+
+A production build prints one warning when its SSR graph contains Server Components and no module
+in it imports this entry. The warning describes imports, which is all a build can see: it does not
+know whether you handle render failures another way, and an import does not prove both halves are
+wired (the runtime check below does that, per request). It never fails a build. If you keep the
+host's behaviour on purpose, pass `ssrFailureContract: "ignore"` to `strataServerComponents()`.
 
 ```ts
 // src/app/app.config.server.ts

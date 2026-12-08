@@ -12,7 +12,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { strataServerComponents } from "./plugin.js";
+import { isSsrContractEntry, ssrContractWarning, strataServerComponents } from "./plugin.js";
 import { SERVER_ONLY_SPECIFIER } from "./server-only.js";
 
 /**
@@ -72,6 +72,7 @@ function hookContext(environment: string) {
     error(message: string): never {
       throw new Error(message);
     },
+    warn(_message: string): void {},
   };
 }
 
@@ -776,6 +777,141 @@ describe("production compilation contract", () => {
     (instance.config as Hook).call({}, {}, { command: "serve", mode: "development" });
 
     expect(integrity(instance, "ssr", LOWERED_PAGE, ownedFile("page.ts"))).toBeNull();
+  });
+});
+
+describe("SSR failure contract import check", () => {
+  const INSTALLED = "/app/node_modules/@strata-sc/server-components/dist/fesm2022/ssr/index.js";
+
+  /** One `ssr` environment build: the modules it parsed, then `buildEnd`. Returns its warnings. */
+  async function ssrBuild(
+    imports: readonly string[],
+    options: { enabled?: boolean; ssrFailureContract?: "warn" | "ignore"; error?: Error } = {},
+  ): Promise<string[]> {
+    const instance = strataServerComponents({
+      root,
+      sourceDir: "src/app",
+      generatedDir: "src/generated",
+      ...(options.enabled === undefined ? {} : { enabled: options.enabled }),
+      ...(options.ssrFailureContract ? { ssrFailureContract: options.ssrFailureContract } : {}),
+    });
+    const warnings: string[] = [];
+    const context = { ...hookContext("ssr"), warn: (message: string) => warnings.push(message) };
+
+    (instance.config as Hook).call({}, {}, { command: "build", mode: "production" });
+    (instance.buildStart as Hook).call(context);
+    (instance.moduleParsed as Hook).call(context, {
+      id: join(root, "src", "main.server.ts"),
+      importedIds: imports,
+      dynamicallyImportedIds: [],
+    });
+    await ((instance.buildEnd as Hook).call(context, options.error) as Promise<void>);
+
+    return warnings;
+  }
+
+  it("warns once when the SSR graph has Server Components and never imports the entry", async () => {
+    const warnings = await ssrBuild([join(app, "product.server-component.ts")]);
+
+    expect(warnings).toEqual([ssrContractWarning(1)]);
+  });
+
+  it("says what it saw and what it cannot know", () => {
+    const warning = ssrContractWarning(2);
+
+    expect(warning).toContain("2 Server Components");
+    expect(warning).toContain('no module in it imports "@strata-sc/server-components/ssr"');
+    expect(warning).toContain("This is a statement about the imports of this build");
+    expect(warning).toContain("does not know whether the application handles render failures");
+    expect(warning).toContain("would not prove the contract is wired completely");
+    expect(warning).toContain('ssrFailureContract: "ignore"');
+    expect(ssrContractWarning(1)).toContain("1 Server Component and");
+  });
+
+  it.each([
+    ["an installed copy bundled into the SSR graph", INSTALLED],
+    ["a linked workspace copy", "/repo/packages/server-components/dist/fesm2022/ssr/index.js"],
+    [
+      "a Windows path",
+      "C:\\app\\node_modules\\@strata-sc\\server-components\\dist\\fesm2022\\ssr\\index.js",
+    ],
+    ["a versioned load", `${INSTALLED}?v=1a2b3c`],
+    ["the bare specifier of an externalized package", "@strata-sc/server-components/ssr"],
+  ])("stays silent when a module imports the entry as %s", async (_, id) => {
+    expect(isSsrContractEntry(id)).toBe(true);
+    expect(await ssrBuild([id])).toEqual([]);
+  });
+
+  it.each([
+    ["the runtime entry", "/app/node_modules/@strata-sc/server-components/dist/fesm2022/index.js"],
+    [
+      "the navigation entry",
+      "/app/node_modules/@strata-sc/server-components/dist/fesm2022/navigation/index.js",
+    ],
+    ["another package's ssr entry", "/app/node_modules/other/dist/fesm2022/ssr/index.js"],
+    ["an application file of the same name", "/app/src/ssr/index.js"],
+  ])("does not mistake %s for the entry", async (_, id) => {
+    expect(isSsrContractEntry(id)).toBe(false);
+    expect(await ssrBuild([id])).toHaveLength(1);
+  });
+
+  it("is silent when the application opts out, the plugin is off or the build already failed", async () => {
+    expect(await ssrBuild([], { ssrFailureContract: "ignore" })).toEqual([]);
+    expect(await ssrBuild([], { enabled: false })).toEqual([]);
+    expect(await ssrBuild([], { error: new Error("build failed") })).toEqual([]);
+  });
+
+  it("never warns from the client environment or the dev server", async () => {
+    const instance = plugin();
+    const warnings: string[] = [];
+    const client = { ...hookContext("client"), warn: (message: string) => warnings.push(message) };
+
+    (instance.buildStart as Hook).call(client);
+    await ((instance.buildEnd as Hook).call(client) as Promise<void>);
+
+    const dev = strataServerComponents({
+      root,
+      sourceDir: "src/app",
+      generatedDir: "src/generated",
+    });
+    const ssr = { ...hookContext("ssr"), warn: (message: string) => warnings.push(message) };
+
+    (dev.config as Hook).call({}, {}, { command: "serve", mode: "development" });
+    (dev.buildStart as Hook).call(ssr);
+    await ((dev.buildEnd as Hook).call(ssr) as Promise<void>);
+
+    expect(warnings).toEqual([]);
+  });
+
+  it("starts each SSR build from nothing: an import seen by one build does not cover the next", async () => {
+    const instance = plugin();
+    const warnings: string[] = [];
+    const context = { ...hookContext("ssr"), warn: (message: string) => warnings.push(message) };
+    const build = async (imports: readonly string[]) => {
+      (instance.buildStart as Hook).call(context);
+      (instance.moduleParsed as Hook).call(context, {
+        id: join(root, "src", "main.server.ts"),
+        importedIds: imports,
+        dynamicallyImportedIds: [],
+      });
+      await ((instance.buildEnd as Hook).call(context) as Promise<void>);
+    };
+
+    await build([INSTALLED]);
+    expect(warnings).toEqual([]);
+    await build([]);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it("refuses an unknown option value instead of silently not warning", () => {
+    expect(() =>
+      strataServerComponents({
+        root,
+        sourceDir: "src/app",
+        generatedDir: "src/generated",
+        ssrFailureContract: "off" as "ignore",
+      }),
+    ).toThrow('ssrFailureContract must be "warn" or "ignore"');
   });
 });
 

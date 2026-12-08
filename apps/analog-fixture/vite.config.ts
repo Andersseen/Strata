@@ -47,6 +47,10 @@ export default defineConfig(() => ({
       sourceDir: "src/app",
       generatedDir: "src/generated/server-components",
       enabled: process.env["STRATA_SERVER_COMPONENTS"] !== "off",
+      // Deliberate: this fixture pins what Angular and Analog answer for a failed render on their
+      // own (`pnpm test:server-component-failures`). The contract is exercised by the full-stack
+      // consumer fixture.
+      ssrFailureContract: "ignore",
     }),
     analog({
       nitro: {
