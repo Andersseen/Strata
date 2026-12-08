@@ -100,8 +100,10 @@ jobs:
       - name: Summary
         if: steps.npm.outputs.published == 'true'
         run: |
-          echo "### Registry qualification passed" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo "\`@strata-sc/server-components@$VERSION\` verified from registry.npmjs.org." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Registry qualification passed"
+            echo
+            echo "\`@strata-sc/server-components@$VERSION\` verified from registry.npmjs.org."
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           VERSION: ${{ steps.version.outputs.version }}

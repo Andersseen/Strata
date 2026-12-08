@@ -250,8 +250,22 @@ describe("publication binding", () => {
       () => check(execution, [...plan, { name: "z", version: "1", file: "z" }]),
     ],
     ["an empty plan", () => check(execution, [])],
+    [
+      "a tarball that was never recorded",
+      () =>
+        releaseManifestProblems(recorded, execution, plan, () => "sha512-x", [
+          "packages/c.tgz",
+          "packages/extra.tgz",
+        ]),
+    ],
   ])("refuses %s", (_name, run) => {
     expect(run()).not.toEqual([]);
+  });
+
+  it("accepts a pack directory holding exactly the recorded tarballs", () => {
+    expect(
+      releaseManifestProblems(recorded, execution, plan, () => "sha512-x", ["packages/c.tgz"]),
+    ).toEqual([]);
   });
 
   it("reads only the recognized publish plan", () => {
