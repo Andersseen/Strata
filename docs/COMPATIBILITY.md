@@ -71,12 +71,83 @@ qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
 already-committed responses are not covered.
 
-## Unreleased changes after 1.0.0-rc.0
+## RC1 candidate (unreleased)
 
-Not published, and not part of the contract below until an RC contains them: stricter registration and decorator
-diagnostics, build refusal of nested boundaries and of conditional projection into local islands, and host
-rollback when an island's first change detection throws
-([report](research/rc1-product-runtime-excellence.md#api-and-migration)).
+Not published, and not part of any contract until an RC contains it. `1.0.0-rc.0` and the RC0 contract below are
+unchanged. Reports: [RC1 final product stabilization](research/rc1-final-product-stabilization.md) and
+[RC1 product and runtime excellence](research/rc1-product-runtime-excellence.md).
+
+### Proposed RC1 framework tuple
+
+Read from the lockfile and the installed tools on 2026-12-08. It is a proposal: the frozen capture, Extended
+and deployed qualification of an RC1 candidate have not run, so the RC0 tuple stays the only supported one.
+
+| Component                        | RC0 tuple            | Proposed RC1 tuple                      |
+| -------------------------------- | -------------------- | --------------------------------------- |
+| Node                             | 22                   | 22 (measured on 22.23.1)                |
+| pnpm (repository only)           | 10.30.1              | 10.30.1                                 |
+| Angular, compiler, compiler-cli  | 22.2.7               | 22.3.2                                  |
+| `@angular/build`                 | 22.2.7               | 22.3.0 (as resolved)                    |
+| Angular CDK (sites only)         | not used by packages | 22.3.2                                  |
+| Analog platform and Vite plugins | 2.9.7                | 2.9.8                                   |
+| Analog router                    | 2.8.1                | 2.9.8                                   |
+| Nitro                            | 2.13.6               | 2.14.0                                  |
+| H3                               | 1.15.11              | 1.15.11                                 |
+| Vite                             | 8.3.8                | 8.4.1                                   |
+| Rolldown                         | 1.2.16               | 1.3.4 (`@angular/build` resolves 1.3.1) |
+| TypeScript                       | 6.0.3 or 5.9.2       | 6.0.3 or 5.9.2                          |
+| Wrangler                         | 4.161.0              | 4.171.0                                 |
+| workerd                          | 1.20261110.1         | 1.20261201.1                            |
+| Playwright                       | 1.65.0               | 1.65.2                                  |
+| Compatibility date and flags     | 2026-09-21, none     | 2026-09-21, none                        |
+
+The declared Angular range stays `^22.1.7` and remains an installation range, not a support claim. The
+website alone sets `nodejs_compat`; no qualification fixture does.
+
+### Composition matrix
+
+Every row was exercised against a production build. "Browser" means a real browser on the built site
+(`apps/www/e2e/demos.spec.ts`, `/demos/server-components/composition`); "build" means the analyzer's tests
+(`projection.test.ts`, `package-template.test.ts`). Statuses: **supported**, **experimental** (works in the
+listed shape, not promised), **refused** (build error), **upstream-blocked**.
+
+| Shape                                                                         | Status           | Evidence                      |
+| ----------------------------------------------------------------------------- | ---------------- | ----------------------------- |
+| Signal inputs on an island, from server data                                  | supported        | browser                       |
+| Signal outputs handled inside an island                                       | supported        | browser                       |
+| An island's output bound in a server-owned template                           | refused          | build                         |
+| Sibling islands; one island used several times                                | supported        | browser                       |
+| A boundary inside `@if`, `@for` or `@switch`                                  | supported        | browser                       |
+| Server-owned components nested to any depth                                   | supported        | browser                       |
+| Server content projected through a server-owned component                     | supported        | browser                       |
+| Static server content projected into an island's unconditional `<ng-content>` | experimental     | browser                       |
+| Server content projected into an island's conditional slot                    | refused          | build                         |
+| A boundary inside another boundary, directly or through forwarding wrappers   | refused          | build                         |
+| Content projected into a package island whose template can be read            | experimental     | build                         |
+| Content projected into a package island whose template cannot be read         | refused          | build                         |
+| `@defer` in an island's own template                                          | supported        | `test:server-component-defer` |
+| `@defer` hydrate triggers around an island                                    | experimental     | `test:server-component-defer` |
+| `@defer`, event or two-way bindings in a server-owned template                | refused          | build                         |
+| Server-owned subtree updated by SPA navigation                                | upstream-blocked | document navigation only      |
+
+### Migrating from 1.0.0-rc.0 to the RC1 candidate
+
+No public export was removed or renamed, and no wire format changed. Each item below is a correction that can
+turn a build or a startup that used to pass into an error.
+
+| You see                                                                         | Why                                                               | What to do                                                                    |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `StrataAnalogConfigurationError` for an unknown `registerControllers()` option  | A misspelled option (`guard`) used to register routes unguarded   | Fix the option name                                                           |
+| A route path refused at registration                                            | `?`, `#`, whitespace, unnamed or repeated parameters are rejected | Correct the path                                                              |
+| `TypeError` when a controller class is defined                                  | Legacy, bare (`@Get`) or misapplied decorators are refused        | Use standard decorators with parentheses; turn `experimentalDecorators` off   |
+| Build error: boundary inside a boundary                                         | The inner island was never hydrated                               | Render it beside the outer island, or pass data as props                      |
+| Build error: projection into a conditional slot or an unreadable package island | Removed content never came back                                   | Render the content from the island's own template, or pass data as props      |
+| A host stays as server markup and the observer reports `commit-failed`          | An island's first change detection threw                          | Fix the error; the host no longer stays half-interactive                      |
+| Build warning about the SSR failure contract                                    | The SSR graph has Server Components and never imports `/ssr`      | Opt in as the README shows, or set `ssrFailureContract: "ignore"` on purpose  |
+| A stream's cleanups run earlier on Node                                         | A client disconnect now ends the body at the next `yield`         | Nothing, unless a producer relied on running to completion after a disconnect |
+
+Framework versions: move every framework package to the proposed tuple in one step. `@analogjs/router` moves
+from 2.8.1 to 2.9.8, the same line as the platform.
 
 ## RC0 support contract
 
