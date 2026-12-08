@@ -110,8 +110,10 @@ export interface StreamingObservation {
   /** What a client sees after a native stream, and a Strata stream, fail mid-body. */
   readonly nativeFailure: string;
   readonly strataFailure: string;
-  /** What happened to the reader after the client disconnected mid-body. */
+  /** What happened to the reader after the client disconnected while the producer was blocked. */
   readonly disconnect: string;
+  /** The same, for a producer that keeps yielding. */
+  readonly disconnectWhileYielding: string;
 }
 
 interface Outcome {
@@ -134,13 +136,21 @@ const describeOutcome = (outcome: Outcome): string =>
 const BUFFER_WINDOW = 3_000;
 
 /**
- * Wrangler's local dev proxy (4.161.0) replays a GET whose Worker response fails and logs
- * "(failed after N attempts)"; 4.135.0 delivered the partial body instead. Each attempt is a
- * separate controller invocation. On workerd one client request may therefore be N invocations,
- * and N must be exactly what Wrangler reports for that request; elsewhere it must be 1. The
- * invariant stays per invocation: every reader is released once and every cleanup runs once.
+ * Wrangler's local dev proxy replays a GET whose Worker response fails and logs "(failed after N
+ * attempts)"; 4.135.0 delivered the partial body instead. Each replay is a separate controller
+ * invocation, so on workerd one client request is several invocations; elsewhere it must be 1.
+ *
+ * How many is the dev proxy's business, not a Strata contract: 4.161.0 ran exactly the N it
+ * reported, 4.171.0 runs one more than it reports (4 observed for a reported 3). The reported N is
+ * therefore a lower bound, and the invocations are counted from the fixture itself once the
+ * replays have stopped ({@link settledInvocations}). The invariant stays per invocation and exact:
+ * every reader is released once and every cleanup runs once.
  */
-function invocationsOf(runtime: Runtime, output: (() => string) | undefined, path: string): number {
+function reportedAttempts(
+  runtime: Runtime,
+  output: (() => string) | undefined,
+  path: string,
+): number {
   if (runtime !== "workerd" || !output) return 1;
   const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const plain = output().replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g"), "");
@@ -149,6 +159,51 @@ function invocationsOf(runtime: Runtime, output: (() => string) | undefined, pat
   ];
   return reported.length === 0 ? 1 : Number(reported.at(-1)![1]);
 }
+
+/** Longer than the dev proxy's 250 ms pause between replays, so a pending replay is not missed. */
+const QUIET_WINDOW = 1_000;
+
+/**
+ * Waits until the invocations one client request caused have all finished: `counter` and `opened`
+ * moved by the same amount since `before`, nothing is open, and that amount has not changed for
+ * {@link QUIET_WINDOW}. Returns the amount, or `undefined` when it never settled.
+ */
+async function settledInvocations(
+  baseUrl: string,
+  before: Stats,
+  counter: "closed" | "cleanups",
+  milliseconds = 8_000,
+): Promise<number | undefined> {
+  const deadline = Date.now() + milliseconds;
+  let last = -1;
+  let since = Date.now();
+
+  for (;;) {
+    const now = await stats(baseUrl);
+    const opened = now.opened - before.opened;
+    const balanced =
+      opened > 0 && now[counter] - before[counter] === opened && now.open.length === 0;
+    const value = balanced ? opened : -1;
+
+    if (value !== last) {
+      last = value;
+      since = Date.now();
+    } else if (value > 0 && Date.now() - since >= QUIET_WINDOW) {
+      return value;
+    }
+    if (Date.now() > deadline) return undefined;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+/** One invocation everywhere except behind Wrangler's replaying dev proxy, where N is a floor. */
+const plausibleInvocations = (runtime: Runtime, invocations: number, reported: number): boolean =>
+  runtime === "workerd" ? invocations >= reported : invocations === 1;
+
+const replayNote = (invocations: number, reported: number): string =>
+  invocations > 1
+    ? ` (each of ${String(invocations)} invocations; Wrangler's dev proxy reported ${String(reported)} attempts)`
+    : "";
 
 export async function observeStreaming(
   baseUrl: string,
@@ -360,14 +415,10 @@ export async function observeStreaming(
     const before = await stats(baseUrl);
     const path = `${STREAM}/fail?id=f1`;
     strataOutcome = await outcomeOf(baseUrl, path);
-    let invocations = 1;
-    const released = await until(async () => {
-      invocations = invocationsOf(runtime, output, path);
-      const now = await stats(baseUrl);
-      return (
-        now.opened === before.opened + invocations && now.closed === before.closed + invocations
-      );
-    }, 5_000);
+    const settled = await settledInvocations(baseUrl, before, "closed");
+    const invocations = settled ?? 1;
+    const reported = reportedAttempts(runtime, output, path);
+    const released = settled !== undefined && plausibleInvocations(runtime, invocations, reported);
     report(
       `${label} a producer failure is surfaced exactly as the transport surfaces a native stream failure`,
       strataOutcome.status === nativeOutcome.status &&
@@ -385,14 +436,12 @@ export async function observeStreaming(
     const afterFailure = await stats(baseUrl);
     report(
       `${label} the reader is released exactly once after the failure` +
-        (invocations > 1
-          ? ` (each of ${String(invocations)} invocations Wrangler's dev proxy replayed)`
-          : ""),
+        replayNote(invocations, reported),
       released &&
         afterFailure.opened === before.opened + invocations &&
         afterFailure.closed === before.closed + invocations &&
         afterFailure.open.length === 0,
-      JSON.stringify(afterFailure),
+      `before ${JSON.stringify(before)}; after ${JSON.stringify(afterFailure)}`,
     );
     report(
       `${label} the private error message is not in the response`,
@@ -405,11 +454,9 @@ export async function observeStreaming(
     const before = await stats(baseUrl);
     const path = `${STREAM}/owned?id=c1&cleanupFailure=1`;
     const outcome = await outcomeOf(baseUrl, path);
-    let invocations = 1;
-    await until(async () => {
-      invocations = invocationsOf(runtime, output, path);
-      return (await stats(baseUrl)).cleanups === before.cleanups + invocations;
-    }, 5_000);
+    const settled = await settledInvocations(baseUrl, before, "cleanups");
+    const invocations = settled ?? 1;
+    const reported = reportedAttempts(runtime, output, path);
     const after = await stats(baseUrl);
     report(
       `${label} a cleanup failure after the last chunk does not end the body cleanly`,
@@ -420,8 +467,10 @@ export async function observeStreaming(
     );
     report(
       `${label} that cleanup ran once and its private message is not in the response` +
-        (invocations > 1 ? ` (once per each of ${String(invocations)} replayed invocations)` : ""),
-      after.cleanups === before.cleanups + invocations &&
+        replayNote(invocations, reported),
+      settled !== undefined &&
+        plausibleInvocations(runtime, invocations, reported) &&
+        after.cleanups === before.cleanups + invocations &&
         after.closed === before.closed + invocations &&
         !outcome.text.includes(STREAM_CANARY),
       JSON.stringify(after),
@@ -462,11 +511,56 @@ export async function observeStreaming(
     );
   }
 
+  // 9. Client disconnect while the producer keeps yielding (60 chunks, 3 s in all). A Node server
+  // reports the disconnect (the response closes unfinished on a destroyed socket), so the adapter
+  // ends the body at its next yield. Where the transport buffers, nothing reports it and the body
+  // runs to its end. Either way the reader is released exactly once.
+  let disconnectWhileYielding: string;
+  {
+    const before = await stats(baseUrl);
+    const controller = new AbortController();
+    const { reader } = await open(baseUrl, `${STREAM}/owned?id=d2&tick=1`, controller.signal);
+    const first = await step(reader, incremental ? 10_000 : BUFFER_WINDOW);
+    controller.abort();
+    await reader.cancel().catch(() => undefined);
+    const early = await until(
+      async () => (await stats(baseUrl)).closed === before.closed + 1,
+      1_500,
+    );
+    // A buffering transport delivers nothing before the body has ended, so "early" proves nothing.
+    disconnectWhileYielding = !incremental
+      ? "not observable: the transport buffers the body"
+      : early
+        ? "released on disconnect"
+        : "retained until the producer ends";
+    report(
+      `${label} client disconnect while the producer keeps yielding: ${disconnectWhileYielding}`,
+      incremental ? first.kind === "chunk" && early : true,
+      `first read ${describeStep(first)}`,
+    );
+    const finished = await until(
+      async () => (await stats(baseUrl)).closed === before.closed + 1,
+      8_000,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const finalStats = await stats(baseUrl);
+    report(
+      `${label} that reader is released exactly once, and its cleanup runs once`,
+      finished &&
+        finalStats.closed === before.closed + 1 &&
+        finalStats.cleanups === before.cleanups + 1 &&
+        finalStats.opened === before.opened + 1 &&
+        finalStats.open.length === 0,
+      JSON.stringify(finalStats),
+    );
+  }
+
   return {
     transport,
     nativeFailure: describeOutcome(nativeOutcome),
     strataFailure: describeOutcome(strataOutcome),
     disconnect,
+    disconnectWhileYielding,
   };
 }
 
