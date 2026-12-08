@@ -72,6 +72,7 @@ export const streamingInterceptor: StrataAnalogInterceptor = async ({ request },
 };
 
 const CHUNKS = 3;
+const TICKS = 60;
 
 @Controller("/api/strata/stream")
 export class StreamingController {
@@ -83,11 +84,14 @@ export class StreamingController {
     const reader = this.reader;
     if (!reader) throw new Error("no reader");
     const gated = request.query["gate"] === "1";
+    // `?tick=1`: a longer, still finite body that keeps yielding, one chunk every 50 ms.
+    const ticking = request.query["tick"] === "1";
     const id = reader.id;
     return streamResponse(
       (async function* () {
-        for (let index = 0; index < CHUNKS; index++) {
+        for (let index = 0; index < (ticking ? TICKS : CHUNKS); index++) {
           if (gated && index === 1) await waitFor(id);
+          if (ticking) await new Promise((resolve) => setTimeout(resolve, 50));
           yield reader.read(index);
         }
       })(),
