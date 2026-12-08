@@ -3,6 +3,7 @@ export const SITE_LINKS = {
   releases: "https://github.com/Andersseen/Strata/releases",
   issues: "https://github.com/Andersseen/Strata/issues",
   docs: "/docs",
+  demos: "/demos",
   gettingStarted: "/docs/getting-started",
   npmServerComponents: "https://www.npmjs.com/package/@strata-sc/server-components",
   npmCore: "https://www.npmjs.com/package/@strata-sc/core",

@@ -93,6 +93,7 @@ export class SiteFooterComponent {
       title: "Project",
       items: [
         { label: "Documentation", href: SITE_LINKS.docs },
+        { label: "Demonstrations", href: SITE_LINKS.demos },
         { label: "Getting started", href: SITE_LINKS.gettingStarted },
         { label: "Releases", href: SITE_LINKS.releases },
         { label: "Issues", href: SITE_LINKS.issues },

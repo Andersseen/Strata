@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-12-08T10:26:00.821Z",
+  "headSha": "c6668b35b6630639ae52246fb1b94e0077118293",
+  "workingTreeClean": false,
+  "islandCount": 1,
+  "controllerCount": 1,
+  "environment": {
+    "machine": "Apple M4 (10 cores), darwin 27.2.0 arm64",
+    "node": "v22.23.1",
+    "wrangler": "4.171.0",
+    "compatibilityDate": "2026-09-21"
+  },
+  "policy": { "warmup": 50, "requests": 200, "repetitions": 3, "buildRepetitions": 3 },
+  "tuple": {
+    "@angular/core": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/platform-server": "22.3.2",
+    "@angular/router": "22.3.2",
+    "@angular/build": "22.3.0",
+    "@analogjs/platform": "2.9.8",
+    "@analogjs/router": "2.9.8",
+    "@analogjs/vite-plugin-angular": "2.9.8",
+    "@analogjs/vite-plugin-nitro": "2.9.8",
+    "nitropack": "2.14.0",
+    "h3": "1.15.11",
+    "vite": "8.4.1",
+    "typescript": "6.0.3",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "wrangler": "4.171.0"
+  },
+  "packages": [
+    {
+      "name": "@strata-sc/core",
+      "version": "1.0.0-rc.0",
+      "sha256": "648f5105cfd6ec39d28590f84f48a7bf054ff2d7c548e4571b692e281b620d38",
+      "bytes": 11137
+    },
+    {
+      "name": "@strata-sc/analog",
+      "version": "1.0.0-rc.0",
+      "sha256": "ab6cb0d69e5783fc95e45f42d9b73a003437aa3c923b3df50386e74757f6c81e",
+      "bytes": 91662
+    },
+    {
+      "name": "@strata-sc/server-components",
+      "version": "1.0.0-rc.0",
+      "sha256": "5c7b0c0ff469ab5d6aa9a681779f4bf04a191939f13274d3814153b5d05ab092",
+      "bytes": 181791
+    }
+  ],
+  "arms": [
+    {
+      "id": "A",
+      "label": "native baseline",
+      "strataPackages": [],
+      "browser": { "initialGzip": 82465, "initialRaw": 273943, "allJsGzip": 84532 },
+      "server": {
+        "nodeBundledRaw": 1278888,
+        "workerBundledRaw": 1682766,
+        "workerBundledGzip": 470567
+      },
+      "node": { "apiP50Ms": 1.69, "ssrP50Ms": 5.88, "ssrDocumentBytes": 1805, "startupMs": 93.72 },
+      "workerd": { "apiP50Ms": 2.86, "ssrP50Ms": 7.21, "ssrDocumentBytes": 1805 }
+    },
+    {
+      "id": "B",
+      "label": "controllers only",
+      "strataPackages": ["@strata-sc/core", "@strata-sc/analog"],
+      "browser": { "initialGzip": 82465, "initialRaw": 273943, "allJsGzip": 84532 },
+      "server": {
+        "nodeBundledRaw": 1283134,
+        "workerBundledRaw": 1720291,
+        "workerBundledGzip": 483116
+      },
+      "node": { "apiP50Ms": 1.52, "ssrP50Ms": 6.26, "ssrDocumentBytes": 1805, "startupMs": 91.27 },
+      "workerd": { "apiP50Ms": 2.68, "ssrP50Ms": 7.87, "ssrDocumentBytes": 1805 }
+    },
+    {
+      "id": "C",
+      "label": "server components only",
+      "strataPackages": ["@strata-sc/server-components"],
+      "browser": { "initialGzip": 82769, "initialRaw": 274784, "allJsGzip": 88242 },
+      "server": {
+        "nodeBundledRaw": 1291758,
+        "workerBundledRaw": 1689753,
+        "workerBundledGzip": 472966
+      },
+      "node": { "apiP50Ms": 1.97, "ssrP50Ms": 5.67, "ssrDocumentBytes": 1931, "startupMs": 60.37 },
+      "workerd": { "apiP50Ms": 2.63, "ssrP50Ms": 7.15, "ssrDocumentBytes": 1931 }
+    },
+    {
+      "id": "D",
+      "label": "full Strata",
+      "strataPackages": ["@strata-sc/core", "@strata-sc/analog", "@strata-sc/server-components"],
+      "browser": { "initialGzip": 82769, "initialRaw": 274784, "allJsGzip": 88242 },
+      "server": {
+        "nodeBundledRaw": 1296010,
+        "workerBundledRaw": 1727290,
+        "workerBundledGzip": 485540
+      },
+      "node": { "apiP50Ms": 1.53, "ssrP50Ms": 6.2, "ssrDocumentBytes": 1931, "startupMs": 94.59 },
+      "workerd": { "apiP50Ms": 2.65, "ssrP50Ms": 6.79, "ssrDocumentBytes": 1931 }
+    }
+  ]
+}
