@@ -7,25 +7,16 @@ import {
   VoltCardContent,
   VoltCardHeader,
   VoltCardTitle,
-  VoltTabs,
-  VoltTabsContent,
-  VoltTabsList,
-  VoltTabsTrigger,
 } from "@voltui/components";
 
-import { CodePanelComponent } from "../../components/code-panel.component";
 import { DemoHeadingComponent } from "../../demos/demo-heading.component";
-import {
-  SECURITY_DIAGNOSTIC,
-  SECURITY_FILES,
-  SECURITY_FIXED_FILES,
-} from "../../demos/security/security-example";
+import { SecurityExampleComponent } from "../../demos/security/security-example.server-component";
 
 @Component({
   selector: "strata-security-demo-page",
   imports: [
-    CodePanelComponent,
     DemoHeadingComponent,
+    SecurityExampleComponent,
     VoltAlert,
     VoltAlertDescription,
     VoltAlertTitle,
@@ -33,10 +24,6 @@ import {
     VoltCardContent,
     VoltCardHeader,
     VoltCardTitle,
-    VoltTabs,
-    VoltTabsContent,
-    VoltTabsList,
-    VoltTabsTrigger,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<main id="main" tabindex="-1" class="demo-page section-wrap">
@@ -89,34 +76,9 @@ import {
       </volt-card>
     </div>
 
-    <section class="security-example" aria-labelledby="security-example-title">
-      <h2 id="security-example-title">An illegal import, rejected</h2>
-      <p class="demo-lede">
-        Three files. The repository is marked server-only and holds a synthetic canary. The chart is
-        browser code and imports it anyway.
-      </p>
-      <volt-tabs class="integration-tabs" value="repository">
-        <volt-tabs-list>
-          <volt-tabs-trigger value="repository">Server-only module</volt-tabs-trigger>
-          <volt-tabs-trigger value="chart">Browser code</volt-tabs-trigger>
-          <volt-tabs-trigger value="fixed">The fix</volt-tabs-trigger>
-        </volt-tabs-list>
-        <volt-tabs-content value="repository"
-          ><strata-code-panel filename="src/app/billing.repository.ts" [code]="repository"
-        /></volt-tabs-content>
-        <volt-tabs-content value="chart"
-          ><strata-code-panel filename="src/app/totals-chart.ts" [code]="chart"
-        /></volt-tabs-content>
-        <volt-tabs-content value="fixed"
-          ><strata-code-panel filename="src/app/totals-chart.ts" [code]="fixed"
-        /></volt-tabs-content>
-      </volt-tabs>
+    <strata-security-example />
 
-      <h3 class="security-output-title">What the production build answers</h3>
-      <pre class="playground-wire security-diagnostic" data-testid="security-diagnostic">{{
-        diagnostic
-      }}</pre>
-
+    <section class="security-example" aria-label="How the example is verified">
       <volt-alert variant="info" class="security-verified">
         <volt-alert-title>How this page is kept honest</volt-alert-title>
         <volt-alert-description
@@ -135,9 +97,4 @@ import {
     </section>
   </main>`,
 })
-export default class SecurityDemoPage {
-  protected readonly repository = SECURITY_FILES["src/app/billing.repository.ts"];
-  protected readonly chart = SECURITY_FILES["src/app/totals-chart.ts"];
-  protected readonly fixed = SECURITY_FIXED_FILES["src/app/totals-chart.ts"];
-  protected readonly diagnostic = SECURITY_DIAGNOSTIC;
-}
+export default class SecurityDemoPage {}

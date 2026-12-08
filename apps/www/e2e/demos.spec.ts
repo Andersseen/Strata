@@ -477,13 +477,17 @@ test("the security demonstration shows the example and the diagnostic the build 
   await page.goto("/demos/security");
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
 
-  const example = page.locator(".security-example");
+  const example = page.locator("strata-security-example");
 
-  await expect(example).toContainText('import "@strata-sc/server-components/server-only";');
-  await example.getByRole("tab", { name: "Browser code" }).click();
-  await expect(example).toContainText('import { invoiceTotals } from "./billing.repository";');
-  await example.getByRole("tab", { name: "The fix" }).click();
-  await expect(example).toContainText("renderChart(totals: readonly number[])");
+  await expect(example.locator('[data-file="repository"]')).toContainText(
+    'import "@strata-sc/server-components/server-only";',
+  );
+  await expect(example.locator('[data-file="chart"]')).toContainText(
+    'import { invoiceTotals } from "./billing.repository";',
+  );
+  await expect(example.locator('[data-file="fixed"]')).toContainText(
+    "renderChart(totals: readonly number[])",
+  );
 
   const diagnostic = page.getByTestId("security-diagnostic");
 

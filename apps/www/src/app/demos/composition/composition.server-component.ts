@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
-import { ShowcaseReuseComponent } from "../showcase/showcase-reuse.component";
+import { ShowcaseReuseComponent } from "../showcase/live-reuse.component";
 
 import { CompositionCardComponent } from "./composition-card.component";
 import { CompositionFrameComponent } from "./composition-frame.component";

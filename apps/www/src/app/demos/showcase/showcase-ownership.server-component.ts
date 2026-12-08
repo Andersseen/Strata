@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
-import { ShowcaseReuseComponent } from "./showcase-reuse.component";
-import { ShowcaseVisitsComponent } from "./showcase-visits.component";
+import { ShowcaseReuseComponent } from "./live-reuse.component";
+import { ShowcaseVisitsComponent } from "./live-visits.component";
 import { ShowcaseRepository } from "./showcase.repository";
 
 /** The showcase's second document: a different Server Component, reached by a document link. */

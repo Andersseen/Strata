@@ -2131,3 +2131,21 @@ h2 {
     padding: 20px;
   }
 }
+
+.security-files {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.security-file {
+  margin: 0;
+}
+
+.security-file figcaption {
+  margin-bottom: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}

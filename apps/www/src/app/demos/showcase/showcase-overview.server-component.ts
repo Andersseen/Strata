@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
 import { ShowcaseAreasComponent } from "./showcase-areas.component";
-import { ShowcaseCounterComponent } from "./showcase-counter.component";
-import { ShowcaseFilterComponent } from "./showcase-filter.component";
-import { ShowcaseReuseComponent } from "./showcase-reuse.component";
-import { ShowcaseVisitsComponent } from "./showcase-visits.component";
+import { ShowcaseCounterComponent } from "./live-counter.component";
+import { ShowcaseFilterComponent } from "./live-filter.component";
+import { ShowcaseReuseComponent } from "./live-reuse.component";
+import { ShowcaseVisitsComponent } from "./live-visits.component";
 import { ShowcaseRepository } from "./showcase.repository";
 
 /**

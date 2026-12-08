@@ -36,8 +36,10 @@ const MARKERS = {
   repository: "STRATA_WWW_SERVER_REPOSITORY_MARKER",
   transitive: "STRATA_WWW_TRANSITIVE_SERVER_MARKER",
   client: "STRATA_WWW_CLIENT_ISLAND_MARKER",
+  /** The canary of the demonstration area's server-only repository (/demos/server-components). */
+  showcase: "STRATA_WWW_SHOWCASE_SERVER_CANARY",
 } as const;
-const SERVER_ONLY = [MARKERS.component, MARKERS.repository, MARKERS.transitive];
+const SERVER_ONLY = [MARKERS.component, MARKERS.repository, MARKERS.transitive, MARKERS.showcase];
 
 const wwwDir = join(repoRoot, "apps", "www");
 const gate = createAppGate({
@@ -52,10 +54,20 @@ const gate = createAppGate({
     "src/app/server-components/server-components-showcase.component.ts",
     "src/app/server-components/server-component-facts.repository.ts",
     "src/app/server-components/server-component-proof.ts",
+    // The demonstration area: its Server Components, their repository, and the security example,
+    // whose text quotes a build diagnostic that no browser file may contain.
+    "src/app/demos/showcase/showcase.repository.ts",
+    "src/app/demos/showcase/showcase-overview.server-component.ts",
+    "src/app/demos/showcase/showcase-ownership.server-component.ts",
+    "src/app/demos/showcase/showcase-areas.component.ts",
+    "src/app/demos/composition/composition.server-component.ts",
+    "src/app/demos/security/security-example.server-component.ts",
+    "src/app/demos/security/security-example.ts",
   ],
   serverOnlyAssertions: [
     "src/app/server-components/server-component-facts.repository.ts",
     "src/app/server-components/server-component-proof.ts",
+    "src/app/demos/showcase/showcase.repository.ts",
   ],
   clientModules: [
     "src/app/server-components/server-component-demo.component.ts",
