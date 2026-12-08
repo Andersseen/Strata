@@ -528,5 +528,8 @@ deployed qualification remain separate gates.
 ## Adoption recipe and extra browsers
 
 `pnpm test:adoption-recipe` installs `examples/full-stack-recipe` from npm outside the workspace and verifies it
-as documented (Extended `registry` suite). `STRATA_ALL_BROWSERS=1 pnpm --filter @strata-sc/www exec playwright
+as documented (Extended `registry` suite). `pnpm test:adoption-paths` assembles the three adoption paths of
+`examples/full-stack-recipe/paths/` (Controllers only, Server Components only, both) from the packed candidate
+and checks that each installs only its own packages, type-checks, builds, renders and works in a browser (same
+suite). `STRATA_ALL_BROWSERS=1 pnpm --filter @strata-sc/www exec playwright
 test` adds Firefox, WebKit and mobile viewports; it is manual.

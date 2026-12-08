@@ -75,6 +75,7 @@
     "test:server-component-ssr-duplicate-install": "node --experimental-strip-types tools/server-components/ssr-duplicate-install.ts",
     "test:server-component-dev": "node --experimental-strip-types tools/server-components/dev.ts",
     "test:adoption-recipe": "node --experimental-strip-types tools/server-components/adoption-recipe.ts",
+    "test:adoption-paths": "node --experimental-strip-types tools/server-components/adoption-paths.ts",
     "test:full-stack-package-consumer": "node --experimental-strip-types tools/server-components/full-stack-consumer.ts",
     "test:full-stack-multi-isolate": "node --experimental-strip-types tools/server-components/multi-isolate.ts",
     "test:full-stack-adversarial-security": "node --experimental-strip-types tools/server-components/adversarial-security.ts",
