@@ -33,3 +33,5 @@ overrides:
   "shell-quote@>=1.8.4 <1.11.0": ^1.11.0 # GHSA-pqg4-j6r4-53mv
   "launch-editor@<=2.14.1": ^2.14.2 # GHSA-587h-7wmj-h5pm, GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw
   "node-forge@<=1.4.3": ^1.4.4 # GHSA-w73w-hhm4-q25p
+  "tar@>=7.0.0 <7.5.24": ^7.5.24 # GHSA-ph3c-p786-j4rp (the 8.x-only advisories stay open: RISKS.md)
+  "minimatch@>=11.0.0 <11.0.10": ^11.0.10 # GHSA-3924-r96c-gp9w, GHSA-c859-jr93-m5j4
