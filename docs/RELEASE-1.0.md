@@ -1,5 +1,10 @@
 # Strata 1.0 exit criteria
 
+**RC3 final performance qualification (2026-12-09, [report](research/rc3-final-performance-qualification.md)).** No item is ticked; the matrix is
+unchanged (PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0; 7/7 verified). The report consolidates the open
+`GA-Decision` scopes into one record (the SSR one is `render-failure-default`); none is accepted. Verdict:
+**NO-GO**.
+
 **RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
 No item is ticked and the matrix is unchanged (PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0). The report carries
 [proposals](research/rc1-final-product-stabilization.md#ga-contract-proposals) for the open GA contract

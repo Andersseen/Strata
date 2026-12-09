@@ -1,5 +1,17 @@
 # Technical risk register
 
+**RC3 final performance qualification (2026-12-09, [report](research/rc3-final-performance-qualification.md)).**
+
+- **Server-only scan bypass (closed).** The fast path added after `1.0.0-rc.0` (unpublished rc.1/rc.2 lines)
+  skipped a module whose assertion or re-export had a `//` comment ended by CR, U+2028 or U+2029 between its
+  tokens; a `?raw`/`?url` import of it escaped the firewall. Fixed before any publication; RC0 never had the
+  fast path.
+- **Installed partial-compiled libraries under Analog SSR.** Left external, Node loads the library's partial
+  declarations and SSR fails for lack of the JIT compiler; list the library in `ssr.noExternal` (Strata's
+  plugin does this for registered package islands). Found by the grid profiles; not a Strata defect.
+- Dependency advisories unchanged: 25 in build tooling, no compatible fix (tar 8, minimatch 11, esbuild 0.28
+  all need majors above Analog 2.9.x). Risk acceptance proposed, not approved.
+
 **Final audit closure (2026-12-09, [report](research/final-audit-closure-rc2.md)).**
 
 - **SSR contract silently disabled (closed).** An application `ErrorHandler` after the `/ssr` provider in the
