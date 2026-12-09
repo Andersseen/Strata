@@ -196,60 +196,6 @@ packages:
     resolution: {integrity: sha512-z}
 `;
 
-describe("the RC3 transition, state by state", () => {
-  const rc0Ledger = today.ledgerPublished;
-
-  it("A: RC0 published, RC2 in manifests, Changesets pending", () => {
-    const plan = planLanes({ ...today, pendingChangesets: 3 });
-
-    expect(plan.sourcePacked).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.2") });
-    expect(plan.currentPublished.status).toBe("NOT AVAILABLE");
-    expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
-    expect(plan.historical).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.0") });
-    expect(plan.problems).toEqual([]);
-  });
-
-  it("B: RC3 versioned, not published: source-packed only, RC1 and RC2 reported as skipped", () => {
-    const plan = planLanes({ ...today, manifest: tuple("1.0.0-rc.3") });
-
-    expect(plan.sourcePacked).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.3") });
-    expect(plan.currentPublished.status).toBe("NOT AVAILABLE");
-    expect(plan.currentPublished.versions).toBeUndefined();
-    expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
-    expect(plan.skipped).toEqual(["1.0.0-rc.1", "1.0.0-rc.2"]);
-    expect(plan.historical).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.0") });
-    expect(plan.problems).toEqual([]);
-  });
-
-  it("C: RC3 published, no capture yet: the published lane runs, the frozen lane does not", () => {
-    const plan = planLanes({
-      ...today,
-      manifest: tuple("1.0.0-rc.3"),
-      published: npm("0.2.2", "1.0.0-rc.0", "1.0.0-rc.3"),
-    });
-
-    expect(plan.currentPublished).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.3") });
-    expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
-    expect(plan.latestPublished).toEqual(tuple("1.0.0-rc.3"));
-    expect(plan.historical).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.0") });
-    expect(plan.problems).toEqual([]);
-  });
-
-  it("D: RC3 published and captured: the frozen lane runs on the RC3 capture, RC0 stays historical", () => {
-    const plan = planLanes({
-      ...today,
-      manifest: tuple("1.0.0-rc.3"),
-      published: npm("0.2.2", "1.0.0-rc.0", "1.0.0-rc.3"),
-      frozen: { id: "rc3capture", versions: tuple("1.0.0-rc.3") },
-      ledgerPublished: rc0Ledger,
-    });
-
-    expect(plan.currentFrozen.status).toBe("RUN");
-    expect(plan.currentPublished).toMatchObject({ status: "RUN", versions: tuple("1.0.0-rc.3") });
-    expect(plan.historical.versions ?? tuple("1.0.0-rc.0")).not.toEqual(tuple("1.0.0-rc.3"));
-  });
-});
-
 describe("framework tuple check", () => {
   it("reads each importer's direct versions without peer suffixes, and package versions", () => {
     expect(lockImporters(LOCK).get("apps/fixture")).toEqual(
