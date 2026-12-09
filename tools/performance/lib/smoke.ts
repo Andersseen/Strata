@@ -447,7 +447,7 @@ export async function hydrationSample({
 
   // 1. Normal load: phases, first interaction, destruction.
   const normal = await openTracked();
-  let sample: Partial<HydrationSample> = {};
+  let sample: Partial<HydrationSample>;
 
   try {
     const { page } = normal;

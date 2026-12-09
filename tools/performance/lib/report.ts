@@ -3,7 +3,6 @@ import type { BurstResult, ControllerCount, KeepAliveResult } from "./api-scale.
 import { ISLAND_COUNTS } from "./arms.ts";
 import type { ArmId, IslandCount } from "./arms.ts";
 import type { TargetResult } from "./bench.ts";
-import type { HydrationSample } from "./smoke.ts";
 import type { BuildMeasurement, Preset } from "./graph.ts";
 import {
   attribute,
@@ -16,6 +15,7 @@ import {
   spreadOf,
 } from "./metrics.ts";
 import type { Spread } from "./metrics.ts";
+import type { HydrationSample } from "./smoke.ts";
 
 /**
  * The structured JSON report of the full-stack performance baseline, its completeness

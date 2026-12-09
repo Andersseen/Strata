@@ -13,7 +13,7 @@ export default defineConfig(() => ({
     mainFields: ["module"],
   },
   ssr: {
-    noExternal: ["tslib"],
+    noExternal: ["tslib", "@strata-perf/widgets"],
   },
   plugins: [
     strataServerComponents({
