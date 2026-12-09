@@ -149,6 +149,17 @@ turn a build or a startup that used to pass into an error.
 Framework versions: move every framework package to the proposed tuple in one step. `@analogjs/router` moves
 from 2.8.1 to 2.9.8, the same line as the platform.
 
+### Migrating to the next candidate (after the versioned, unpublished `1.0.0-rc.2`)
+
+From the final audit closure ([report](research/final-audit-closure-rc2.md)). These corrections apply only to an
+application that opted in to the `/ssr` failure contract or builds with Analog.
+
+| You see                                                                                   | Why                                                                                                                                                                                                            | What to do                                                                                                                                  |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every server render answers 500 with `StrataSsrIntegrationError` ("another ErrorHandler") | An application `ErrorHandler` registered after `provideStrataSsrFailureHandler()` in the server config replaced it, so failed renders answered **HTTP 200** with an incomplete page in `1.0.0-rc.0` and 0.15.x | Keep your `ErrorHandler` in the browser config only, and receive server failures through `withStrataSsrFailureContract(render, { report })` |
+| Build warning naming one missing half of the SSR failure contract                         | The SSR build imports the wrapper without the provider, or the reverse; every render is refused at runtime                                                                                                     | Add the missing half                                                                                                                        |
+| The SSR failure contract warnings now appear in Analog builds                             | Analog 2.9.8's `build.rollupOptions.onwarn` drops every plugin warning; Strata now writes these through Vite's logger                                                                                          | Nothing new to do; act on the warning, or set `ssrFailureContract: "ignore"` on purpose                                                     |
+
 ## RC0 support contract
 
 Proposed 2026-11-06 and reviewed in #186 ([report](research/rc0-production-qualification.md),

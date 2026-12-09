@@ -227,7 +227,16 @@ describe("plugin: aliases and packages in the client environment", () => {
     (plugin.config as Hook).call({}, {}, { command: "build", mode: "production" });
     (plugin.configResolved as Hook).call({}, { resolve: { alias: aliases() }, environments: {} });
 
-    const context = (environment: string, importers: Record<string, string[]> = {}) => ({
+    type Info = {
+      importers?: string[];
+      dynamicImporters?: string[];
+      isEntry?: boolean;
+    };
+    const context = (
+      environment: string,
+      importers: Record<string, string[]> = {},
+      info: Record<string, Info> = {},
+    ) => ({
       environment: { name: environment },
       resolve: (source: string, importer: string) => {
         const [path, query] = source.split("?");
@@ -239,7 +248,7 @@ describe("plugin: aliases and packages in the client environment", () => {
           id: `${file.endsWith(".ts") ? file : `${file}.ts`}${query ? `?${query}` : ""}`,
         });
       },
-      getModuleInfo: (id: string) => ({ importers: importers[id] ?? [] }),
+      getModuleInfo: (id: string) => info[id] ?? { importers: importers[id] ?? [] },
       error(message: string): never {
         throw new Error(message);
       },
@@ -250,6 +259,23 @@ describe("plugin: aliases and packages in the client environment", () => {
         (plugin.resolveId as Hook).call(context("client", importers), source, importer, {}),
       resolveIdIn: (environment: string, source: string, importer: string) =>
         (plugin.resolveId as Hook).call(context(environment), source, importer, {}),
+      /** Like `resolveId`, with Rolldown's module info and import kind. */
+      resolveIdWith: (
+        source: string,
+        importer: string,
+        info: Record<string, Info>,
+        kind?: string,
+      ) =>
+        (plugin.resolveId as Hook).call(context("client", {}, info), source, importer, {
+          ...(kind ? { kind } : {}),
+        }) as Promise<string>,
+      /** Feeds one module's parsed imports, as Rolldown reports them while it parses. */
+      parsed: (id: string, importedIds: string[], dynamicallyImportedIds: string[] = []) =>
+        (plugin.moduleParsed as Hook).call(context("client"), {
+          id,
+          importedIds,
+          dynamicallyImportedIds,
+        }),
     };
   }
 
@@ -264,10 +290,95 @@ describe("plugin: aliases and packages in the client environment", () => {
           "Imported from: src/app/client-widget\\.ts",
           "Reason: it re-exports a server-only module: src/ui/index\\.ts → src/lib/data\\.ts → src/server/catalog\\.repository\\.ts[^\\n]*",
           "Import the browser-safe exports[^\\n]*",
-          "Import chain[^:]*: src/app/entry\\.ts → src/app/client-widget\\.ts → src/ui/index\\.ts",
+          "Import chain, from the outermost importer the bundler reported[^\\n]*",
+          "  1\\. src/app/entry\\.ts",
+          "  2\\. src/app/client-widget\\.ts \\(import\\)",
+          '  3\\. src/ui/index\\.ts \\(import "@/ui", through a Vite alias or tsconfig paths\\)  <- refused here',
+          "  4\\. src/lib/data\\.ts \\(re-export\\)",
+          "  5\\. src/server/catalog\\.repository\\.ts \\(re-export\\)  <- declares server-only",
+          "Boundary to correct: the import of src/ui/index\\.ts in src/app/client-widget\\.ts \\(step 2 to 3\\)\\.",
         ].join("\\n"),
       ),
     );
+  });
+
+  it("starts the chain at a build entry, labels dynamic imports and the import kind of the boundary", async () => {
+    const widget = abs("app/client-widget.ts");
+    const entry = abs("app/entry.ts");
+    const routes = abs("app/routes.ts");
+    const plugin = instance();
+
+    plugin.parsed(entry, [], [routes]);
+    plugin.parsed(routes, [widget]);
+
+    const message = await plugin
+      .resolveIdWith(
+        "../server/catalog.repository",
+        widget,
+        { [entry]: { isEntry: true } },
+        "dynamic-import",
+      )
+      .catch((error: Error) => error.message);
+
+    expect(message).toContain(
+      [
+        "Import chain, from an entry of the browser build (the shortest the bundler reported; ties broken by module id):",
+        "  1. src/app/entry.ts",
+        "  2. src/app/routes.ts (dynamic import)",
+        "  3. src/app/client-widget.ts (import)",
+        '  4. src/server/catalog.repository.ts (dynamic import "../server/catalog.repository")  <- refused here, declares server-only',
+        "Boundary to correct: the import of src/server/catalog.repository.ts in src/app/client-widget.ts (step 3 to 4).",
+      ].join("\n"),
+    );
+  });
+
+  it("reports the shortest chain to an entry, the same whatever order the importers were parsed in", async () => {
+    const widget = abs("app/client-widget.ts");
+    const entry = abs("app/entry.ts");
+    const [a, b, long1, long2] = ["app/a.ts", "app/b.ts", "app/l1.ts", "app/l2.ts"].map(abs);
+    const messages: string[] = [];
+
+    for (const order of [
+      [a!, b!, long2!],
+      [long2!, b!, a!],
+    ]) {
+      const plugin = instance();
+
+      // entry → a → widget, entry → b → widget, entry → l1 → l2 → widget
+      plugin.parsed(entry, [a!, b!, long1!]);
+      plugin.parsed(long1!, [long2!]);
+      for (const parent of order) plugin.parsed(parent, [widget]);
+
+      messages.push(
+        await plugin
+          .resolveIdWith("../server/catalog.repository", widget, { [entry]: { isEntry: true } })
+          .catch((error: Error) => error.message),
+      );
+    }
+
+    expect(messages[0]).toBe(messages[1]);
+    expect(messages[0]).toContain(
+      "  1. src/app/entry.ts\n  2. src/app/a.ts (import)\n  3. src/app/client-widget.ts (import)\n",
+    );
+  });
+
+  it("says when the chain stops at its limit instead of presenting a partial chain as complete", async () => {
+    const plugin = instance();
+    const chain = Array.from({ length: 20 }, (_, i) =>
+      abs(`app/c${String(i).padStart(2, "0")}.ts`),
+    );
+
+    for (let i = 0; i + 1 < chain.length; i++) plugin.parsed(chain[i]!, [chain[i + 1]!]);
+
+    const message = await plugin
+      .resolveIdWith("../server/catalog.repository", chain.at(-1)!, {})
+      .catch((error: Error) => error.message);
+
+    expect(message).toContain(
+      "Import chain, from where the search stopped at its limit (the chain begins higher):",
+    );
+    expect(message).toContain("  1. src/app/c07.ts\n");
+    expect(message).not.toContain("src/app/c06.ts");
   });
 
   it("rejects a direct alias import and a tsconfig-paths import of the repository", async () => {

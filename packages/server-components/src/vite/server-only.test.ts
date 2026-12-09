@@ -10,6 +10,7 @@ import {
   createInstalledFacts,
   emittedServerOnly,
   findServerOnlyChain,
+  mayHoldServerOnlyFacts,
   reExportChain,
   scanServerOnlyModules,
   serverOnlyFacts,
@@ -89,6 +90,50 @@ describe("serverOnlyFacts", () => {
       "./mixed",
       "./side-effect",
     ]);
+  });
+});
+
+describe("mayHoldServerOnlyFacts", () => {
+  // Every form serverOnlyFacts accepts, written the ways a parser accepts them.
+  const findable = [
+    MARK,
+    `import '${SERVER_ONLY_SPECIFIER}'`,
+    `import"${SERVER_ONLY_SPECIFIER}";`,
+    `import /* why */ "${SERVER_ONLY_SPECIFIER}";`,
+    `import // why\n  "${SERVER_ONLY_SPECIFIER}";`,
+    `import "\\u0040strata-sc/server-components/server-only";`,
+    `import "@strata-sc/server-components/server\\x2Donly";`,
+    `export * from "./a";`,
+    `export*from"./a"`,
+    `export * as ns from "./a";`,
+    `export { a } from "./a";`,
+    `export {\n  a,\n  b,\n} from "./a";`,
+    `export /* re */ { a } from "./a";`,
+    `export // re\n{ a } from "./a";`,
+    `export { type A, b } from "./a";`,
+    `const x = 1;\nexport{x as y}from"./a";`,
+  ];
+
+  it("accepts every source in which serverOnlyFacts finds an assertion or a re-export", () => {
+    for (const text of findable) {
+      const facts = serverOnlyFacts("/m.ts", text);
+
+      expect(facts.asserted || facts.reExports.length > 0, text).toBe(true);
+      expect(mayHoldServerOnlyFacts(text), text).toBe(true);
+    }
+  });
+
+  it("rejects ordinary modules, which are then never parsed", () => {
+    for (const text of [
+      `import { a } from "./a";\nexport class A { b = Array.from(a); }`,
+      `export const x = 1;\nexport function f() {}\nexport default class {}`,
+      `export type { A } from "./a";`,
+      `export type * from "./a";`,
+      `const m = await import("./a");`,
+    ]) {
+      expect(serverOnlyFacts("/m.ts", text)).toEqual({ asserted: false, reExports: [] });
+      expect(mayHoldServerOnlyFacts(text), text).toBe(false);
+    }
   });
 });
 

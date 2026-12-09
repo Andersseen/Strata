@@ -159,6 +159,14 @@ export function provideStrataSsrFailureHandler<Response extends object>(
           "provideStrataSsrFailureHandler() is rendering outside a compatible withStrataSsrFailureContract(): wrap the server render, and install one version of @strata-sc/server-components.",
         );
       }
+      // Connecting proves this provider is in the render, not that its handler is the one Angular
+      // reports to: an ErrorHandler registered after it replaces it, and a failed render would then
+      // look healthy. Only the handler this provider installed may connect.
+      if (!(inject(ErrorHandler) instanceof StrataSsrFailureErrorHandler)) {
+        throw integrationError(
+          "another ErrorHandler replaced provideStrataSsrFailureHandler() in the server application config, so a failed render could not be reported: remove it from the server config (keep it in the browser config) and receive server failures through withStrataSsrFailureContract(render, { report }).",
+        );
+      }
       contract.connect();
     }),
   ]);

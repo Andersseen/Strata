@@ -12,8 +12,9 @@ import { dirname, join, resolve } from "node:path";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isSsrContractEntry, ssrContractWarning, strataServerComponents } from "./plugin.js";
+import { strataServerComponents } from "./plugin.js";
 import { SERVER_ONLY_SPECIFIER } from "./server-only.js";
+import { isSsrContractEntry, ssrContractHalfWarning, ssrContractWarning } from "./ssr-contract.js";
 
 /**
  * The browser-graph firewall at the plugin's hooks, over a real temporary
@@ -260,6 +261,10 @@ describe("browser-graph firewall", () => {
         "Imported from: src/app/island.ts",
         `Reason: the module declares \`${MARK}\`.`,
         "Move the dependency behind the Server Component boundary (use it only from a @ServerComponent() or the server-owned components it renders, and pass plain data to the island through [strataClient]), or remove the browser import.",
+        "Import chain, from the outermost importer the bundler reported (the chain may begin higher):",
+        "  1. src/app/island.ts",
+        '  2. src/app/repository.ts (import "./repository")  <- refused here, declares server-only',
+        "Boundary to correct: the import of src/app/repository.ts in src/app/island.ts (step 1 to 2).",
       ].join("\n"),
     );
   });
@@ -786,7 +791,13 @@ describe("SSR failure contract import check", () => {
   /** One `ssr` environment build: the modules it parsed, then `buildEnd`. Returns its warnings. */
   async function ssrBuild(
     imports: readonly string[],
-    options: { enabled?: boolean; ssrFailureContract?: "warn" | "ignore"; error?: Error } = {},
+    options: {
+      enabled?: boolean;
+      ssrFailureContract?: "warn" | "ignore";
+      error?: Error;
+      /** Code of further modules that import the installed entry, as Rolldown reports them. */
+      codes?: readonly string[];
+    } = {},
   ): Promise<string[]> {
     const instance = strataServerComponents({
       root,
@@ -805,10 +816,57 @@ describe("SSR failure contract import check", () => {
       importedIds: imports,
       dynamicallyImportedIds: [],
     });
+    for (const [index, code] of (options.codes ?? []).entries()) {
+      (instance.moduleParsed as Hook).call(context, {
+        id: join(root, "src", `module-${String(index)}.ts`),
+        importedIds: [INSTALLED],
+        dynamicallyImportedIds: [],
+        code,
+      });
+    }
     await ((instance.buildEnd as Hook).call(context, options.error) as Promise<void>);
 
     return warnings;
   }
+
+  const WRAP = 'import { withStrataSsrFailureContract } from "@strata-sc/server-components/ssr";';
+  const PROVIDE =
+    'import { provideStrataSsrFailureHandler as provide } from "@strata-sc/server-components/ssr";';
+
+  it("names the missing half when the SSR graph imports exactly one of the two", async () => {
+    expect(await ssrBuild([], { codes: [WRAP] })).toEqual([ssrContractHalfWarning("provider")]);
+    expect(await ssrBuild([], { codes: [PROVIDE] })).toEqual([ssrContractHalfWarning("wrapper")]);
+    expect(await ssrBuild([], { codes: [WRAP, PROVIDE] })).toEqual([]);
+    expect(
+      await ssrBuild([], {
+        codes: [
+          WRAP,
+          'export { provideStrataSsrFailureHandler } from "@strata-sc/server-components/ssr";',
+        ],
+      }),
+    ).toEqual([]);
+    expect(await ssrBuild([], { codes: [PROVIDE], ssrFailureContract: "ignore" })).toEqual([]);
+  });
+
+  it("makes no claim about halves when a module names the entry without listing names", async () => {
+    for (const code of [
+      'import * as ssr from "@strata-sc/server-components/ssr";',
+      'export * from "@strata-sc/server-components/ssr";',
+      'const ssr = await import("@strata-sc/server-components/ssr");',
+      'import { withStrataSsrFailureContract } from "#ssr-alias";',
+    ]) {
+      expect(await ssrBuild([], { codes: [PROVIDE, code] }), code).toEqual([]);
+    }
+  });
+
+  it("says what it read and what it cannot know about halves", () => {
+    const warning = ssrContractHalfWarning("wrapper");
+
+    expect(warning).toContain("imports provideStrataSsrFailureHandler()");
+    expect(warning).toContain("no module in it imports withStrataSsrFailureContract()");
+    expect(warning).toContain("every server render is refused at runtime with a generic HTTP 500");
+    expect(warning).toContain("an import does not prove that a half runs");
+  });
 
   it("warns once when the SSR graph has Server Components and never imports the entry", async () => {
     const warnings = await ssrBuild([join(app, "product.server-component.ts")]);
@@ -901,6 +959,31 @@ describe("SSR failure contract import check", () => {
     expect(warnings).toEqual([]);
     await build([]);
     expect(warnings).toHaveLength(1);
+  });
+
+  it("warns through Vite's logger, which a host's swallowing onwarn cannot drop", async () => {
+    // Analog 2.9.8 sets a `build.rollupOptions.onwarn` that never forwards, so
+    // `this.warn` is lost in an Analog production build; the logger is not.
+    const instance = plugin();
+    const logged: string[] = [];
+    const rollupWarnings: string[] = [];
+    const context = {
+      ...hookContext("ssr"),
+      environment: { name: "ssr", logger: { warn: (message: string) => logged.push(message) } },
+      warn: (message: string) => rollupWarnings.push(message),
+    };
+
+    (instance.config as Hook).call({}, {}, { command: "build", mode: "production" });
+    (instance.buildStart as Hook).call(context);
+    (instance.moduleParsed as Hook).call(context, {
+      id: join(root, "src", "main.server.ts"),
+      importedIds: [join(app, "product.server-component.ts")],
+      dynamicallyImportedIds: [],
+    });
+    await ((instance.buildEnd as Hook).call(context) as Promise<void>);
+
+    expect(logged).toEqual([ssrContractWarning(1)]);
+    expect(rollupWarnings).toEqual([]);
   });
 
   it("refuses an unknown option value instead of silently not warning", () => {

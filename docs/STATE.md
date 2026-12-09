@@ -1,5 +1,17 @@
 # Current implementation audit
 
+## Final audit closure (2026-12-09, branch `stabilize/rc2-final-audit-closure`)
+
+[Report](research/final-audit-closure-rc2.md). Unpublished; RC0 is unchanged; GA stays NO-GO.
+
+- **Packages (server-components, patch):** the server-only diagnostic prints the whole import chain,
+  deterministically, and the source scan parses far fewer modules; the `/ssr` provider refuses a server config in
+  which another `ErrorHandler` replaced it (it answered 200 for failed renders before); the build warns when only
+  one `/ssr` half is imported, and the SSR warnings now reach the terminal under Analog.
+- **Lanes:** `pnpm release:lanes` separates the current source-packed, current published, current frozen and
+  historical `1.0.0-rc.0` lanes; Extended runs only what is available and says why the rest is not.
+- **Versions:** `main` is at `1.0.0-rc.2` (unpublished, as is rc.1); the next proposal is `1.0.0-rc.3`.
+
 ## RC1 final product stabilization (2026-12-08, branch `stabilize/rc1-final-product-stabilization`)
 
 [Report](research/rc1-final-product-stabilization.md). Unpublished; RC0 is unchanged; GA stays NO-GO.

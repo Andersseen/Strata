@@ -26,8 +26,14 @@ import { BUILD_ID_DEFINE, isValidBuildId } from "../runtime/build-identity.js";
 import { RUNTIME_PACKAGE, validateExternalClientComponents } from "./analyze.js";
 import type { ExternalClientComponent } from "./analyze.js";
 import { aotIntegrityMessage, inspectCompiledModule } from "./aot-integrity.js";
-import { browserGraphError, displayPath } from "./diagnostics.js";
-import type { BrowserForbidden, BrowserGraphContext, ImportChain } from "./diagnostics.js";
+import { NO_CHAIN, browserGraphError, displayPath, edgeOfKind } from "./diagnostics.js";
+import type {
+  BrowserForbidden,
+  BrowserGraphContext,
+  ChainStep,
+  ImportChain,
+  ImportEdge,
+} from "./diagnostics.js";
 import {
   EMPTY_GRAPH,
   buildServerComponentGraph,
@@ -53,6 +59,12 @@ import {
   emittedServerOnly,
   findServerOnlyChain,
 } from "./server-only.js";
+import {
+  contractHalvesIn,
+  isSsrContractEntry,
+  ssrContractHalfWarning,
+  ssrContractWarning,
+} from "./ssr-contract.js";
 
 /**
  * Experimental build transform of the server-component graph
@@ -211,6 +223,14 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
   }
   /** Set when a module of this build's `ssr` environment imports the SSR failure contract entry. */
   let ssrContractImported = false;
+  /**
+   * The contract halves the `ssr` environment's modules name in their imports of the entry, or
+   * `undefined` once one of them imports it in a way that names nothing (no claim is made then).
+   */
+  let ssrHalves: { wrapper: boolean; provider: boolean } | undefined = {
+    wrapper: false,
+    provider: false,
+  };
   const root = resolve(options.root);
   const sourceDir = join(root, options.sourceDir);
   const generatedDir = join(root, options.generatedDir);
@@ -229,13 +249,13 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
   let pending: PendingReload | undefined;
   const passes = new Map<string, Pass>();
   /**
-   * Production builds only: first parent of each module in the `client`
-   * environment, recorded as modules are parsed, because the bundler does not
-   * report a module's importers until its graph is linked, which is after the
-   * diagnostic is needed. One build's worth of edges, dropped at the next
-   * `buildStart`; the dev server uses its own module graph instead.
+   * Production builds only: every importer of each module in the `client`
+   * environment and how it imports it, recorded as modules are parsed, because
+   * the bundler does not report a module's importers until its graph is linked,
+   * which is after the diagnostic is needed. One build's worth of edges,
+   * dropped at the next `buildStart`; the dev server uses its own module graph.
    */
-  const parents = new Map<string, string>();
+  const parents = new Map<string, Map<string, ImportEdge>>();
   /** Vite's resolver for the graph checks, without the dev server's rewrite to optimized chunks. */
   let resolveModule: ReturnType<typeof createIdResolver> | undefined;
   /** Optimized chunks live here: bundler output, not a package module. */
@@ -386,13 +406,18 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
       // sourceDir is stopped at its own import site below. Reaching this means
       // one the pre-scan never saw (outside sourceDir) is being loaded.
       if (source === SERVER_ONLY_SPECIFIER) {
+        // The importer is the refused module: it is the one that asserts.
+        const chain = chainTo(this, importer, parents);
+        const above: ImportChain = { ...chain, steps: chain.steps.slice(0, -1) };
+
         this.error(
           browserGraphError(
             { kind: "server-only-specifier" },
             importer,
-            firstImporter(this, importer, parents),
+            above.steps.at(-1)?.id,
             context,
-            importChain(this, importer, parents).slice(0, -1),
+            above,
+            { edge: chain.steps.at(-1)?.edge },
           ),
         );
       }
@@ -419,7 +444,8 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
               `${file}${source.slice(stripQuery(source).length)}`,
               importer,
               context,
-              importChain(this, importer, parents),
+              chainTo(this, importer, parents),
+              { specifier: source, edge: edgeOfKind(resolveOptions.kind) },
             ),
           );
         }
@@ -460,7 +486,12 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
           resolved.id,
           importer,
           context,
-          importChain(this, importer, parents),
+          chainTo(this, importer, parents),
+          {
+            specifier: source,
+            edge: edgeOfKind(resolveOptions.kind),
+            aliased: !source.startsWith(".") && !source.startsWith("/"),
+          },
         ),
       );
     },
@@ -476,15 +507,16 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
       const forbidden = forbiddenIn(id);
 
       if (forbidden) {
-        const importer = firstImporter(this, id, parents);
+        const into = importersOf(this, id, parents)[0];
 
         this.error(
           browserGraphError(
             forbidden,
             id,
-            importer,
+            into?.id,
             context,
-            importer ? importChain(this, importer, parents) : [],
+            into ? chainTo(this, into.id, parents) : NO_CHAIN,
+            { edge: into?.edge },
           ),
         );
       }
@@ -639,6 +671,26 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
     if (wait) await new Promise<void>((_resolve) => drainWaiters.push(_resolve));
   };
 
+  /**
+   * A build-time warning the developer must see. Rollup's `onwarn` is not a
+   * reliable channel: Analog 2.9.8 installs a `build.rollupOptions.onwarn`
+   * that never forwards to the default handler, so every plugin `this.warn`
+   * of an Analog production build is dropped. Vite's own logger is not
+   * filtered by it, and honours `logLevel` and `customLogger`.
+   */
+  const warnBuild = (
+    context: {
+      readonly environment?: { readonly logger?: { warn(message: string): void } };
+      warn(message: string): void;
+    },
+    message: string,
+  ): void => {
+    const logger = context.environment?.logger;
+
+    if (logger) logger.warn(message);
+    else context.warn(message);
+  };
+
   return {
     name: PLUGIN_NAME,
     enforce: "pre",
@@ -733,7 +785,10 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         parents.clear();
         walks.clear();
       }
-      if (this.environment?.name === "ssr") ssrContractImported = false;
+      if (this.environment?.name === "ssr") {
+        ssrContractImported = false;
+        ssrHalves = { wrapper: false, provider: false };
+      }
       if (building && this.environment) activeBuilds.add(this.environment.name);
     },
 
@@ -757,7 +812,18 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         graph.bySource.size > 0 &&
         !ssrContractImported
       ) {
-        this.warn(ssrContractWarning(graph.bySource.size));
+        warnBuild(this, ssrContractWarning(graph.bySource.size));
+      } else if (
+        !error &&
+        enabled &&
+        building &&
+        this.environment?.name === "ssr" &&
+        ssrFailureContract !== "ignore" &&
+        ssrContractImported &&
+        ssrHalves !== undefined &&
+        ssrHalves.wrapper !== ssrHalves.provider
+      ) {
+        warnBuild(this, ssrContractHalfWarning(ssrHalves.wrapper ? "provider" : "wrapper"));
       }
       await leaveBuild(this.environment?.name);
     },
@@ -807,12 +873,29 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         [...info.importedIds, ...info.dynamicallyImportedIds].some(isSsrContractEntry)
       ) {
         ssrContractImported = true;
+
+        const halves = contractHalvesIn(info.code);
+
+        ssrHalves =
+          halves && ssrHalves
+            ? {
+                wrapper: ssrHalves.wrapper || halves.wrapper,
+                provider: ssrHalves.provider || halves.provider,
+              }
+            : undefined;
       }
       if (!enabled || this.environment?.name !== "client") return;
 
-      for (const child of [...info.importedIds, ...info.dynamicallyImportedIds]) {
-        if (!parents.has(child)) parents.set(child, info.id);
-      }
+      const record = (child: string, edge: ImportEdge): void => {
+        let importers = parents.get(child);
+
+        if (!importers) parents.set(child, (importers = new Map<string, ImportEdge>()));
+        // A module imported both ways is reported as the static import, which loads it first.
+        if (!importers.has(info.id) || edge === "import") importers.set(info.id, edge);
+      };
+
+      for (const child of info.dynamicallyImportedIds) record(child, "dynamic import");
+      for (const child of info.importedIds) record(child, "import");
     },
 
     /**
@@ -889,96 +972,115 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
   };
 }
 
-/**
- * Who imported `id`, for the diagnostic. Rollup's `getModuleInfo` knows during a
- * build; the dev server throws on `importers`, so it asks its own module graph.
- */
-const SSR_CONTRACT_SPECIFIER = "@strata-sc/server-components/ssr";
-
-/**
- * Whether a resolved import is the SSR failure contract entry: the bare specifier when the SSR
- * build keeps the package external, otherwise the entry file of an installed or linked copy.
- */
-export function isSsrContractEntry(id: string): boolean {
-  const file = stripQuery(id).replaceAll("\\", "/");
-
-  return (
-    file === SSR_CONTRACT_SPECIFIER ||
-    /\/server-components\/dist\/fesm2022\/ssr\/index\.js$/.test(file)
-  );
-}
-
-/** Says what the build saw, and no more: it read imports, not behaviour. */
-export function ssrContractWarning(serverComponents: number): string {
-  return (
-    `[strata] This SSR build contains ${String(serverComponents)} Server Component${
-      serverComponents === 1 ? "" : "s"
-    } and no module in it imports "${SSR_CONTRACT_SPECIFIER}". ` +
-    "That entry is the opt-in SSR failure contract: with it, a render that reports an unexpected " +
-    "error answers a generic HTTP 500 instead of the host framework's own response (under Analog, " +
-    "HTTP 200 with an incomplete page). This is a statement about the imports of this build. The " +
-    "build does not know whether the application handles render failures another way, and an " +
-    "import alone would not prove the contract is wired completely: an incomplete wiring is refused " +
-    "at runtime, on the request. To opt in, wrap the server render with " +
-    "withStrataSsrFailureContract() and add provideStrataSsrFailureHandler() to the server " +
-    'application config. To keep the host behaviour, set ssrFailureContract: "ignore".'
-  );
-}
-
-function firstImporter(
-  plugin: PluginContext,
-  id: string,
-  parents: ReadonlyMap<string, string>,
-): string | undefined {
-  return importersOf(plugin, id, parents)[0];
-}
-
-/** Upward steps of an import chain a diagnostic follows before it stops. */
+/** Steps a diagnostic's chain may have above the refused module. */
 const MAX_CHAIN = 12;
+/** Modules the upward search visits before it settles for what it has. */
+const MAX_CHAIN_VISITS = 2_048;
 
-/**
- * The chain of importers above `id`, outermost first and ending at `id`,
- * following the first importer the bundler knows at each step. It stops at an
- * unknown importer, at a cycle and after {@link MAX_CHAIN} steps, so the
- * result is a true prefix of what the bundler knows, never an invention. Under
- * the dev server's optimized dependencies the original importers of a
- * package's internal modules are collapsed into one chunk and are not here.
- */
-function importChain(
-  plugin: PluginContext,
-  id: string,
-  parents: ReadonlyMap<string, string>,
-): ImportChain {
-  const chain = [id];
-
-  for (let current = id; chain.length <= MAX_CHAIN;) {
-    const next = importersOf(plugin, current, parents)[0];
-
-    if (next === undefined || chain.includes(next)) break;
-
-    chain.unshift(next);
-    current = next;
-  }
-
-  return chain;
+interface Importer {
+  readonly id: string;
+  readonly edge?: ImportEdge | undefined;
 }
 
+/**
+ * The known importers of `id`, sorted by id so a diagnostic does not depend on
+ * the order a concurrent bundler parsed them in. A build asks Rolldown and the
+ * edges recorded while parsing; the dev server throws on `getModuleInfo`
+ * importers, so it asks its own module graph, which does not say how.
+ */
 function importersOf(
   plugin: PluginContext,
   id: string,
-  parents: ReadonlyMap<string, string>,
-): readonly string[] {
-  try {
-    const known = plugin.getModuleInfo(id)?.importers ?? [];
-    const parent = parents.get(id);
+  parents: ReadonlyMap<string, ReadonlyMap<string, ImportEdge>>,
+): readonly Importer[] {
+  const found = new Map<string, ImportEdge | undefined>();
 
-    return known.length > 0 ? known : parent === undefined ? [] : [parent];
+  try {
+    const info = plugin.getModuleInfo(id);
+
+    for (const [parent, edge] of parents.get(id) ?? []) found.set(parent, edge);
+    for (const parent of info?.importers ?? []) if (!found.has(parent)) found.set(parent, "import");
+    for (const parent of info?.dynamicImporters ?? []) {
+      if (!found.has(parent)) found.set(parent, "dynamic import");
+    }
   } catch {
     const graph = (plugin.environment as Partial<DevEnvironment>).moduleGraph;
-    const importers = graph?.getModuleById(id)?.importers;
 
-    return importers ? [...importers].flatMap((node) => (node.id ? [node.id] : [])) : [];
+    for (const node of graph?.getModuleById(id)?.importers ?? []) {
+      if (node.id) found.set(node.id, undefined);
+    }
   }
+
+  return [...found]
+    .map(([parent, edge]) => ({ id: parent, edge }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+function isEntryModule(plugin: PluginContext, id: string): boolean {
+  try {
+    return plugin.getModuleInfo(id)?.isEntry === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The chain from the browser build down to `id`, ending at `id`: breadth-first
+ * upward over the importers the bundler reported, so it is a shortest chain to
+ * the nearest entry, with ties broken by module id. Without an entry in reach
+ * it ends at the nearest module with no reported importer, and failing that at
+ * the search limit; {@link ImportChain.start} says which. Every step is an edge
+ * the bundler reported. Under the dev server's optimized dependencies a
+ * package's internal modules are collapsed into one chunk and are not here.
+ */
+function chainTo(
+  plugin: PluginContext,
+  id: string,
+  parents: ReadonlyMap<string, ReadonlyMap<string, ImportEdge>>,
+): ImportChain {
+  /** Module → the step below it on the way to `id`, and how it imports that step. */
+  const below = new Map<
+    string,
+    { readonly child?: string; readonly edge?: ImportEdge | undefined }
+  >([[id, {}]]);
+  const depth = new Map([[id, 0]]);
+  const queue = [id];
+  let root: string | undefined;
+  let deepest = id;
+
+  const stepsFrom = (top: string, start: ImportChain["start"]): ImportChain => {
+    const steps: ChainStep[] = [{ id: top }];
+
+    for (let at = below.get(top); at?.child !== undefined; at = below.get(at.child)) {
+      steps.push({ id: at.child, edge: at.edge });
+    }
+
+    return { steps, start };
+  };
+
+  for (const current of queue) {
+    if (isEntryModule(plugin, current)) return stepsFrom(current, "entry");
+
+    const importers = importersOf(plugin, current, parents);
+    const level = depth.get(current) ?? 0;
+
+    if (importers.length === 0) {
+      root ??= current;
+      continue;
+    }
+    if (level >= MAX_CHAIN) continue;
+
+    for (const importer of importers) {
+      if (below.has(importer.id) || below.size >= MAX_CHAIN_VISITS) continue;
+
+      below.set(importer.id, { child: current, edge: importer.edge });
+      depth.set(importer.id, level + 1);
+      queue.push(importer.id);
+      if (level + 1 > (depth.get(deepest) ?? 0)) deepest = importer.id;
+    }
+  }
+
+  return root !== undefined ? stepsFrom(root, "root") : stepsFrom(deepest, "limit");
 }
 
 /**
