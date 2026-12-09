@@ -59,6 +59,12 @@ import {
   emittedServerOnly,
   findServerOnlyChain,
 } from "./server-only.js";
+import {
+  contractHalvesIn,
+  isSsrContractEntry,
+  ssrContractHalfWarning,
+  ssrContractWarning,
+} from "./ssr-contract.js";
 
 /**
  * Experimental build transform of the server-component graph
@@ -217,6 +223,14 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
   }
   /** Set when a module of this build's `ssr` environment imports the SSR failure contract entry. */
   let ssrContractImported = false;
+  /**
+   * The contract halves the `ssr` environment's modules name in their imports of the entry, or
+   * `undefined` once one of them imports it in a way that names nothing (no claim is made then).
+   */
+  let ssrHalves: { wrapper: boolean; provider: boolean } | undefined = {
+    wrapper: false,
+    provider: false,
+  };
   const root = resolve(options.root);
   const sourceDir = join(root, options.sourceDir);
   const generatedDir = join(root, options.generatedDir);
@@ -657,6 +671,26 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
     if (wait) await new Promise<void>((_resolve) => drainWaiters.push(_resolve));
   };
 
+  /**
+   * A build-time warning the developer must see. Rollup's `onwarn` is not a
+   * reliable channel: Analog 2.9.8 installs a `build.rollupOptions.onwarn`
+   * that never forwards to the default handler, so every plugin `this.warn`
+   * of an Analog production build is dropped. Vite's own logger is not
+   * filtered by it, and honours `logLevel` and `customLogger`.
+   */
+  const warnBuild = (
+    context: {
+      readonly environment?: { readonly logger?: { warn(message: string): void } };
+      warn(message: string): void;
+    },
+    message: string,
+  ): void => {
+    const logger = context.environment?.logger;
+
+    if (logger) logger.warn(message);
+    else context.warn(message);
+  };
+
   return {
     name: PLUGIN_NAME,
     enforce: "pre",
@@ -751,7 +785,10 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         parents.clear();
         walks.clear();
       }
-      if (this.environment?.name === "ssr") ssrContractImported = false;
+      if (this.environment?.name === "ssr") {
+        ssrContractImported = false;
+        ssrHalves = { wrapper: false, provider: false };
+      }
       if (building && this.environment) activeBuilds.add(this.environment.name);
     },
 
@@ -775,7 +812,18 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         graph.bySource.size > 0 &&
         !ssrContractImported
       ) {
-        this.warn(ssrContractWarning(graph.bySource.size));
+        warnBuild(this, ssrContractWarning(graph.bySource.size));
+      } else if (
+        !error &&
+        enabled &&
+        building &&
+        this.environment?.name === "ssr" &&
+        ssrFailureContract !== "ignore" &&
+        ssrContractImported &&
+        ssrHalves !== undefined &&
+        ssrHalves.wrapper !== ssrHalves.provider
+      ) {
+        warnBuild(this, ssrContractHalfWarning(ssrHalves.wrapper ? "provider" : "wrapper"));
       }
       await leaveBuild(this.environment?.name);
     },
@@ -825,6 +873,16 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
         [...info.importedIds, ...info.dynamicallyImportedIds].some(isSsrContractEntry)
       ) {
         ssrContractImported = true;
+
+        const halves = contractHalvesIn(info.code);
+
+        ssrHalves =
+          halves && ssrHalves
+            ? {
+                wrapper: ssrHalves.wrapper || halves.wrapper,
+                provider: ssrHalves.provider || halves.provider,
+              }
+            : undefined;
       }
       if (!enabled || this.environment?.name !== "client") return;
 
@@ -912,38 +970,6 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
 
     ...browserGraph,
   };
-}
-
-const SSR_CONTRACT_SPECIFIER = "@strata-sc/server-components/ssr";
-
-/**
- * Whether a resolved import is the SSR failure contract entry: the bare specifier when the SSR
- * build keeps the package external, otherwise the entry file of an installed or linked copy.
- */
-export function isSsrContractEntry(id: string): boolean {
-  const file = stripQuery(id).replaceAll("\\", "/");
-
-  return (
-    file === SSR_CONTRACT_SPECIFIER ||
-    /\/server-components\/dist\/fesm2022\/ssr\/index\.js$/.test(file)
-  );
-}
-
-/** Says what the build saw, and no more: it read imports, not behaviour. */
-export function ssrContractWarning(serverComponents: number): string {
-  return (
-    `[strata] This SSR build contains ${String(serverComponents)} Server Component${
-      serverComponents === 1 ? "" : "s"
-    } and no module in it imports "${SSR_CONTRACT_SPECIFIER}". ` +
-    "That entry is the opt-in SSR failure contract: with it, a render that reports an unexpected " +
-    "error answers a generic HTTP 500 instead of the host framework's own response (under Analog, " +
-    "HTTP 200 with an incomplete page). This is a statement about the imports of this build. The " +
-    "build does not know whether the application handles render failures another way, and an " +
-    "import alone would not prove the contract is wired completely: an incomplete wiring is refused " +
-    "at runtime, on the request. To opt in, wrap the server render with " +
-    "withStrataSsrFailureContract() and add provideStrataSsrFailureHandler() to the server " +
-    'application config. To keep the host behaviour, set ssrFailureContract: "ignore".'
-  );
 }
 
 /** Steps a diagnostic's chain may have above the refused module. */

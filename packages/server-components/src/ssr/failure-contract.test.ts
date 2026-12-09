@@ -436,6 +436,82 @@ describe("integration integrity", () => {
     expect(String(log.mock.calls[0]![0])).not.toContain(PRIVATE);
   });
 
+  it("an application ErrorHandler registered after the provider cannot turn a failed render into HTTP 200", async () => {
+    class ApplicationErrorHandler extends ErrorHandler {
+      readonly seen: unknown[] = [];
+      override handleError(error: unknown): void {
+        this.seen.push(error);
+      }
+    }
+    let application: ApplicationErrorHandler | undefined;
+    const reports: StrataSsrFailure[] = [];
+    const render = withStrataSsrFailureContract(
+      (_url: string, _document: string, ctx: Context): Promise<string> => {
+        const injector = createEnvironmentInjector(
+          [
+            { provide: RESPONSE, useValue: ctx.res },
+            provideStrataSsrFailureHandler(RESPONSE),
+            // Later providers win: the application's own handler replaces Strata's.
+            { provide: ErrorHandler, useClass: ApplicationErrorHandler },
+          ],
+          Injector.NULL as EnvironmentInjector,
+        );
+        try {
+          application = injector.get(ErrorHandler) as ApplicationErrorHandler;
+          application.handleError(new Error(PRIVATE));
+          return Promise.resolve("<html>half</html>");
+        } finally {
+          injector.destroy();
+        }
+      },
+      { report: (failure) => reports.push(failure) },
+    );
+    const ctx = context();
+
+    const html = await render("/", "", ctx);
+
+    // The initializer refuses the render before the application handler is ever reached.
+    expect(application).toBeUndefined();
+    expect(ctx.res.statusCode).toBe(500);
+    expect(ctx.res.getHeader("cache-control")).toBe("no-store");
+    expect(html).toBe(STRATA_SSR_FAILURE_DOCUMENT);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      phase: "rejection",
+      errorNames: ["StrataSsrIntegrationError"],
+    });
+    expect(String((reports[0]!.errors[0] as Error).message)).toMatch(
+      /another ErrorHandler replaced/,
+    );
+  });
+
+  it("an application ErrorHandler registered before the provider is replaced, and failures still answer 500", async () => {
+    class ApplicationErrorHandler extends ErrorHandler {}
+    const render = withStrataSsrFailureContract(
+      (_url: string, _document: string, ctx: Context): Promise<string> => {
+        const injector = createEnvironmentInjector(
+          [
+            { provide: RESPONSE, useValue: ctx.res },
+            { provide: ErrorHandler, useClass: ApplicationErrorHandler },
+            provideStrataSsrFailureHandler(RESPONSE),
+          ],
+          Injector.NULL as EnvironmentInjector,
+        );
+        try {
+          injector.get(ErrorHandler).handleError(new Error(PRIVATE));
+          return Promise.resolve("<html>half</html>");
+        } finally {
+          injector.destroy();
+        }
+      },
+      { report: () => {} },
+    );
+    const ctx = context();
+
+    await expect(render("/", "", ctx)).resolves.toBe(STRATA_SSR_FAILURE_DOCUMENT);
+    expect(ctx.res.statusCode).toBe(500);
+  });
+
   it("refuses a provider given the wrong response token", async () => {
     const WRONG = new InjectionToken<FakeResponse>("WRONG");
     const render = withStrataSsrFailureContract(

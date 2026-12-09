@@ -1206,6 +1206,7 @@ request instead of answering HTTP 200 for a failed page in production:
 | Two copies of the package, this protocol (a shared library, a peer variant)                 | works: both halves use the request's own slot              |
 | Wrapper without the provider, or the provider given the wrong token                         | refused: HTTP 500, phase `integration`                     |
 | Provider without the wrapper                                                                | refused: the bootstrap rejects, the host answers its error |
+| An application `ErrorHandler` registered after the provider in the server config            | refused: HTTP 500, phase `integration`                     |
 | A copy older than this protocol (`@strata-sc/server-components` ≤ 0.16) next to a newer one | refused: HTTP 500                                          |
 
 A copy that loads its own second `@angular/core` (a library left external to the SSR bundle) cannot reach
@@ -1218,8 +1219,14 @@ finished documents counts as a render no handler took part in.
 
 Not covered: streaming SSR (`renderStream`) and anything after the response is committed; errors after
 hydration in the browser (they are Angular's and yours, as above); build-time server-only violations
-(the build fails, nothing is served); a second application `ErrorHandler` (this provider replaces it);
-an expected HTTP error, which stays your status.
+(the build fails, nothing is served); an expected HTTP error, which stays your status.
+
+An application `ErrorHandler` given **before** the provider is replaced by it; given **after**, it would
+replace the provider, so every render is refused instead (`1.0.0-rc.0` and 0.15.x answered HTTP 200 for a
+failed render there). Keep your `ErrorHandler` in the browser config and receive server failures through
+`withStrataSsrFailureContract(render, { report })`. The production build also warns when the SSR build
+imports only one of the two halves; it reads named imports of the entry, so a namespace import is not
+seen.
 
 ## Deployment compatibility
 

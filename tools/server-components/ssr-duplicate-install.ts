@@ -62,6 +62,8 @@ interface Arm {
   readonly runtime?: "node" | "workerd";
   /** Application composition errors, without any duplicate. */
   readonly omit?: "provider" | "wrapper";
+  /** The server config registers the application's own ErrorHandler after the Strata provider. */
+  readonly applicationHandler?: boolean;
   readonly expected: {
     readonly healthy: number;
     readonly failure: number;
@@ -136,6 +138,20 @@ const ARMS: readonly Arm[] = [
     id: "provider-without-wrapper",
     wrapper: "source",
     omit: "wrapper",
+    expected: { healthy: 500, failure: 500, mode: "refused" },
+  },
+  // An ErrorHandler later in the server providers replaces Strata's. Before the fix the provider
+  // still connected, so a failed render looked healthy; the published copy keeps showing that.
+  {
+    id: "application-error-handler-negative-control",
+    wrapper: "published",
+    applicationHandler: true,
+    expected: { healthy: 200, failure: 200, mode: "silent-200" },
+  },
+  {
+    id: "application-error-handler-after-provider",
+    wrapper: "source",
+    applicationHandler: true,
     expected: { healthy: 500, failure: 500, mode: "refused" },
   },
 ];
@@ -279,6 +295,21 @@ try {
           'import { REQUEST } from "@analogjs/router/tokens";',
         );
     }
+    if (arm.applicationHandler) {
+      config = config
+        .replace(
+          'import { inject, mergeApplicationConfig, provideAppInitializer } from "@angular/core";',
+          'import { ErrorHandler, inject, mergeApplicationConfig, provideAppInitializer } from "@angular/core";\n\nclass ApplicationErrorHandler extends ErrorHandler {}',
+        )
+        .replace(
+          "provideStrataSsrFailureHandler(RESPONSE),",
+          "provideStrataSsrFailureHandler(RESPONSE),\n    { provide: ErrorHandler, useClass: ApplicationErrorHandler },",
+        );
+      check(
+        "the server config registers an application ErrorHandler after the provider",
+        config.includes("useClass: ApplicationErrorHandler"),
+      );
+    }
     if (arm.omit === "wrapper") {
       main = main
         .replace(`import { withStrataSsrFailureContract } from "${PACKAGE}/ssr";`, "")
@@ -301,7 +332,7 @@ try {
     for (const dir of ["dist", "src/generated", ".nitro", ".angular"]) {
       rmSync(join(consumerDir, dir), { recursive: true, force: true });
     }
-    must(
+    const built = must(
       run(
         process.execPath,
         [join(consumerDir, "node_modules", "vite", "bin", "vite.js"), "build"],
@@ -312,6 +343,28 @@ try {
       ),
       `vite build (${arm.id})`,
     );
+
+    // A half-wired application is told at build time which half is missing (source copies only:
+    // the published copies predate the check). Every fully wired arm builds without that warning.
+    if (arm.wrapper === "source" && arm.provider === undefined) {
+      const output = `${built.stdout}\n${built.stderr}`;
+      const missing =
+        arm.omit === "provider"
+          ? "no module in it imports provideStrataSsrFailureHandler()"
+          : arm.omit === "wrapper"
+            ? "no module in it imports withStrataSsrFailureContract()"
+            : undefined;
+
+      check(
+        missing
+          ? `the build warns which half is missing ("${missing}")`
+          : "the build prints no SSR contract warning",
+        missing
+          ? output.includes(missing)
+          : !output.includes("SSR failure contract needs both halves"),
+        output.match(/\[strata\] This SSR build[^\n]*/)?.[0] ?? "(no SSR contract warning)",
+      );
+    }
 
     const outputs = ["dist/analog/server", "dist/analog/public/_worker.js"].map((dir) =>
       join(consumerDir, dir),
