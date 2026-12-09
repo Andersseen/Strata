@@ -1,5 +1,12 @@
 # Roadmap to 1.0
 
+**Final audit closure (2026-12-09, [report](research/final-audit-closure-rc2.md)).**
+Neither `1.0.0-rc.1` nor `1.0.0-rc.2` was published; with this branch's changesets the next candidate is
+`1.0.0-rc.3`. Before it is published: repository protection, the maintainer's acceptance of the release
+pipeline sequence (#208, #215, #218, #220, #230 and this branch) or a new baseline, the F5 decision (A or B),
+then Version Packages, Release, and the published and frozen lanes that `pnpm release:lanes` enables. GA stays
+NO-GO.
+
 **RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
 The product work for RC1 is done on the branch and unpublished; with #222 merged, the next version proposal is `1.0.0-rc.2`.
 What remains before RC1 is not feature work: repository protection, the maintainer's review and pipeline

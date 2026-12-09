@@ -1,5 +1,16 @@
 # Technical risk register
 
+**Final audit closure (2026-12-09, [report](research/final-audit-closure-rc2.md)).**
+
+- **SSR contract silently disabled (closed).** An application `ErrorHandler` after the `/ssr` provider in the
+  server config made failed renders answer HTTP 200 in `1.0.0-rc.0` and 0.15.x. Now refused at runtime.
+- **Build warnings dropped by Analog (mitigated).** Analog 2.9.8's `build.rollupOptions.onwarn` discards every
+  plugin warning. Strata's SSR contract warnings now use Vite's logger; any other plugin warning, Strata's or
+  not, can still vanish in an Analog build. Upstream.
+- **Version numbers.** `1.0.0-rc.1` and `1.0.0-rc.2` are versioned and unpublished; the next candidate will be
+  `1.0.0-rc.3`. A consumer must not expect the skipped numbers on npm.
+- Dependency advisories are unchanged (25, development tooling only, same three causes).
+
 **RC1 final product stabilization (2026-12-08, [report](research/rc1-final-product-stabilization.md)).**
 No runtime risk is new. Dependency advisories: production tree clean; 25 in development tooling, all one cause
 (`tar` 7.x, `minimatch` 10.x and `esbuild` 0.27.x reached through Nitro and Analog, fixed only in a later
