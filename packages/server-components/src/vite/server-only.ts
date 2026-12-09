@@ -12,8 +12,17 @@ export const SERVER_ONLY_SPECIFIER = `${RUNTIME_PACKAGE}/server-only`;
 
 /** A file the walk of {@link findServerOnlyChain} and the emitted-output check may read as a module. */
 const SCRIPT_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-/** Whitespace or a comment, the only things that may separate two tokens of a declaration. */
-const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`;
+/**
+ * Whitespace or a comment, the only things that may separate two tokens of a declaration. A line
+ * comment runs to, and consumes, the next ECMAScript line terminator (LF, CR, U+2028, U+2029) or
+ * the end of the text, so there is exactly one way to match and no backtracking blow-up.
+ */
+const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n\r\u2028\u2029]*(?:[\n\r\u2028\u2029]|$))*`;
+/**
+ * A Unicode escape anywhere. TypeScript's parser reads `\u0069mport` as the `import` keyword (an
+ * error every bundler reports, but a declaration in the AST), which no token pattern above sees.
+ */
+const UNICODE_ESCAPE = /\\u/;
 /**
  * `import` directly followed by a string: the only shape a side-effect import
  * declaration can take, whatever escapes its specifier uses.
@@ -27,11 +36,13 @@ const EXPORT_LIST = new RegExp(String.raw`\bexport${GAP}[*{]`);
  * import (the only form the assertion takes) or an export list (every runtime
  * re-export). A strict superset, so a module it rejects has neither an
  * assertion nor a re-export and is not parsed. It reads tokens, not meaning:
- * comments between tokens and escapes inside the specifier are accepted, and a
- * match inside a string or a comment only costs a parse.
+ * comments between tokens (a line comment ended by any line terminator) and
+ * escapes inside the specifier are accepted, any `\u` escape is parsed, and a
+ * match inside a string or a comment only costs a parse. Pinned against the
+ * parser by the differential tests in `server-only.test.ts`.
  */
 export function mayHoldServerOnlyFacts(text: string): boolean {
-  return SIDE_EFFECT_IMPORT.test(text) || EXPORT_LIST.test(text);
+  return SIDE_EFFECT_IMPORT.test(text) || EXPORT_LIST.test(text) || UNICODE_ESCAPE.test(text);
 }
 
 const NO_FACTS: ServerOnlyFacts = { asserted: false, reExports: [] };

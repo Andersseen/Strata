@@ -137,6 +137,127 @@ describe("mayHoldServerOnlyFacts", () => {
   });
 });
 
+describe("mayHoldServerOnlyFacts against the parser (differential)", () => {
+  // Every separator ECMAScript allows between two tokens of a declaration.
+  const TERMINATORS = ["\n", "\r", "\r\n", "\u2028", "\u2029"];
+  const GAPS = [
+    "",
+    " ",
+    "\t",
+    "\u00a0",
+    "\ufeff",
+    "\v\f",
+    "/**/",
+    "/* a\n b */",
+    ...TERMINATORS,
+    ...TERMINATORS.map((end) => ` // why${end}`),
+    ...TERMINATORS.map((end) => `// a // b${end}  `),
+    ` /* x */ // y\r/* z */\u2028`,
+  ];
+  const SPECIFIERS = [
+    `"${SERVER_ONLY_SPECIFIER}"`,
+    `'${SERVER_ONLY_SPECIFIER}'`,
+    `"@strata-sc/server-components/server\\u002Donly"`,
+    `"\\x40strata-sc/server-components/server-only"`,
+  ];
+  // Two identifiers need at least one separator between them; anywhere else the gap may be empty.
+  const declarations = (gap: string, words = gap || " "): string[] => [
+    ...SPECIFIERS.map((specifier) => `import${gap}${specifier};`),
+    `export${gap}*${gap}from${gap}"./secret";`,
+    `export${gap}*${gap}as${words}ns${words}from${gap}"./secret";`,
+    `export${gap}{${gap}a${gap}}${gap}from${gap}"./secret";`,
+    `export${gap}{${gap}a${words}as${words}b,${gap}}${gap}from${gap}"./secret";`,
+    `export${gap}{${gap}default${gap}}${gap}from${gap}"./secret";`,
+    `export${gap}{${gap}type A,${gap}b${gap}}${gap}from${gap}"./secret";`,
+  ];
+  // Contexts a real module puts around a declaration: generated code, other statements, comments.
+  const CONTEXTS: ((declaration: string) => string)[] = [
+    (d) => d,
+    (d) => `// generated\r${d}`,
+    (d) => `"use strict";${d}`,
+    (d) => `import { x } from "./x";\r\nconst y = x;\u2028${d}\nexport const z = 1;`,
+    (d) => `/* header */${d}/* footer */`,
+  ];
+
+  it("never skips a module in which the parser finds an assertion or a re-export", () => {
+    let findable = 0;
+
+    for (const gap of GAPS)
+      for (const declaration of declarations(gap))
+        for (const context of CONTEXTS) {
+          const text = context(declaration);
+          const facts = serverOnlyFacts("/m.ts", text);
+
+          if (!facts.asserted && facts.reExports.length === 0) continue;
+          findable++;
+          expect(mayHoldServerOnlyFacts(text), JSON.stringify(text)).toBe(true);
+        }
+
+    // The matrix really exercised the parser: every separator, form and context is findable.
+    expect(findable).toBe(GAPS.length * declarations("").length * CONTEXTS.length);
+  });
+
+  it("parses a module whose keyword is written with a Unicode escape", () => {
+    for (const text of [
+      `\\u0069mport "${SERVER_ONLY_SPECIFIER}";`,
+      `\\u{69}mport "${SERVER_ONLY_SPECIFIER}";`,
+      `\\u0065xport * from "./secret";`,
+    ]) {
+      const facts = serverOnlyFacts("/m.ts", text);
+
+      expect(facts.asserted || facts.reExports.length > 0, text).toBe(true);
+      expect(mayHoldServerOnlyFacts(text), text).toBe(true);
+    }
+  });
+
+  it("finds the same server-only set as a scan that parses every module", () => {
+    // Regression: a `//` comment ended by CR, U+2028 or U+2029 between the tokens hid an
+    // assertion and a re-export from the fast path; a `?raw` import of either then escaped the
+    // firewall, which relies on this scan.
+    const sources: Record<string, string> = {
+      "cr-mark.ts": `import // server\r"${SERVER_ONLY_SPECIFIER}";\rexport const a = 1;`,
+      "ls-barrel.ts": `export // re\u2028* from "./cr-mark";`,
+      "ps-barrel.ts": `export // re\u2029{ a } from "./ls-barrel";`,
+      "escaped-mark.ts": `\\u0069mport "${SERVER_ONLY_SPECIFIER}";`,
+      "lf-mark.ts": `import // ok\n"${SERVER_ONLY_SPECIFIER}";`,
+      "shared.ts": `import { a } from "./cr-mark";\nexport const b = a;`,
+      "type-only.ts": `export type { A } from "./cr-mark";`,
+      "string.ts": `export const text = "import '${SERVER_ONLY_SPECIFIER}'";`,
+      "comment.ts": `// export * from "./cr-mark"\nexport const c = 1;`,
+    };
+    const files = Object.keys(sources).map((name) => `${DIR}/${name}`);
+    const read = (file: string): string => sources[file.slice(DIR.length + 1)]!;
+    const fast = scanServerOnlyModules(files, read);
+    // The conservative path: a text that always passes the fast check is always parsed.
+    const conservative = scanServerOnlyModules(files, (file) => `export {};\n${read(file)}`);
+
+    expect([...fast.entries()].sort()).toEqual([...conservative.entries()].sort());
+    expect(scan(sources).names).toEqual([
+      "cr-mark.ts",
+      "escaped-mark.ts",
+      "lf-mark.ts",
+      "ls-barrel.ts",
+      "ps-barrel.ts",
+    ]);
+  });
+
+  it("matches in linear time on hostile comment runs", () => {
+    const hostile = `import ${"// a ".repeat(20_000)}x`;
+    const started = performance.now();
+
+    expect(mayHoldServerOnlyFacts(`${"/* ".repeat(5_000)} export ${hostile}`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it("sees an edit that adds an assertion through a fresh read (no cached verdict)", () => {
+    const sources: Record<string, string> = { "a.ts": "export const a = 1;" };
+
+    expect(scan(sources).names).toEqual([]);
+    sources["a.ts"] = `import // now\r"${SERVER_ONLY_SPECIFIER}";`;
+    expect(scan(sources).names).toEqual(["a.ts"]);
+  });
+});
+
 describe("scanServerOnlyModules", () => {
   it("marks only modules that assert server-only", () => {
     const { forbidden, names } = scan({
