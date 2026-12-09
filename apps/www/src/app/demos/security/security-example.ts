@@ -50,4 +50,8 @@ export const SECURITY_DIAGNOSTIC = `[strata] Server-only module entered the brow
 Imported from: src/app/totals-chart.ts
 Reason: the module declares \`import "@strata-sc/server-components/server-only";\`.
 Move the dependency behind the Server Component boundary (use it only from a @ServerComponent() or the server-owned components it renders, and pass plain data to the island through [strataClient]), or remove the browser import.
-Import chain (the bundler's first importer at each step): src/main.ts → src/app/totals-chart.ts → src/app/billing.repository.ts`;
+Import chain, from an entry of the browser build (the shortest the bundler reported; ties broken by module id):
+  1. src/main.ts
+  2. src/app/totals-chart.ts (import)
+  3. src/app/billing.repository.ts (import "./billing.repository")  <- refused here, declares server-only
+Boundary to correct: the import of src/app/billing.repository.ts in src/app/totals-chart.ts (step 2 to 3).`;

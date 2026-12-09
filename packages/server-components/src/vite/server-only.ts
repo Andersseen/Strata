@@ -12,12 +12,29 @@ export const SERVER_ONLY_SPECIFIER = `${RUNTIME_PACKAGE}/server-only`;
 
 /** A file the walk of {@link findServerOnlyChain} and the emitted-output check may read as a module. */
 const SCRIPT_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+/** Whitespace or a comment, the only things that may separate two tokens of a declaration. */
+const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`;
 /**
- * A cheap test that a module may hold a re-export, so a large bundled entry
- * without one skips the parse. A form it misses adds no edge to the walk and is
- * still refused when Vite loads the module.
+ * `import` directly followed by a string: the only shape a side-effect import
+ * declaration can take, whatever escapes its specifier uses.
  */
-const RE_EXPORT_HINT = /\bexport\s*(?:\*[^;'"]*|\{[^}]*\})\s*from\b/;
+const SIDE_EFFECT_IMPORT = new RegExp(String.raw`\bimport${GAP}["']`);
+/** `export` directly followed by `*` or `{`: every runtime re-export starts this way. */
+const EXPORT_LIST = new RegExp(String.raw`\bexport${GAP}[*{]`);
+
+/**
+ * Whether {@link serverOnlyFacts} could find anything in `text`: a side-effect
+ * import (the only form the assertion takes) or an export list (every runtime
+ * re-export). A strict superset, so a module it rejects has neither an
+ * assertion nor a re-export and is not parsed. It reads tokens, not meaning:
+ * comments between tokens and escapes inside the specifier are accepted, and a
+ * match inside a string or a comment only costs a parse.
+ */
+export function mayHoldServerOnlyFacts(text: string): boolean {
+  return SIDE_EFFECT_IMPORT.test(text) || EXPORT_LIST.test(text);
+}
+
+const NO_FACTS: ServerOnlyFacts = { asserted: false, reExports: [] };
 /** Modules one walk visits before it stops. Far above a real package's re-export closure. */
 export const MAX_RE_EXPORT_WALK = 4_096;
 
@@ -122,7 +139,8 @@ export function scanServerOnlyModules(
   const pending: string[] = [];
 
   for (const file of files) {
-    const facts = serverOnlyFacts(file, readFile(file));
+    const text = readFile(file);
+    const facts = mayHoldServerOnlyFacts(text) ? serverOnlyFacts(file, text) : NO_FACTS;
 
     if (facts.asserted) {
       forbidden.set(file, { file, reason: "server-only-assertion" });
@@ -241,10 +259,7 @@ export function createInstalledFacts(): (file: string) => ServerOnlyFacts | unde
       if (cached?.stamp === stamp) return cached.facts;
 
       const text = readFileSync(file, "utf8");
-      const facts =
-        text.includes(SERVER_ONLY_SPECIFIER) || RE_EXPORT_HINT.test(text)
-          ? serverOnlyFacts(file, text)
-          : { asserted: false, reExports: [] };
+      const facts = mayHoldServerOnlyFacts(text) ? serverOnlyFacts(file, text) : NO_FACTS;
 
       known.set(file, { stamp, facts });
 

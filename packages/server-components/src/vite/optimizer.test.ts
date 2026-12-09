@@ -71,7 +71,38 @@ describe("serverOnlyOptimizerPlugin", () => {
 
     expect(thrown?.message).toContain("Imported from: node_modules/@acme/kit/barrel.js");
     expect(thrown?.message).toContain(
-      "node_modules/@acme/kit/chain.js → node_modules/@acme/kit/barrel.js → node_modules/@acme/kit/secret.js",
+      [
+        "Import chain, from the outermost importer the bundler reported (the chain may begin higher):",
+        "  1. node_modules/@acme/kit/chain.js",
+        "  2. node_modules/@acme/kit/barrel.js",
+        "  3. node_modules/@acme/kit/secret.js  <- refused here, declares server-only",
+      ].join("\n"),
+    );
+    // The edge is inside the package: there is no application import to name.
+    expect(thrown?.message).not.toContain("Boundary to correct");
+  });
+
+  it("names the same module and chain whatever order the optimizer parsed them in", () => {
+    const OTHER = "/work/app/node_modules/@acme/kit/another-secret.js";
+    const importers = { [SECRET]: [BARREL, ENTRY], [OTHER]: [BARREL], [BARREL]: [], [ENTRY]: [] };
+    const first = run(
+      [
+        [SERVER_ONLY_SPECIFIER, SECRET],
+        [SERVER_ONLY_SPECIFIER, OTHER],
+      ],
+      importers,
+    );
+    const second = run(
+      [
+        [SERVER_ONLY_SPECIFIER, OTHER],
+        [SERVER_ONLY_SPECIFIER, SECRET],
+      ],
+      { ...importers, [SECRET]: [ENTRY, BARREL] },
+    );
+
+    expect(first.thrown?.message).toBe(second.thrown?.message);
+    expect(first.thrown?.message).toContain(
+      "browser graph: node_modules/@acme/kit/another-secret.js",
     );
   });
 

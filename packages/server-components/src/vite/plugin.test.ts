@@ -260,6 +260,10 @@ describe("browser-graph firewall", () => {
         "Imported from: src/app/island.ts",
         `Reason: the module declares \`${MARK}\`.`,
         "Move the dependency behind the Server Component boundary (use it only from a @ServerComponent() or the server-owned components it renders, and pass plain data to the island through [strataClient]), or remove the browser import.",
+        "Import chain, from the outermost importer the bundler reported (the chain may begin higher):",
+        "  1. src/app/island.ts",
+        '  2. src/app/repository.ts (import "./repository")  <- refused here, declares server-only',
+        "Boundary to correct: the import of src/app/repository.ts in src/app/island.ts (step 1 to 2).",
       ].join("\n"),
     );
   });

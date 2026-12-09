@@ -31,11 +31,58 @@ export interface BrowserGraphContext {
   readonly surrogateOf: (id: string) => string | undefined;
 }
 
+/** How one module reached the next, when the bundler said; `undefined` when it did not. */
+export type ImportEdge = "import" | "dynamic import" | "re-export" | "new URL()" | "require()";
+
+export interface ChainStep {
+  readonly id: string;
+  /** How the previous step imports this one; absent for the first step and when unknown. */
+  readonly edge?: ImportEdge | undefined;
+}
+
 /**
- * The import chain the bundler reported, from the outermost known importer
- * down to the importer of the forbidden module. Empty when it knows nothing.
+ * The browser graph above a refused module, as the bundler reported it: the
+ * first step is where the chain starts, the last the refused module's importer.
+ * A prefix of what the bundler knows, never an invention: a step the bundler
+ * did not report is not here.
  */
-export type ImportChain = readonly string[];
+export interface ImportChain {
+  readonly steps: readonly ChainStep[];
+  /**
+   * - `entry`: the first step is an entry of the browser build.
+   * - `root`: the bundler reported no importer of the first step and did not say
+   *   it is an entry (a dev server page module, or an importer it never named).
+   * - `limit`: the search stopped at its limit; the chain continues above.
+   */
+  readonly start: "entry" | "root" | "limit";
+}
+
+export const NO_CHAIN: ImportChain = { steps: [], start: "root" };
+
+/** The import that crossed into server-only code, as its importer wrote it. */
+export interface Boundary {
+  /** The specifier as written; omitted when the bundler did not pass it. */
+  readonly specifier?: string | undefined;
+  readonly edge?: ImportEdge | undefined;
+  /** The specifier is bare and names an app module: a Vite alias or a tsconfig `paths` entry. */
+  readonly aliased?: boolean | undefined;
+}
+
+/** Maps a bundler's import kind to the edge a diagnostic names. */
+export function edgeOfKind(kind: string | undefined): ImportEdge | undefined {
+  switch (kind) {
+    case "import-statement":
+      return "import";
+    case "dynamic-import":
+      return "dynamic import";
+    case "new-url":
+      return "new URL()";
+    case "require-call":
+      return "require()";
+    default:
+      return undefined;
+  }
+}
 
 const ASSERTION = `import "${SERVER_ONLY_SPECIFIER}";`;
 
@@ -134,21 +181,105 @@ function noImporter(forbidden: BrowserForbidden): string {
   }
 }
 
+/** The refused module, then what it re-exports down to the module that declares server-only. */
+function refusedTail(
+  forbidden: BrowserForbidden,
+  id: string,
+  context: BrowserGraphContext,
+): { readonly steps: readonly ChainStep[]; readonly declares: string } {
+  switch (forbidden.kind) {
+    case "server-component":
+      return { steps: [{ id }], declares: "declares a @ServerComponent() class" };
+    case "server-only":
+      return {
+        steps: reExportChain(forbidden.module, context.serverOnly).map((file, index) =>
+          index === 0 ? { id } : { id: file, edge: "re-export" },
+        ),
+        declares: "declares server-only",
+      };
+    case "server-only-package":
+      return {
+        steps: forbidden.chain.map((file, index) =>
+          index === 0 ? { id } : { id: file, edge: "re-export" },
+        ),
+        declares: "declares server-only",
+      };
+    default:
+      return { steps: [{ id }], declares: "declares server-only" };
+  }
+}
+
+const CHAIN_HEADING: Record<ImportChain["start"], string> = {
+  entry:
+    "Import chain, from an entry of the browser build (the shortest the bundler reported; ties broken by module id):",
+  root: "Import chain, from the outermost importer the bundler reported (the chain may begin higher):",
+  limit: "Import chain, from where the search stopped at its limit (the chain begins higher):",
+};
+
+function edgeLabel(edge: ImportEdge | undefined, boundary?: Boundary): string {
+  if (boundary?.specifier !== undefined) {
+    const kind = boundary.edge ?? "import";
+    const how = boundary.aliased ? ", through a Vite alias or tsconfig paths" : "";
+
+    return ` (${kind} "${boundary.specifier}"${how})`;
+  }
+
+  return edge ? ` (${edge})` : "";
+}
+
+/**
+ * The chain as numbered lines: the browser-legal steps, the refused module,
+ * and what it re-exports down to the module that declares server-only. The
+ * refused module is marked, because its import is the one to change.
+ */
+function chainLines(
+  forbidden: BrowserForbidden,
+  id: string,
+  above: ImportChain,
+  boundary: Boundary | undefined,
+  context: BrowserGraphContext,
+): string[] {
+  const tail = refusedTail(forbidden, id, context);
+  const lines = [CHAIN_HEADING[above.start]];
+  let n = 0;
+
+  for (const step of above.steps) {
+    lines.push(`  ${String(++n)}. ${display(step.id, context)}${edgeLabel(step.edge)}`);
+  }
+
+  tail.steps.forEach((step, index) => {
+    const first = index === 0;
+    const last = index === tail.steps.length - 1;
+    const marks = [...(first ? ["refused here"] : []), ...(last ? [tail.declares] : [])].join(", ");
+
+    lines.push(
+      `  ${String(++n)}. ${display(step.id, context)}${
+        first ? edgeLabel(boundary?.edge, boundary) : edgeLabel(step.edge)
+      }${marks ? `  <- ${marks}` : ""}`,
+    );
+  });
+
+  return lines;
+}
+
 /**
  * The build error for a forbidden module reaching the client environment:
- * which module, who imported it (when known), why, and what to do.
+ * which module, who imported it (when known), why, what to do, and the chain
+ * from the browser build down to the module that declares server-only.
  */
 export function browserGraphError(
   forbidden: BrowserForbidden,
   id: string,
   importer: string | undefined,
   context: BrowserGraphContext,
-  chain: ImportChain = [],
+  above: ImportChain = NO_CHAIN,
+  boundary?: Boundary,
 ): string {
   const title =
     forbidden.kind === "server-component"
       ? "Server Component module entered the browser graph"
       : "Server-only module entered the browser graph";
+  const showChain = forbidden.kind !== "server-only-emitted";
 
   return [
     `[strata] ${title}: ${display(id, context)}`,
@@ -158,9 +289,15 @@ export function browserGraphError(
     `Imported from: ${importer ? display(importer, context) : noImporter(forbidden)}`,
     `Reason: ${reasonOf(forbidden, context)}`,
     adviceOf(forbidden),
-    ...(chain.length > 1
+    ...(showChain ? chainLines(forbidden, id, above, boundary, context) : []),
+    // Under the optimizer the edge is inside a package, which the application cannot change.
+    ...(showChain && importer && forbidden.kind !== "server-only-optimized"
       ? [
-          `Import chain (the bundler's first importer at each step): ${chain.map((file) => display(file, context)).join(" → ")} → ${display(id, context)}`,
+          `Boundary to correct: the import of ${display(stripQuery(id), context)} in ${display(importer, context)}${
+            above.steps.length > 0
+              ? ` (step ${String(above.steps.length)} to ${String(above.steps.length + 1)})`
+              : ""
+          }.`,
         ]
       : []),
   ].join("\n");

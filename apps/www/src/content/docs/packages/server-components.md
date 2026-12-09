@@ -811,11 +811,12 @@ export class ProductRepository {
   client) must carry the assertion itself. There is no directory, file-name or secret-name
   heuristic.
 
-The pre-scan runs when the plugin is configured: it parses every TypeScript module under
-`sourceDir` with the TypeScript AST (comments and strings that merely contain the specifier do not
-count), records the assertions and the re-export edges it can resolve to a scanned module, and
-propagates the restriction upward through re-exports to a fixpoint. The set is rebuilt for every
-build and, in dev, for every source edit that can change it.
+The pre-scan runs when the plugin is configured: it reads every TypeScript module under `sourceDir`
+and parses, with the TypeScript AST, each one that contains a side-effect import or an export list
+(comments and strings that merely contain the specifier do not count). It records the assertions and
+the re-export edges it can resolve to a scanned module, and propagates the restriction upward through
+re-exports to a fixpoint. The set is rebuilt for every build and, in dev, for every source edit that
+can change it.
 
 ```
 [strata] Server-only module entered the browser graph: src/app/server-component/product-repository.ts
@@ -824,14 +825,25 @@ Reason: the module declares `import "@strata-sc/server-components/server-only";`
 Move the dependency behind the Server Component boundary (use it only from a @ServerComponent() or
 the server-owned components it renders, and pass plain data to the island through [strataClient]),
 or remove the browser import.
-Import chain (the bundler's first importer at each step): src/main.ts → … → src/app/catalog/product-widget.component.ts
+Import chain, from an entry of the browser build (the shortest the bundler reported; ties broken by module id):
+  1. src/main.ts
+  2. src/app/app.routes.ts (import)
+  3. src/app/pages/catalog.page.ts (dynamic import)
+  4. src/app/catalog/product-widget.component.ts (import)
+  5. src/app/server-component/product-repository.ts (import "@app/server-component/product-repository", through a Vite alias or tsconfig paths)  <- refused here, declares server-only
+Boundary to correct: the import of src/app/server-component/product-repository.ts in src/app/catalog/product-widget.component.ts (step 4 to 5).
 ```
 
-A barrel names the chain instead: `Reason: it re-exports a server-only module: src/app/server/index.ts
-→ src/app/server/product.repository.ts, which declares …`. Paths are app-relative; a dependency
-prints from its last `node_modules/` segment; a file outside the app prints only its name. The import
-chain is what the bundler reported and ends where it knows nothing more; when it reports no importer
-the diagnostic says `unavailable` instead of naming one.
+The chain continues below the refused module when it is a barrel: each `re-export` step down to the
+module that declares server-only. Paths are app-relative; a dependency prints from its last
+`node_modules/` segment; a file outside the app prints only its name. Every step is an edge the
+bundler reported, labelled `import`, `dynamic import` or `re-export` when the bundler said which, and
+the boundary step carries the specifier exactly as the importer wrote it. The heading says where the
+chain starts: at an entry of the browser build, at the outermost importer the bundler reported (the
+dev server, or an importer it never named), or at the search limit. Nothing is filled in beyond that,
+and when no importer is known the diagnostic says `unavailable` instead of naming one. Under the dev
+server's dependency pre-bundling a package's internal imports are collapsed, so the chain shows only
+what the optimizer reports.
 
 ### Module resolution and packages
 

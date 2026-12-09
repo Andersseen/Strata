@@ -217,6 +217,8 @@ interface IllegalShape {
   readonly importer: string;
   /** Text the `Reason:` line must contain. */
   readonly reason: string;
+  /** How the island's import of the refused module is labelled in the chain, when not a plain import. */
+  readonly edge?: string;
 }
 
 const REPOSITORY_FROM_LEAK = "../server-component/product-repository";
@@ -251,6 +253,7 @@ const ILLEGAL: readonly IllegalShape[] = [
     module: REPOSITORY,
     importer: ISLAND,
     reason: `the module declares \`${ASSERTION}\``,
+    edge: `(dynamic import "${REPOSITORY_FROM_LEAK}")`,
   },
   {
     shape: "client island → barrel → server-only",
@@ -481,15 +484,28 @@ import type { ProductRepository } from "./barrel-types";`,
       ),
     );
 
-    for (const { shape, files, module, importer, reason } of ILLEGAL) {
+    const diagnosticOf = (output: string): { head: string; full: string } => {
+      const start = output.indexOf("[strata] Server-only module entered the browser graph:");
+      const lines = start === -1 ? [] : output.slice(start).split("\n");
+      const end = lines.findIndex(
+        (line, index) => index > 0 && (line === "" || /^\s+at /.test(line)),
+      );
+
+      return {
+        head: lines.slice(0, 4).join("\n"),
+        full: (end === -1 ? lines : lines.slice(0, end)).join("\n"),
+      };
+    };
+
+    for (const { shape, files, module, importer, reason, edge } of ILLEGAL) {
       rmSync(join(fixtureDir, LAZY), { force: true });
       write(files);
 
       const { status, output } = build();
-      const start = output.indexOf("[strata] Server-only module entered the browser graph:");
-      const diagnostic = start === -1 ? "" : output.slice(start).split("\n").slice(0, 4).join("\n");
+      const { head: diagnostic, full } = diagnosticOf(output);
+      const refused = full.split("\n").find((line) => line.includes("<- refused here")) ?? "";
 
-      console.log(`\n${shape}:\n${diagnostic || output.slice(0, 3_000)}`);
+      console.log(`\n${shape}:\n${full || output.slice(0, 3_000)}`);
       results.push(
         check(`${shape}: build exits non-zero`, status !== 0, String(status)),
         check(
@@ -500,9 +516,41 @@ import type { ProductRepository } from "./barrel-types";`,
           diagnostic,
         ),
         check(
+          `${shape}: the import chain starts at an entry of the browser build and marks the refused module`,
+          full.includes("\nImport chain, from an entry of the browser build") &&
+            refused.includes(` ${module} `) &&
+            (edge === undefined || refused.includes(edge)),
+          full,
+        ),
+        check(
+          `${shape}: it names the boundary to correct`,
+          full.includes(
+            `\nBoundary to correct: the import of ${module.split("?")[0]} in ${importer} (step `,
+          ),
+          full,
+        ),
+        check(
           `${shape}: no browser output carries the server-only module`,
           leakedAfterFailure().length === 0,
           leakedAfterFailure().join(", "),
+        ),
+      );
+    }
+    // The same failing build twice: the diagnostic must not depend on how the bundler scheduled its work.
+    const repeated = ILLEGAL.find((entry) => entry.shape.includes("index barrel"));
+
+    if (repeated) {
+      rmSync(join(fixtureDir, LAZY), { force: true });
+      write(repeated.files);
+
+      const first = diagnosticOf(build().output).full;
+      const second = diagnosticOf(build().output).full;
+
+      results.push(
+        check(
+          `${repeated.shape}: two builds print the same diagnostic, byte for byte`,
+          first !== "" && first === second,
+          `${first}\n---\n${second}`,
         ),
       );
     }
