@@ -113,6 +113,7 @@
     "governance:preflight": "node --experimental-strip-types tools/governance/preflight.ts",
     "release:state": "node --experimental-strip-types tools/release/release-state.ts classify",
     "release:verify": "node --experimental-strip-types tools/release/release-state.ts verify",
+    "release:lanes": "node --experimental-strip-types tools/release/qualification-lanes.ts",
     "release:rc:check": "node --experimental-strip-types tools/release/rc-readiness.ts",
     "release:ga:check": "node --experimental-strip-types tools/ga/ga-readiness.ts",
     "release:ga:report": "node --experimental-strip-types tools/ga/ga-readiness.ts --report",

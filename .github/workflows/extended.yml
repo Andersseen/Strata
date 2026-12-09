@@ -23,6 +23,15 @@ name: Extended checks
 #                compatibility lane: the published RC built with the workspace's Angular (not RC evidence)
 #                (docs/research/real-application-production-readiness.md)
 #
+# Qualification lanes (`pnpm release:lanes`, job `lanes`) decide which artifacts each job may use:
+#   current source-packed   packed from this commit; always runs
+#   current published       the manifest version from npm; NOT AVAILABLE until it is published
+#   current frozen          tests/full-stack-candidate, only when it is a capture of the manifest version
+#   historical published    the published tuple the RC ledger records, run by the ledger's own harness
+#                           commit with that commit's lockfile and tools (immutable RC evidence)
+# A lane that is NOT AVAILABLE is reported in the `lanes` summary and its jobs are skipped: never green
+# by substitution, and the release gate (`pnpm release:rc:check`) still requires the evidence.
+#
 # - Weekly (Monday 04:00 UTC) runs all suites; `workflow_dispatch` runs one or all with custom workload.
 # - No deployment, no npm publication, no Cloudflare secrets, no write to any external service
 #   (`permissions: contents: read`; no `secrets.*` is referenced).
@@ -85,15 +94,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  lanes:
+    name: Qualification lanes (which artifacts each lane may use)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current_published: ${{ steps.plan.outputs.current_published }}
+      current_frozen: ${{ steps.plan.outputs.current_frozen }}
+      historical: ${{ steps.plan.outputs.historical }}
+      historical_harness: ${{ steps.plan.outputs.historical_harness }}
+      historical_version: ${{ steps.plan.outputs.historical_version }}
+      latest_published: ${{ steps.plan.outputs.latest_published }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Reads the manifests, npm, the RC ledger, the frozen capture and the lockfile. Fails on
+      # inconsistent inputs (a wrong framework tuple, a broken historical binding), never on NOT AVAILABLE.
+      - name: Plan the lanes
+        id: plan
+        run: node --experimental-strip-types tools/release/qualification-lanes.ts
+
   node-production:
-    name: Node production process (${{ matrix.candidate }} candidate, Nitro node-server, hosted Linux)
+    name: Node production process (source-packed candidate, Nitro node-server, hosted Linux)
     if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0'
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        candidate: [source-packed, frozen]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -106,28 +139,102 @@ jobs:
           playwright: "true"
 
       - name: Evidence file
-        run: echo "STRATA_NODE_PRODUCTION_OUT=$RUNNER_TEMP/node-production-${{ matrix.candidate }}.json" >> "$GITHUB_ENV"
+        run: echo "STRATA_NODE_PRODUCTION_OUT=$RUNNER_TEMP/node-production-source-packed.json" >> "$GITHUB_ENV"
 
       - name: Production entry under mixed concurrent load
-        run: |
-          if [ "${{ matrix.candidate }}" = "frozen" ]; then
-            pnpm test:node-production:frozen
-          else
-            pnpm test:node-production
-          fi
+        run: pnpm test:node-production
 
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: node-production-${{ matrix.candidate }}-evidence
+          name: node-production-source-packed-evidence
           path: ${{ env.STRATA_NODE_PRODUCTION_OUT }}
           if-no-files-found: ignore
           retention-days: 30
 
+  # The frozen capture of the manifest version, once it is published and captured (current lane).
+  # While the capture is of an earlier published candidate, that candidate runs in `historical-rc`.
+  node-production-frozen:
+    name: Node production process (frozen candidate, Nitro node-server, hosted Linux)
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0') && needs.lanes.outputs.current_frozen == 'RUN'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          build: packages
+          playwright: "true"
+
+      - name: Evidence file
+        run: echo "STRATA_NODE_PRODUCTION_OUT=$RUNNER_TEMP/node-production-frozen.json" >> "$GITHUB_ENV"
+
+      - name: Production entry under mixed concurrent load
+        run: pnpm test:node-production:frozen
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-production-frozen-evidence
+          path: ${{ env.STRATA_NODE_PRODUCTION_OUT }}
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # The published candidate the RC ledger records, qualified again by the exact harness commit that
+  # qualified it: that commit's workflow inputs, lockfile, fixture and tools. Nothing of this
+  # commit's source or toolchain is used, so it stays valid while the current source moves on.
+  historical-rc:
+    name: Historical published candidate (${{ needs.lanes.outputs.historical_version }}, its own harness)
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry' || inputs.suite == 'rc0') && needs.lanes.outputs.historical == 'RUN'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the recorded harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.lanes.outputs.historical_harness }}
+          persist-credentials: false
+
+      - name: Require the recorded commit
+        env:
+          HARNESS: ${{ needs.lanes.outputs.historical_harness }}
+        run: test "$(git rev-parse HEAD)" = "$HARNESS"
+
+      - uses: ./.github/actions/setup
+        with:
+          build: packages
+          playwright: "true"
+
+      - name: Diagnostics directory
+        run: echo "STRATA_DIAGNOSTICS_DIR=$RUNNER_TEMP/strata-diagnostics" >> "$GITHUB_ENV"
+
+      - name: Frozen candidate consumer (historical)
+        run: pnpm test:full-stack-frozen-candidate
+
+      - name: Node production process, frozen (historical)
+        run: pnpm test:node-production:frozen
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: historical-rc-diagnostics
+          path: ${{ runner.temp }}/strata-diagnostics
+          if-no-files-found: ignore
+          retention-days: 14
+
   persistent-node:
     name: Persistent Node rehearsal (frozen RC, supervisor + local TLS edge, hosted Linux)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'production'
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'production') && needs.lanes.outputs.current_frozen == 'RUN'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -158,7 +265,8 @@ jobs:
 
   angular-compat-lane:
     name: Angular compatibility lane (published RC, workspace Angular; not RC evidence)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'production'
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'production') && needs.lanes.outputs.latest_published != ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -172,7 +280,12 @@ jobs:
           build: packages
           playwright: "true"
 
+      # The newest published version of the release line, named exactly: never the unpublished manifest.
       - name: Published RC built with the workspace's Angular
+        env:
+          STRATA_REGISTRY_CORE_VERSION: ${{ needs.lanes.outputs.latest_published }}
+          STRATA_REGISTRY_ANALOG_VERSION: ${{ needs.lanes.outputs.latest_published }}
+          STRATA_REGISTRY_SERVER_COMPONENTS_VERSION: ${{ needs.lanes.outputs.latest_published }}
         run: |
           version=$(node -p "require('./apps/www/node_modules/@angular/core/package.json').version")
           build=$(node -p "require('./apps/www/node_modules/@angular/build/package.json').version")
@@ -559,7 +672,8 @@ jobs:
 
   registry:
     name: Published package on Cloudflare Pages (build + local workerd rehearsal)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry'
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry') && needs.lanes.outputs.current_published == 'RUN'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -581,7 +695,8 @@ jobs:
   # Chromium. Read-only: no account, no secret, no deployment.
   registry-full-stack:
     name: Published full-stack tuple (Node + local workerd, no deployment)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry'
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry') && needs.lanes.outputs.current_published == 'RUN'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -605,10 +720,6 @@ jobs:
       - name: Documented adoption recipe (published tuple)
         run: pnpm test:adoption-recipe
 
-      # Controllers only, Server Components only and both, from the packed candidate of this commit.
-      - name: Adoption paths (packed candidate, no publication)
-        run: pnpm test:adoption-paths
-
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -622,9 +733,30 @@ jobs:
 
   # `npm ci` of the committed candidate (tests/full-stack-candidate): the exact qualified dependency
   # tree, refused if the registry, the lock, the fixture manifest or the toolchain differ from it.
+  # Controllers only, Server Components only and both, from the packed candidate of this commit.
+  # Source-packed: it never asks npm for the manifest version, so it runs before publication too.
+  adoption-paths:
+    name: Adoption paths (source-packed candidate, Node + Chromium, no publication)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          playwright: "true"
+
+      - name: Three adoption paths from the packed candidate
+        run: pnpm test:adoption-paths
+
   registry-frozen-candidate:
     name: Frozen release candidate (npm ci of the captured tree; Node + local workerd)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry'
+    needs: lanes
+    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry') && needs.lanes.outputs.current_frozen == 'RUN'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
