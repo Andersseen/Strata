@@ -1,5 +1,6 @@
 import { attribute, formatBytes, formatMs } from "./metrics.ts";
 import type { Attribution } from "./metrics.ts";
+import type { IslandCount } from "./arms.ts";
 import { ARM_IDS, PRESETS, RUNTIMES, aggregate, perArm, validateReport } from "./report.ts";
 import type { ArmReport, PerfReport } from "./report.ts";
 
@@ -225,7 +226,7 @@ export type BudgetVerdict = "within" | "exceeds" | "not-measured";
 
 export interface BudgetLine {
   readonly name: string;
-  readonly profile: 1 | 3;
+  readonly profile: IslandCount;
   readonly limit: string;
   readonly measured: number | null;
   readonly verdict: BudgetVerdict;
@@ -233,7 +234,7 @@ export interface BudgetLine {
 
 const budget = (
   name: string,
-  profile: 1 | 3,
+  profile: IslandCount,
   limit: string,
   measured: number | null,
   allowed: number,

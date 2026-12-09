@@ -1,0 +1,20 @@
+{
+  "name": "@strata-perf/widgets",
+  "version": "0.0.0-perf",
+  "private": true,
+  "description": "Installed Angular library islands for the 8-, 32- and 128-island profiles of tools/performance/full-stack.ts. Partial-compiled with ngc and installed from a tarball into every arm; never published and not part of pnpm-workspace.yaml.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist/fesm2022"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/fesm2022/index.d.ts",
+      "default": "./dist/fesm2022/index.js"
+    }
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.1.7"
+  }
+}

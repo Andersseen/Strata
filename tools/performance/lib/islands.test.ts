@@ -73,14 +73,17 @@ describe("island count", () => {
   });
 
   it("accepts exactly the listed profiles", () => {
-    expect(ISLAND_COUNTS).toEqual([1, 3]);
+    expect(ISLAND_COUNTS).toEqual([1, 3, 8, 32, 128]);
     expect(parseIslandCount("1")).toBe(1);
     expect(parseIslandCount("3")).toBe(3);
   });
 
-  it.each(["0", "2", "4", "-1", "abc", "1.5", "999", "3x"])("rejects %s", (value) => {
-    expect(() => parseIslandCount(value)).toThrow(/STRATA_PERF_ISLANDS/);
-  });
+  it.each(["0", "2", "4", "-1", "abc", "1.5", "999", "3x", "16", "64", "129", "256"])(
+    "rejects %s",
+    (value) => {
+      expect(() => parseIslandCount(value)).toThrow(/STRATA_PERF_ISLANDS/);
+    },
+  );
 });
 
 describe("assembleArm with islands", () => {
