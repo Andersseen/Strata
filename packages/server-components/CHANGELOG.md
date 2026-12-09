@@ -1,5 +1,44 @@
 # @strata-sc/server-components
 
+## 1.0.0-rc.3
+
+### Patch Changes
+
+- 4cf9b7e: A browser build that reaches a server-only module or a Server Component now prints the whole import
+  chain as numbered steps: from an entry of the browser build, through each module, to the refused module
+  and on through each re-export to the module that declares server-only. Each step says how it was
+  reached (`import`, `dynamic import`, `re-export`) when the bundler reports it; the refused step carries
+  the specifier exactly as written and says when it went through a Vite alias or tsconfig `paths`. A
+  `Boundary to correct:` line names the import to change. The heading says whether the chain starts at
+  a build entry, at the outermost importer the bundler reported, or at the search limit, so a partial
+  chain is never presented as complete. The chain is the shortest one the bundler reported, with ties
+  broken by module id, so the same failing build prints the same diagnostic.
+
+  Nothing is refused that was not refused before, and the first four lines of the diagnostic are
+  unchanged. Tooling that matched the former one-line `Import chain (the bundler's first importer at each
+step): …` must match the new lines.
+
+  The source scan behind the server-only check now parses only modules that contain a side-effect import
+  or an export list, which every assertion and every runtime re-export needs. The set of server-only
+  modules it finds is unchanged; on large applications each scan, and each development refresh, does
+  roughly half the work.
+
+- 16cd71e: The SSR failure contract now refuses a server application config in which another `ErrorHandler`
+  replaced `provideStrataSsrFailureHandler()`. Before, an application handler registered after the
+  provider won, the contract never saw a failed render, and the page answered HTTP 200 with an
+  incomplete document. Now the request answers a generic HTTP 500 (`no-store`) and is reported as a
+  `StrataSsrIntegrationError` that names the cause. Keep application error handling in the browser
+  config, and receive server failures through `withStrataSsrFailureContract(render, { report })`.
+
+  The build now also warns when an SSR build imports only one half of the contract (the wrapper
+  without the provider, or the reverse), which is refused on every request at runtime. The check
+  reads named imports and re-exports of `@strata-sc/server-components/ssr`; a namespace or dynamic
+  import is not claimed either way.
+
+  Both SSR contract warnings are now written through Vite's logger. Analog 2.9.8 installs a
+  `build.rollupOptions.onwarn` that drops every plugin warning, so under Analog the existing
+  "no module imports the entry" warning never reached the terminal before.
+
 ## 1.0.0-rc.2
 
 ### Patch Changes
