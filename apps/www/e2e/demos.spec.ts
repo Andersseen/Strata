@@ -495,8 +495,13 @@ test("the security demonstration shows the example and the diagnostic the build 
     "[strata] Server-only module entered the browser graph: src/app/billing.repository.ts",
   );
   await expect(diagnostic).toContainText("Imported from: src/app/totals-chart.ts");
+  await expect(diagnostic).toContainText("1. src/main.ts");
+  await expect(diagnostic).toContainText("2. src/app/totals-chart.ts (import)");
   await expect(diagnostic).toContainText(
-    "src/main.ts → src/app/totals-chart.ts → src/app/billing.repository.ts",
+    '3. src/app/billing.repository.ts (import "./billing.repository")  <- refused here, declares server-only',
+  );
+  await expect(diagnostic).toContainText(
+    "Boundary to correct: the import of src/app/billing.repository.ts in src/app/totals-chart.ts (step 2 to 3).",
   );
   expect(errors).toEqual([]);
 });
