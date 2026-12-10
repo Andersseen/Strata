@@ -1,5 +1,20 @@
 # Current implementation audit
 
+## RC4 publication recovery (2026-12-10, branch `release/rc4-publication-recovery`)
+
+[Record](research/rc4-publication-recovery.md). Supersedes the "next candidate `1.0.0-rc.3`" statements below.
+
+- **Versions:** `main` (`1df244b`, after Version Packages #235) is at `1.0.0-rc.4` for all three packages,
+  **unpublished**; no Changeset is pending and no Version PR exists. npm holds only `1.0.0-rc.0` of the 1.0 line;
+  rc.1, rc.2 and rc.3 are versioned numbers that will never be published. RC4 is qualified as versioned: no RC5.
+- **Release:** run 48524876502 prepared and verified the RC4 artifacts and stopped at "Authorize release
+  candidate" because the ledger still describes RC0 — the intended refusal.
+- **Tooling:** the deployed upgrade/rollback names its A and B tuples, refuses unpublished or mixed tuples before
+  deploying, and proves the executed transition; Extended has a dispatch-only 8/32/128-island suite. No package
+  source changed.
+- **Not yet:** governance (9 NOT CONFIGURED, 1 unverifiable), six `RC-Pipeline-Change: accepted` markers,
+  candidate-bound pre-phase proofs, the RC4 evidence PR, publication, post-phase qualification. GA: RC0, NO-GO.
+
 ## RC3 final performance qualification (2026-12-09, branch `stabilize/rc3-final-performance-qualification`)
 
 [Report](research/rc3-final-performance-qualification.md). Unpublished; RC0 is unchanged; GA stays NO-GO.

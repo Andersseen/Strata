@@ -1,5 +1,19 @@
 # Technical risk register
 
+**RC4 publication recovery (2026-12-10, [record](research/rc4-publication-recovery.md)).**
+
+- **Unapproved automatic publication (open, governance).** RC4 is versioned and unpublished; the first `main`
+  push whose ledger authorizes it publishes through Release. `npm-publish` has no required reviewer, no branch
+  restriction and allows administrator bypass, and `main` is unprotected. Configure before merging the RC4
+  evidence PR.
+- **Rollback evidence of the wrong candidate (closed in tooling).** The deployed `upgrade-rollback` mode ignored
+  its version inputs and always ran 0.x → RC0. It now runs the named tuples, refuses unpublished or mixed ones
+  before deploying, and fails unless the executed transition is the requested one.
+- **Version numbers.** rc.1, rc.2 and rc.3 will never exist on npm; the next published number is `1.0.0-rc.4`.
+- Dependency advisories: production clean; full audit 28 (21 high) in build tooling only (`tar`, `minimatch`,
+  `css-what`, `esbuild` through Nitro 2.14.0, `@angular/build` 22.3.0 and Analog 2.9.8), fixed only in majors.
+  Tuple preserved; risk acceptance proposed, not approved.
+
 **RC3 final performance qualification (2026-12-09, [report](research/rc3-final-performance-qualification.md)).**
 
 - **Server-only scan bypass (closed).** The fast path added after `1.0.0-rc.0` (unpublished rc.1/rc.2 lines)

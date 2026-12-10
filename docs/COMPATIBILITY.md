@@ -73,6 +73,10 @@ already-committed responses are not covered.
 
 ## RC1 candidate (unreleased)
 
+**RC4 candidate (2026-12-10, [record](research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
+unpublished) contains every change listed in this section; the tuple below is unchanged and resolved exactly.
+Until it is on npm, `1.0.0-rc.0` remains the only installable RC and its contract below applies.
+
 **RC3 candidate (2026-12-09, [report](research/rc3-final-performance-qualification.md)).** The proposed tuple below is frozen for `1.0.0-rc.3` as resolved
 (`pnpm release:lanes`: the lockfile resolves `tools/release/rc-tuple.json` exactly); no dependency changed. The
 benchmark adds an installed partial-compiled Angular library (`@strata-perf/widgets`, test-only) to every arm.

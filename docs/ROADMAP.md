@@ -1,5 +1,13 @@
 # Roadmap to 1.0
 
+**RC4 publication recovery (2026-12-10, [record](research/rc4-publication-recovery.md)).** Supersedes the
+`1.0.0-rc.3` statements below: Version Packages #235 versioned `1.0.0-rc.4` and is merged; RC4 is the release
+candidate, unpublished. Order from here: merge the tooling PR (its merge is the candidate) → configure
+`npm-publish` protection and the `main` ruleset → the maintainer's six pipeline acceptances → candidate-bound
+Extended and deployed runs → the RC4 evidence PR (its merge publishes through Release) → the five post-phase
+rows → the GA candidate transition. Then the persistent Node operational milestone and ForgeCMS's RC4
+migration. GA stays NO-GO.
+
 **Final audit closure (2026-12-09, [report](research/final-audit-closure-rc2.md)).**
 Neither `1.0.0-rc.1` nor `1.0.0-rc.2` was published; with this branch's changesets the next candidate is
 `1.0.0-rc.3`. Before it is published: repository protection, the maintainer's acceptance of the release
