@@ -65,7 +65,17 @@ SPEC-004 requires; run it as **A `1.0.0-rc.0` → B `1.0.0-rc.4` → A**, the mi
 Extended gains a dispatch-only suite `performance-islands`: one hosted Linux runner each for 8, 32 and 128
 islands, `STRATA_PERF_ISLANDS` set per job, same harness and arms; not in `all` or the schedule; the one- and
 three-island catalog jobs are untouched; no latency gate. LOCAL workerd only — not a deployed Cloudflare
-measurement. Run ids are added to the PR once the runs finish.
+measurement. First hosted run: Extended
+[48588902464](https://github.com/Andersseen/Strata/actions/runs/48588902464) on head `2a52e6e` (this PR,
+not the candidate), all three jobs success. Node arm, first repetitions (observations, not a gate):
+
+| Islands | Job          | API p50      | SSR p50      | Last island rendered |
+| ------- | ------------ | ------------ | ------------ | -------------------- |
+| 8       | 149303010252 | 0.53–0.84 ms | 6.1–7.4 ms   | 93–109 ms            |
+| 32      | 149303010135 | 0.69–0.89 ms | 6.0–6.7 ms   | 86–103 ms            |
+| 128     | 149303010189 | 0.57–0.79 ms | 10.1–12.0 ms | 120–148 ms           |
+
+Rerun on the candidate SHA after the merge for candidate-bound evidence.
 
 ## Historical pipeline acceptance (verified independently)
 
