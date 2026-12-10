@@ -3,6 +3,7 @@ import type { Page } from "playwright";
 import { evaluate, openTracked } from "../../server-components/lib/package-consumer.ts";
 import type { Tracked } from "../../server-components/lib/package-consumer.ts";
 
+import { isGridProfile } from "./arms.ts";
 import type { IslandCount } from "./arms.ts";
 import {
   canariesIn,
@@ -46,13 +47,16 @@ const FETCH_PROBE = `(() => {
 
 /** A deliberate fault for the negative controls; never set by the benchmark itself. */
 export interface IslandFault {
-  readonly island: "availability" | "stock" | "delivery";
+  /** An `IslandSpec.id`: `availability`, `stock`, `delivery`, `tile:t001`, `counter:c001`, ... */
+  readonly island: string;
   /**
    * `swallow-click`: the button's handler never runs. `block-api`: the API request is aborted.
    * `duplicate-request`: each click also issues a second request. `lose-replay`: the queued early
-   * events are dropped before Angular can replay them.
+   * events are dropped before Angular can replay them. `cross-target`: a click on this island also
+   * activates the NEXT island of the same component (an action reaching another instance).
    */
-  readonly kind: "swallow-click" | "block-api" | "duplicate-request" | "lose-replay";
+  readonly kind:
+    "swallow-click" | "block-api" | "duplicate-request" | "lose-replay" | "cross-target";
 }
 
 export interface SmokeOptions {
@@ -126,6 +130,18 @@ async function openGated(
       `document.querySelector('${q(target!.selector, "button")}').addEventListener('click', (e) => e.stopImmediatePropagation(), true)`,
     );
   }
+  if (fault?.kind === "cross-target") {
+    const sibling = specs.find(
+      (spec) => spec.tag === target!.tag && specs.indexOf(spec) > specs.indexOf(target!),
+    );
+
+    if (!sibling)
+      throw new Error(`no second instance of ${target!.tag} for the cross-target fault`);
+    await evaluate(
+      page,
+      `document.querySelector('${q(target!.selector, "button")}').addEventListener('click', () => document.querySelector('${q(sibling.selector, "button")}').click())`,
+    );
+  }
   if (fault?.kind === "duplicate-request") {
     await evaluate(
       page,
@@ -164,10 +180,13 @@ async function openGated(
     release,
     statuses,
     before: await statuses(),
+    // A request island's effect is its request; a local island's is the probe's `effect` event.
     fetchesOf: (spec) =>
       evaluate<number>(
         page,
-        `window.__strataFetches.filter((url) => url.endsWith('${spec.apiPath}')).length`,
+        spec.effect === "local"
+          ? `(window.__perfProbe ?? []).filter((e) => e.kind === 'effect' && e.slot === '${spec.id.split(":")[1]}').length`
+          : `window.__strataFetches.filter((url) => url.endsWith('${spec.apiPath}')).length`,
       ),
     // Angular's own back-reference from a node to its view, written when the node is hydrated; the
     // listeners are attached in the same creation pass. It is private, so a rename fails every
@@ -199,6 +218,9 @@ async function openGated(
 /** Requests as the page issued them, and the same count as the browser's network layer saw it. */
 async function requestsOf(gated: GatedPage, spec: IslandSpec, problems: string[]): Promise<number> {
   const fetches = await gated.fetchesOf(spec);
+
+  if (spec.effect === "local") return fetches;
+
   const seen = gated.tracked.requests.filter((request) => request.url.endsWith(spec.apiPath));
 
   if (seen.length !== fetches)
@@ -353,7 +375,7 @@ export async function islandsSmoke({
   fault,
 }: IslandsSmokeOptions): Promise<string[]> {
   const specs = islandsFor(islands);
-  const options = { base, timeoutMs, fault };
+  const options = { base, timeoutMs, ...(fault ? { fault } : {}) };
   const guarded = (phase: typeof hydratedInteraction): Promise<string[]> =>
     phase(specs, options).catch((error: unknown) => [
       `browser smoke threw: ${error instanceof Error ? error.message : String(error)}`,
@@ -365,3 +387,202 @@ export async function islandsSmoke({
 /** The one-island profile: the same two proofs on the PR #86 baseline. */
 export const browserSmoke = (options: SmokeOptions): Promise<string[]> =>
   islandsSmoke({ ...options, islands: 1 });
+
+// ---------------------------------------------------------------------------
+// Hydration timing and destruction (grid profiles; normal runtime, fixture probes only)
+
+/**
+ * One cold page load of a grid profile, NOT gated: the scripts load as in production. Every value
+ * is milliseconds since navigation start, from the page's own clock. Island phases come from the
+ * fixture's probes (constructor, `afterNextRender`, effect, `DestroyRef`) in the repeated tiles and
+ * library counters, identical in all four arms; the Strata runtime is not instrumented. Strata's own
+ * preflight and client-reference resolution are not separable without instrumenting the runtime:
+ * they lie between `entryScripts` and `firstConstruct` (Server Component arms only).
+ */
+export interface HydrationSample {
+  readonly documentResponseEnd: number;
+  readonly entryScripts: number;
+  readonly domContentLoaded: number;
+  readonly firstConstruct: number;
+  readonly lastConstruct: number;
+  /** All probed islands have completed first change detection and rendered. */
+  readonly lastRender: number;
+  /** Server Component arms: every boundary host carries `data-strata-hydrated`; null otherwise. */
+  readonly strataCommitted: number | null;
+  /** Click on the first tile → its confirmed effect (public response rendered). */
+  readonly firstInteractionMs: number;
+  /** Two early clicks (first tile and first counter) before any script: release → both effects. */
+  readonly replayCompletedMs: number;
+  /** `ApplicationRef.destroy()` wall time inside the page. */
+  readonly destroyMs: number;
+  readonly probedIslands: number;
+}
+
+const COMMIT_PROBE = `(() => {
+  window.__perfCommitted = null;
+  new MutationObserver(() => {
+    const hosts = document.querySelectorAll('[data-strata-client]');
+    if (hosts.length > 0 && document.querySelectorAll('[data-strata-hydrated]').length === hosts.length && window.__perfCommitted === null)
+      window.__perfCommitted = performance.now();
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-strata-hydrated'] });
+})()`;
+
+export async function hydrationSample({
+  base,
+  islands,
+  timeoutMs = 30_000,
+}: IslandsSmokeOptions): Promise<{ sample: HydrationSample | null; problems: string[] }> {
+  if (!isGridProfile(islands)) return { sample: null, problems: [] };
+
+  const specs = islandsFor(islands);
+  const probed = specs.filter((spec) => spec.tag === "product-tile" || spec.tag === "perf-counter");
+  const firstTile = probed.find((spec) => spec.tag === "product-tile")!;
+  const firstCounter = probed.find((spec) => spec.tag === "perf-counter")!;
+  const problems: string[] = [];
+  const probe = (page: Page, kind: string): Promise<number[]> =>
+    evaluate<number[]>(
+      page,
+      `(window.__perfProbe ?? []).filter((e) => e.kind === '${kind}').map((e) => e.at)`,
+    );
+
+  // 1. Normal load: phases, first interaction, destruction.
+  const normal = await openTracked();
+  let sample: Partial<HydrationSample>;
+
+  try {
+    const { page } = normal;
+
+    await page.addInitScript(FETCH_PROBE);
+    await page.addInitScript(COMMIT_PROBE);
+    await page.goto(`${base}/products/42`, { waitUntil: "load" });
+
+    const rendered = await until(
+      async () => (await probe(page, "render")).length >= probed.length,
+      timeoutMs,
+    );
+
+    if (!rendered) problems.push(`timing: ${probed.length} islands did not all render`);
+
+    const constructs = await probe(page, "construct");
+    const renders = await probe(page, "render");
+    const navigation = await evaluate<{
+      responseEnd: number;
+      domContentLoaded: number;
+      scripts: number;
+      committed: number | null;
+    }>(
+      page,
+      `(() => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        const scripts = performance.getEntriesByType('resource').filter((r) => r.initiatorType === 'script' || r.name.endsWith('.js'));
+        return {
+          responseEnd: nav.responseEnd,
+          domContentLoaded: nav.domContentLoadedEventEnd,
+          scripts: Math.max(0, ...scripts.map((r) => r.responseEnd)),
+          committed: window.__perfCommitted,
+        };
+      })()`,
+    );
+
+    if (constructs.length !== probed.length)
+      problems.push(`timing: ${constructs.length} constructions for ${probed.length} islands`);
+
+    await page.click(q(firstTile.selector, "button"), { timeout: timeoutMs });
+    await until(
+      async () =>
+        (await evaluate<number>(
+          page,
+          "(window.__perfProbe ?? []).filter((e) => e.kind === 'effect').length",
+        )) > 0,
+      timeoutMs,
+    );
+
+    const interaction = await evaluate<{ at: number; clickAt: number } | null>(
+      page,
+      "(window.__perfProbe ?? []).find((e) => e.kind === 'effect') ?? null",
+    );
+
+    if (!interaction) problems.push("timing: the first tile click produced no effect");
+
+    // Destruction: every probed island's DestroyRef runs exactly once, and a destroyed island's
+    // button no longer issues a request.
+    const destroy = await evaluate<{ ms: number; slots: string[]; fetchesAfter: number } | null>(
+      page,
+      `(() => {
+        if (!window.__perfApp) return null;
+        const started = performance.now();
+        window.__perfApp.destroy();
+        const ms = performance.now() - started;
+        const slots = (window.__perfProbe ?? []).filter((e) => e.kind === 'destroy').map((e) => e.slot);
+        const before = window.__strataFetches.length;
+        document.querySelector('${q(firstTile.selector, "button")}')?.click();
+        return { ms, slots, fetchesAfter: window.__strataFetches.length - before };
+      })()`,
+    );
+
+    if (!destroy) problems.push("destruction: the page exposed no application to destroy");
+    else {
+      const expected = probed.map((spec) => spec.id.split(":")[1]!).sort();
+      const seen = [...destroy.slots].sort();
+
+      if (seen.join(",") !== expected.join(","))
+        problems.push(
+          `destruction: ${seen.length} island cleanup(s) for ${expected.length} islands${seen.length === new Set(seen).size ? "" : " (some twice)"}`,
+        );
+      if (destroy.fetchesAfter !== 0)
+        problems.push(
+          `destruction: a destroyed island still issued ${destroy.fetchesAfter} request(s)`,
+        );
+    }
+    if (normal.errors.length > 0)
+      problems.push(`timing: browser errors: ${normal.errors.join(" | ")}`);
+
+    sample = {
+      documentResponseEnd: navigation.responseEnd,
+      entryScripts: navigation.scripts,
+      domContentLoaded: navigation.domContentLoaded,
+      firstConstruct: Math.min(...constructs),
+      lastConstruct: Math.max(...constructs),
+      lastRender: Math.max(...renders),
+      strataCommitted: navigation.committed,
+      firstInteractionMs: interaction ? interaction.at - interaction.clickAt : Number.NaN,
+      destroyMs: destroy?.ms ?? Number.NaN,
+      probedIslands: probed.length,
+    };
+  } finally {
+    await normal.close();
+  }
+
+  // 2. Replay: one early click on the first tile and the first counter while the scripts are held.
+  const gated = await openGated([firstTile, firstCounter], { base, timeoutMs }, problems);
+
+  try {
+    for (const spec of [firstTile, firstCounter])
+      await gated.page.click(q(spec.selector, "button"), { force: true, timeout: timeoutMs });
+
+    const releasedAt = await evaluate<number>(gated.page, "performance.now()");
+
+    gated.release();
+
+    const done = await until(
+      async () =>
+        (await evaluate<number>(
+          gated.page,
+          "(window.__perfProbe ?? []).filter((e) => e.kind === 'effect').length",
+        )) >= 2,
+      timeoutMs,
+    );
+    const last = await evaluate<number>(
+      gated.page,
+      "Math.max(...(window.__perfProbe ?? []).filter((e) => e.kind === 'effect').map((e) => e.at))",
+    );
+
+    if (!done) problems.push("timing: the two replayed clicks did not both take effect");
+    sample = { ...sample, replayCompletedMs: done ? last - releasedAt : Number.NaN };
+  } finally {
+    gated.release();
+    await gated.tracked.close();
+  }
+
+  return { sample: problems.length === 0 ? (sample as HydrationSample) : null, problems };
+}

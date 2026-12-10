@@ -1,5 +1,6 @@
 import { SCALE_MARKERS } from "./api-scale.ts";
 import type { ControllerCount } from "./api-scale.ts";
+import { gridShape, isGridProfile } from "./arms.ts";
 import type { ArmId, ArmSpec, IslandCount } from "./arms.ts";
 
 /**
@@ -25,6 +26,12 @@ export const MARKERS = {
   /** Three-island profile only: server-owned in the Server Component arms. */
   fulfilmentServer: "PERF_FULFILMENT_SERVER_MARKER",
   privateWarehouse: "PERF_PRIVATE_WAREHOUSE_CANARY_5b1d",
+  /** Grid profiles (8, 32, 128) only: the repeated local tile and the installed-library counter. */
+  tileClient: "PERF_TILE_CLIENT_MARKER",
+  libraryClient: "PERF_LIBRARY_CLIENT_MARKER",
+  /** Grid profiles only: server-owned in the Server Component arms. */
+  gridServer: "PERF_GRID_SERVER_MARKER",
+  privateGrid: "PERF_PRIVATE_GRID_CANARY_c41e",
 } as const;
 
 /** Values owned by the page's server graph (the Server Component arms must hide them). */
@@ -53,9 +60,26 @@ export const FULFILMENT_SERVER_MARKERS = [
   MARKERS.privateWarehouse,
 ] as const;
 
-/** Markers of the browser islands, per profile (one for `1`, three for `3`). */
+/** Markers added to the page's server graph by the grid profiles. */
+export const GRID_SERVER_MARKERS = [MARKERS.gridServer, MARKERS.privateGrid] as const;
+
+/** Markers of the browser islands, per profile (one for `1`, three for `3`, five for a grid). */
 export const clientMarkersFor = (islands: IslandCount): readonly string[] =>
-  islands === 1 ? [MARKERS.client] : [MARKERS.client, MARKERS.stockClient, MARKERS.deliveryClient];
+  islands === 1
+    ? [MARKERS.client]
+    : [
+        MARKERS.client,
+        MARKERS.stockClient,
+        MARKERS.deliveryClient,
+        ...(isGridProfile(islands) ? [MARKERS.tileClient, MARKERS.libraryClient] : []),
+      ];
+
+/** Server-owned markers of the page, per profile. */
+export const pageServerMarkersFor = (islands: IslandCount): readonly string[] => [
+  ...PAGE_SERVER_MARKERS,
+  ...(islands === 1 ? [] : FULFILMENT_SERVER_MARKERS),
+  ...(isGridProfile(islands) ? GRID_SERVER_MARKERS : []),
+];
 
 export const EXPECTED_EVIDENCE = [
   fingerprint(MARKERS.implementation),
@@ -67,6 +91,11 @@ export const EXPECTED_EVIDENCE = [
 export const EXPECTED_FULFILMENT_EVIDENCE = [
   fingerprint(MARKERS.fulfilmentServer),
   fingerprint(MARKERS.privateWarehouse),
+].join(".");
+
+export const EXPECTED_GRID_EVIDENCE = [
+  fingerprint(MARKERS.gridServer),
+  fingerprint(MARKERS.privateGrid),
 ].join(".");
 
 export const PRODUCT_42 = { id: "42", name: "Product 42", available: true } as const;
@@ -97,10 +126,7 @@ export function expectationsFor(
     present: true,
     reason: "the hydrated island must reach the browser (positive control)",
   }));
-  const pageServerMarkers =
-    islands === 1 ? PAGE_SERVER_MARKERS : [...PAGE_SERVER_MARKERS, ...FULFILMENT_SERVER_MARKERS];
-
-  for (const marker of pageServerMarkers) {
+  for (const marker of pageServerMarkersFor(islands)) {
     out.push({
       marker,
       where: "server",
@@ -393,6 +419,7 @@ export function ssrProblems({ status, body }: HttpOutcome, islands: IslandCount 
   if (!/<button[^>]*data-product-id="42"/.test(body)) problems.push("island button");
   if (!body.includes("Availability: not checked")) problems.push("island initial state");
   if (islands > 1) problems.push(...threeIslandSsrProblems(body));
+  if (isGridProfile(islands)) problems.push(...gridSsrProblems(body, islands));
 
   return problems;
 }
@@ -424,19 +451,37 @@ export function browserStrataProblems(
 // The island dimension (one interactive island, or three distinct ones)
 
 export interface IslandSpec {
-  readonly id: "availability" | "stock" | "delivery";
-  /** The island's own component selector: its identity in the DOM. */
+  /** Unique per instance: `availability`, `stock`, `delivery`, `tile:t001`, `counter:c001`, ... */
+  readonly id: string;
+  /** A CSS selector matching exactly this instance's host element: its identity in the DOM. */
   readonly selector: string;
+  /** The component's element name: the boundary identity Strata writes (shared by repeated instances). */
+  readonly tag: string;
   readonly clientMarker: string;
-  /** The one public API request its click issues, for product 42. */
+  /**
+   * `request`: each click issues exactly one public API request to `apiPath`. `local`: each click
+   * changes only this instance's own state (installed-library counter), counted by the page probe.
+   */
+  readonly effect: "request" | "local";
+  /** The one public API request its click issues (request islands; empty for local ones). */
   readonly apiPath: string;
   readonly initial: string;
   readonly afterClick: string;
+  /** Status after `clicks` clicks; the replay proof gives the first island two. */
+  readonly after: (clicks: number) => string;
   readonly apiBody: Readonly<Record<string, string | number | boolean>>;
 }
 
+const requestIsland = (spec: Omit<IslandSpec, "effect" | "after" | "tag">): IslandSpec => ({
+  ...spec,
+  tag: spec.selector.replace(/\[.*$/, ""),
+  effect: "request",
+  // A request island shows the same answer however often it is asked.
+  after: () => spec.afterClick,
+});
+
 const ALL_ISLANDS: readonly IslandSpec[] = [
-  {
+  requestIsland({
     id: "availability",
     selector: "product-availability",
     clientMarker: MARKERS.client,
@@ -444,8 +489,8 @@ const ALL_ISLANDS: readonly IslandSpec[] = [
     initial: "Availability: not checked",
     afterClick: "Availability: available",
     apiBody: PRODUCT_42,
-  },
-  {
+  }),
+  requestIsland({
     id: "stock",
     selector: "product-stock",
     clientMarker: MARKERS.stockClient,
@@ -453,8 +498,8 @@ const ALL_ISLANDS: readonly IslandSpec[] = [
     initial: "Stock: not checked",
     afterClick: "Stock: 12 units",
     apiBody: { id: "42", units: 12 },
-  },
-  {
+  }),
+  requestIsland({
     id: "delivery",
     selector: "product-delivery",
     clientMarker: MARKERS.deliveryClient,
@@ -462,11 +507,59 @@ const ALL_ISLANDS: readonly IslandSpec[] = [
     initial: "Delivery: not estimated",
     afterClick: "Delivery: 3 days",
     apiBody: { id: "42", days: 3 },
-  },
+  }),
 ];
 
-export const islandsFor = (count: IslandCount): readonly IslandSpec[] =>
-  ALL_ISLANDS.slice(0, count);
+const pad = (index: number): string => String(index + 1).padStart(3, "0");
+
+/** The public tile data of the fixture's `grid.ts`, recomputed independently. */
+export const tileUnitsOf = (sku: string): number => (Number.parseInt(sku.slice(1), 10) * 13) % 97;
+export const counterStartOf = (index: number): number => (index * 7) % 50;
+
+/** The repeated local tiles of a grid profile, in document order. */
+export function tileIslands(count: IslandCount): IslandSpec[] {
+  return Array.from({ length: gridShape(count).tiles }, (_, index) => {
+    const sku = `t${pad(index)}`;
+    const units = tileUnitsOf(sku);
+
+    return requestIsland({
+      id: `tile:${sku}`,
+      selector: `product-tile[data-slot="${sku}"]`,
+      clientMarker: MARKERS.tileClient,
+      apiPath: `/api/products/42/tiles/${sku}`,
+      initial: "Tile: not checked",
+      afterClick: `Tile ${sku}: ${units} units`,
+      apiBody: { sku, units },
+    });
+  });
+}
+
+/** The repeated installed-library counters of a grid profile, in document order. */
+export function counterIslands(count: IslandCount): IslandSpec[] {
+  return Array.from({ length: gridShape(count).counters }, (_, index) => {
+    const name = `c${pad(index)}`;
+    const start = counterStartOf(index);
+
+    return {
+      id: `counter:${name}`,
+      selector: `perf-counter[data-slot="${name}"]`,
+      tag: "perf-counter",
+      clientMarker: MARKERS.libraryClient,
+      effect: "local" as const,
+      apiPath: "",
+      initial: `Counter ${name}: ${start}`,
+      afterClick: `Counter ${name}: ${start + 1}`,
+      after: (clicks: number) => `Counter ${name}: ${start + clicks}`,
+      apiBody: {},
+    };
+  });
+}
+
+export const islandsFor = (count: IslandCount): readonly IslandSpec[] => [
+  ...ALL_ISLANDS.slice(0, Math.min(count, 3)),
+  ...tileIslands(count),
+  ...counterIslands(count),
+];
 
 /** An API body is exactly the island's public JSON object (no extra, no missing key). */
 export function exactJsonProblems(
@@ -495,8 +588,8 @@ function threeIslandSsrProblems(body: string): string[] {
   const problems: string[] = [];
 
   for (const island of islandsFor(3)) {
-    if (countOf(body, new RegExp(`<${island.selector}[\\s>]`, "g")) !== 1)
-      problems.push(`${island.selector} is not rendered exactly once`);
+    if (countOf(body, new RegExp(`<${island.tag}[\\s>]`, "g")) !== 1)
+      problems.push(`${island.tag} is not rendered exactly once`);
     if (!body.includes(island.initial)) problems.push(`${island.id} initial state`);
   }
 
@@ -510,11 +603,37 @@ function threeIslandSsrProblems(body: string): string[] {
   return problems;
 }
 
+/** What a grid SSR document must add: every repeated instance once, in its own initial state. */
+function gridSsrProblems(body: string, islands: IslandCount): string[] {
+  const problems: string[] = [];
+  const { tiles, counters } = gridShape(islands);
+  const tileCount = countOf(body, /<product-tile[\s>]/g);
+  const counterCount = countOf(body, /<perf-counter[\s>]/g);
+
+  if (tileCount !== tiles) problems.push(`${tileCount} tiles rendered, expected ${tiles}`);
+  if (counterCount !== counters)
+    problems.push(`${counterCount} library counters rendered, expected ${counters}`);
+  if (countOf(body, /Tile: not checked/g) !== tiles) problems.push("tile initial states");
+  for (const island of [...tileIslands(islands), ...counterIslands(islands)]) {
+    const slot = island.id.split(":")[1]!;
+
+    if (countOf(body, new RegExp(`data-slot="${slot}"`, "g")) !== 1)
+      problems.push(`${island.id} is not rendered exactly once`);
+    if (island.effect === "local" && !body.includes(island.initial))
+      problems.push(`${island.id} initial state`);
+  }
+  if (!body.includes(`data-grid="${EXPECTED_GRID_EVIDENCE}"`))
+    problems.push("grid server evidence");
+
+  return problems;
+}
+
 /** Private values that must never be visible anywhere a client can look. */
 export const PRIVATE_CANARIES = [
   MARKERS.privateNote,
   MARKERS.privateCost,
   MARKERS.privateWarehouse,
+  MARKERS.privateGrid,
 ] as const;
 
 /** Canaries visible in a document, a response body or a serialized prop; empty means none. */
@@ -547,14 +666,27 @@ export function boundaryProblems(body: string, serverComponent: boolean, islands
     return problems;
   }
 
-  const expected = islandsFor(islands).map((island) => island.selector);
+  const expected = islandsFor(islands).map((island) => island.tag);
+  const tally = (names: readonly string[]): Map<string, number> =>
+    names.reduce((map, name) => map.set(name, (map.get(name) ?? 0) + 1), new Map<string, number>());
+  const found = tally(identities);
 
   if (identities.length !== expected.length)
     problems.push(`${identities.length} boundaries, expected ${expected.length}`);
-  if (new Set(identities).size !== identities.length)
-    problems.push(`duplicate boundary identity: ${identities.join(", ")}`);
-  for (const selector of expected)
-    if (!identities.includes(selector)) problems.push(`no boundary for ${selector}`);
+  // Distinct components appear once; a repeated component exactly as often as it is rendered.
+  for (const [tag, count] of tally(expected)) {
+    const seen = found.get(tag) ?? 0;
+
+    if (seen === 0) problems.push(`no boundary for ${tag}`);
+    else if (seen !== count)
+      problems.push(
+        count === 1
+          ? `duplicate boundary identity: ${tag} (${seen})`
+          : `${seen} boundaries for ${tag}, expected ${count}`,
+      );
+  }
+  for (const tag of found.keys())
+    if (!expected.includes(tag)) problems.push(`unexpected boundary identity: ${tag}`);
   for (const props of boundaryProps(body))
     if (canariesIn(props).length > 0) problems.push("a private canary is in a boundary's props");
   if (boundaryProps(body).length !== expected.length)
@@ -609,7 +741,9 @@ export function islandInteractionProblems(
     if (!o.reused) problems.push(`${spec.id}: hydration did not reuse the SSR nodes`);
     if (o.before !== spec.initial) problems.push(`${spec.id}: initial state "${o.before}"`);
     if (o.requests !== 1)
-      problems.push(`${spec.id}: ${o.requests} API request(s), expected exactly 1`);
+      problems.push(
+        `${spec.id}: ${o.requests} ${spec.effect === "local" ? "effect" : "API request"}(s), expected exactly 1`,
+      );
 
     for (const other of specs) {
       const status = o.statusesAfterClick[other.id];
@@ -658,9 +792,11 @@ export function islandReplayProblems(
     if (o.requestsBeforeHydration !== 0)
       problems.push(`${spec.id}: ${o.requestsBeforeHydration} request(s) before hydration`);
     if (o.requests !== o.clicks)
-      problems.push(`${spec.id}: ${o.requests} API request(s) for ${o.clicks} early click(s)`);
-    if (o.status !== spec.afterClick)
-      problems.push(`${spec.id}: shows "${o.status}", expected "${spec.afterClick}"`);
+      problems.push(
+        `${spec.id}: ${o.requests} ${spec.effect === "local" ? "effect" : "API request"}(s) for ${o.clicks} early click(s)`,
+      );
+    if (o.status !== spec.after(o.clicks))
+      problems.push(`${spec.id}: shows "${o.status}", expected "${spec.after(o.clicks)}"`);
   }
 
   return problems;

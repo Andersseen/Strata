@@ -92,3 +92,31 @@ describe("governance preflight", () => {
     expect((await assess(over))[id]).toBe("NOT_CONFIGURED");
   });
 });
+
+describe("the environment the preflight inspects", () => {
+  it("is the one every credential-bearing job of release.yml runs in", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { PUBLICATION_ENVIRONMENT } = await import("../../governance/lib/preflight.ts");
+    const workflow = readFileSync(
+      new URL("../../../.github/workflows/release.yml", import.meta.url),
+      "utf8",
+    );
+    const jobs = workflow
+      .slice(workflow.indexOf("\njobs:\n"))
+      .split(/\n(?= {2}[\w-]+:\n)/)
+      .slice(1);
+    const holding = jobs.filter(
+      (job) => job.includes("secrets.NPM_TOKEN") || /id-token:\s*write/.test(job),
+    );
+    const environments = [...workflow.matchAll(/^\s+environment:\s*([\w-]+)\s*$/gm)].map(
+      (match) => match[1],
+    );
+
+    expect(holding.length).toBeGreaterThan(0);
+    for (const job of holding)
+      expect(job, job.split("\n")[0]).toMatch(
+        new RegExp(`\\n {4}environment: ${PUBLICATION_ENVIRONMENT}\\n`),
+      );
+    expect(new Set(environments)).toEqual(new Set([PUBLICATION_ENVIRONMENT]));
+  });
+});

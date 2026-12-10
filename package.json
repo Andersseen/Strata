@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Server Components and structured server APIs for Angular and Analog.",
-  "homepage": "https://strata-www.pages.dev",
+  "homepage": "https://strata.andersseen.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Andersseen/Strata.git"

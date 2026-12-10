@@ -1,5 +1,19 @@
 # Current implementation audit
 
+## RC3 final performance qualification (2026-12-09, branch `stabilize/rc3-final-performance-qualification`)
+
+[Report](research/rc3-final-performance-qualification.md). Unpublished; RC0 is unchanged; GA stays NO-GO.
+
+- **Performance:** the full-stack harness runs 8-, 32- and 128-island profiles (128 is the per-host boundary
+  limit) with repeated local islands, repeated installed-library islands, cross-instance negative controls,
+  hydration phases and destruction checks, in all four arms.
+- **Package (server-components, patch):** the server-only scan's fast path now ends a line comment at every
+  line terminator and parses Unicode-escaped keywords; before, a CR-, U+2028- or U+2029-ended comment hid an
+  assertion from the scan (a `?raw`/`?url` import of such a module was not refused).
+- **Website:** `strata.andersseen.dev` is the canonical host.
+- **Versions:** the Version Packages rehearsal gives `1.0.0-rc.3` for all three packages; the release pipeline
+  is unchanged from `main`.
+
 ## Final audit closure (2026-12-09, branch `stabilize/rc2-final-audit-closure`)
 
 [Report](research/final-audit-closure-rc2.md). Unpublished; RC0 is unchanged; GA stays NO-GO.

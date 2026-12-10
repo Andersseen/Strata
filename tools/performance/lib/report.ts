@@ -7,6 +7,7 @@ import type { BuildMeasurement, Preset } from "./graph.ts";
 import {
   attribute,
   delta,
+  percentile,
   formatBytes,
   formatDelta,
   formatMs,
@@ -14,6 +15,7 @@ import {
   spreadOf,
 } from "./metrics.ts";
 import type { Spread } from "./metrics.ts";
+import type { HydrationSample } from "./smoke.ts";
 
 /**
  * The structured JSON report of the full-stack performance baseline, its completeness
@@ -56,6 +58,11 @@ export interface HttpRepetition {
     readonly peak?: number | null;
   };
   /** Scaling profile only (`controllerCount` 8). */
+  /**
+   * Grid profiles (8, 32, 128) only: cold page loads of this repetition, measured by the fixture's
+   * own probes; the Strata runtime is not instrumented (lib/smoke.ts `hydrationSample`).
+   */
+  readonly hydration?: readonly HydrationSample[];
   readonly scale?: {
     readonly apiScale: TargetResult;
     readonly burst: BurstResult;
@@ -132,6 +139,7 @@ export interface PerfReport {
     readonly requests: number;
     readonly concurrency: number;
     readonly burstRounds?: number;
+    readonly hydrationLoads?: number;
     readonly repetitions: number;
     readonly buildRepetitions: number;
     readonly compression: { readonly gzipLevel: number; readonly brotliQuality: number };
@@ -159,7 +167,8 @@ export function validateReport(report: PerfReport): string[] {
   const problems: string[] = [];
 
   if (!READABLE_SCHEMAS.includes(report.schemaVersion)) problems.push("schemaVersion");
-  if (!ISLAND_COUNTS.includes(report.islandCount)) problems.push("islandCount (1 or 3)");
+  if (!ISLAND_COUNTS.includes(report.islandCount))
+    problems.push(`islandCount (${ISLAND_COUNTS.join(", ")})`);
 
   const controllers = controllerCountOf(report);
 
@@ -463,6 +472,8 @@ export function renderMarkdown(report: PerfReport): string {
     );
   if (controllerCountOf(report) === 8) out.push(...scaleMarkdown(report));
 
+  out.push(...hydrationMarkdown(report));
+
   return out.join("\n");
 }
 
@@ -526,6 +537,60 @@ function scaleMarkdown(report: PerfReport): string[] {
         }),
       ),
       "",
+    );
+  }
+
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Hydration phases (grid profiles)
+
+const HYDRATION_PHASES: readonly [keyof HydrationSample, string][] = [
+  ["entryScripts", "entry scripts loaded"],
+  ["firstConstruct", "first island constructed"],
+  ["lastConstruct", "last island constructed"],
+  ["lastRender", "last island first CD + render"],
+  ["strataCommitted", "Strata commit (hosts marked)"],
+  ["firstInteractionMs", "click → confirmed effect"],
+  ["replayCompletedMs", "release → 2 replayed effects"],
+  ["destroyMs", "ApplicationRef.destroy()"],
+];
+
+/** Median and tail (p90, max) of each hydration phase, per arm and runtime. */
+export function hydrationMarkdown(report: PerfReport): string[] {
+  const out: string[] = [];
+
+  for (const runtime of RUNTIMES) {
+    const rows = report.arms.flatMap((arm) => {
+      const samples = arm.http[runtime].flatMap((rep) => rep.hydration ?? []);
+
+      if (samples.length === 0) return [];
+
+      return [
+        [
+          `${arm.id} ${arm.label} (n=${samples.length})`,
+          ...HYDRATION_PHASES.map(([key]) => {
+            const values = samples
+              .map((sample) => sample[key])
+              .filter(
+                (value): value is number => typeof value === "number" && Number.isFinite(value),
+              );
+
+            return values.length === 0
+              ? "—"
+              : `${formatMs(median(values))} (p90 ${formatMs(percentile(values, 90))}, max ${formatMs(Math.max(...values))})`;
+          }),
+        ],
+      ];
+    });
+
+    if (rows.length === 0) continue;
+    out.push(
+      "",
+      `### Hydration phases on ${runtime} (ms since navigation start unless marked; fixture probes, normal runtime)`,
+      "",
+      table(["arm", ...HYDRATION_PHASES.map(([, label]) => label)], rows),
     );
   }
 

@@ -425,6 +425,8 @@ implemented; no RC is published; GA is not qualified. The line it replaces said 
 
 - Evidence (2026-12-04, [RC1 work](research/rc1-product-runtime-excellence.md)): runtime and diagnostic fixes
   are on a branch, unpublished and partial. RC1 is still required and not started as a release.
+- Evidence (2026-12-09, [RC3 performance qualification](research/rc3-final-performance-qualification.md)): 8-, 32- and 128-island profiles; the next
+  candidate is `1.0.0-rc.3`, pending pipeline acceptances, pre-publication evidence and governance settings.
 
 ## 1.0.0 — Release decision
 

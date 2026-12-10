@@ -73,6 +73,10 @@ already-committed responses are not covered.
 
 ## RC1 candidate (unreleased)
 
+**RC3 candidate (2026-12-09, [report](research/rc3-final-performance-qualification.md)).** The proposed tuple below is frozen for `1.0.0-rc.3` as resolved
+(`pnpm release:lanes`: the lockfile resolves `tools/release/rc-tuple.json` exactly); no dependency changed. The
+benchmark adds an installed partial-compiled Angular library (`@strata-perf/widgets`, test-only) to every arm.
+
 Not published, and not part of any contract until an RC contains it. `1.0.0-rc.0` and the RC0 contract below are
 unchanged. Reports: [RC1 final product stabilization](research/rc1-final-product-stabilization.md) and
 [RC1 product and runtime excellence](research/rc1-product-runtime-excellence.md).

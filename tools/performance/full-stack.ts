@@ -42,7 +42,15 @@ import {
   peakRssKiB,
   runBurst,
 } from "./lib/api-scale.ts";
-import { ARMS, assembleArm, parseIslandCount, strataPackagesOf } from "./lib/arms.ts";
+import {
+  ARMS,
+  PERF_WIDGETS,
+  assembleArm,
+  gridShape,
+  isGridProfile,
+  parseIslandCount,
+  strataPackagesOf,
+} from "./lib/arms.ts";
 import type { ArmId, ArmSpec } from "./lib/arms.ts";
 import { measureTarget, startNodeServer, timedGet } from "./lib/bench.ts";
 import type { Target } from "./lib/bench.ts";
@@ -83,8 +91,8 @@ import type {
   PresetReport,
   Runtime,
 } from "./lib/report.ts";
-import { browserSmoke, islandsSmoke } from "./lib/smoke.ts";
-import type { IslandFault } from "./lib/smoke.ts";
+import { browserSmoke, hydrationSample, islandsSmoke } from "./lib/smoke.ts";
+import type { HydrationSample, IslandFault } from "./lib/smoke.ts";
 
 /**
  * `pnpm test:full-stack-performance`: the controlled full-stack performance and bundle-cost
@@ -111,6 +119,13 @@ import type { IslandFault } from "./lib/smoke.ts";
  *     four arms, its own latency target, a bounded mixed failure burst with cleanup accounting and
  *     the keep-alive-after-413 check. STRATA_PERF_BURST_ROUNDS (16) rounds of 15 requests each.
  *     (docs/research/m5-production-qualification.md)
+ *   STRATA_PERF_ISLANDS=8|32|128: the grid profiles. The three distinct islands plus repeated local
+ *     tiles (signal inputs, a child's local output, one public request each) and repeated islands
+ *     from an INSTALLED partial-compiled Angular library (tests/full-stack-performance/perf-widgets,
+ *     local state only), installed in all four arms. 128 is the bounded stress profile: exactly the
+ *     protocol's per-host boundary limit. Each repetition adds STRATA_PERF_HYDRATION_LOADS (3) cold
+ *     page loads with phase timings, destruction and cleanup.
+ *     (docs/research/rc3-final-performance-qualification.md)
  */
 
 const integer = (name: string, fallback: number): number => {
@@ -136,7 +151,9 @@ const policy = {
   warmup: integer("STRATA_PERF_WARMUP", 50),
   concurrency: integer("STRATA_PERF_CONCURRENCY", 8),
   burstRounds: integer("STRATA_PERF_BURST_ROUNDS", 16),
+  hydrationLoads: integer("STRATA_PERF_HYDRATION_LOADS", 3),
 };
+const grid = isGridProfile(islands);
 
 /** Williams design for four arms: each arm is first once, and every arm follows every other once. */
 const ORDERS: readonly (readonly ArmId[])[] = [
@@ -279,6 +296,59 @@ function packStrata(): Tarball[] {
   });
 }
 
+/**
+ * Grid profiles: partial-compiles the benchmark's Angular library with ngc (the compiler of the
+ * repository's Server Components package) and packs it. Not Strata: every arm installs it.
+ */
+function packWidgets(): string {
+  section(`Partial-compile and pack ${PERF_WIDGETS} (installed-library islands)`);
+
+  const source = join(repoRoot, "tests", "full-stack-performance", "perf-widgets");
+  const directory = join(tmpRoot, "perf-widgets");
+  const out = join(tmpRoot, "widgets-tarball");
+
+  cpSync(source, directory, { recursive: true });
+  rmSync(join(directory, "dist"), { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  symlinkSync(
+    join(repoRoot, "packages", "server-components", "node_modules"),
+    join(directory, "node_modules"),
+    "dir",
+  );
+  must(
+    run(
+      "pnpm",
+      [
+        "--filter",
+        "@strata-sc/server-components",
+        "exec",
+        "ngc",
+        "-p",
+        join(directory, "tsconfig.json"),
+      ],
+      { cwd: repoRoot },
+    ),
+    `ngc partial-compiles ${PERF_WIDGETS}`,
+  );
+  rmSync(join(directory, "node_modules"), { force: true });
+  must(
+    run("npm", ["pack", "--pack-destination", out, "--silent"], { cwd: directory, env }),
+    `npm pack ${PERF_WIDGETS}`,
+  );
+
+  const [name] = readdirSync(out).filter((entry) => entry.endsWith(".tgz"));
+  const path = join(out, name!);
+  const js = readFileSync(join(directory, "dist", "fesm2022", "index.js"), "utf8");
+
+  check(
+    `${PERF_WIDGETS}: partial-compiled (ɵɵngDeclareComponent, no full ɵcmp definition) and packed`,
+    js.includes("ɵɵngDeclareComponent") && !js.includes("ɵɵdefineComponent"),
+  );
+  console.log(`tarball: ${PERF_WIDGETS}  sha256 ${sha256(path)}`);
+
+  return path;
+}
+
 // ---------------------------------------------------------------------------
 // 2. Assemble, install and verify each arm
 
@@ -295,7 +365,11 @@ interface ArmState {
 
 const template = join(repoRoot, "tests", "full-stack-performance", "fixture");
 
-function installArm(spec: ArmSpec, tarballs: readonly Tarball[]): ArmState {
+function installArm(
+  spec: ArmSpec,
+  tarballs: readonly Tarball[],
+  widgetsTarball: string | undefined,
+): ArmState {
   const dir = join(tmpRoot, `arm-${spec.id}`);
 
   mkdirSync(dir, { recursive: true });
@@ -309,6 +383,7 @@ function installArm(spec: ArmSpec, tarballs: readonly Tarball[]): ArmState {
     nativeStyle: process.env["STRATA_PERF_NATIVE_HANDLER"] === "object" ? "object" : "response",
     islands,
     controllers,
+    ...(widgetsTarball === undefined ? {} : { widgetsTarball }),
   });
 
   // A normal install, peers included. `--legacy-peer-deps` was needed while npm 10's resolver
@@ -330,6 +405,24 @@ function installArm(spec: ArmSpec, tarballs: readonly Tarball[]): ArmState {
   const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8")) as {
     packages: Record<string, { version?: string; resolved?: string; integrity?: string }>;
   };
+
+  if (widgetsTarball !== undefined) {
+    const installed = join(dir, "node_modules", PERF_WIDGETS);
+    const ok =
+      existsSync(join(installed, "dist", "fesm2022", "index.js")) &&
+      !isSymlinkAnywhere(installed) &&
+      !existsSync(join(installed, "src")) &&
+      findInstalledCopies(dir, PERF_WIDGETS).length === 1 &&
+      lock.packages[`node_modules/${PERF_WIDGETS}`]?.integrity === sha512Integrity(widgetsTarball);
+
+    if (
+      !check(
+        `arm ${spec.id}: ${PERF_WIDGETS} is the packed library (real directory, compiled output only, lock sha512, single copy)`,
+        ok,
+      )
+    )
+      problems.push(`${PERF_WIDGETS} identity`);
+  }
 
   for (const tarball of tarballs) {
     const wanted = expected.includes(tarball.name);
@@ -645,7 +738,9 @@ async function httpProblems(spec: ArmSpec, base: string): Promise<string[]> {
   }
 
   // The extra islands' public endpoints: same contract in all four arms, unknown product is a 404.
-  for (const island of islandsFor(islands).slice(1)) {
+  for (const island of islandsFor(islands)
+    .slice(1)
+    .filter((spec) => spec.effect === "request")) {
     const answer = await timedGet(`${base}${island.apiPath}`);
     const unknown = await timedGet(`${base}${island.apiPath.replace("/42", "/999")}`);
 
@@ -888,6 +983,28 @@ async function measureRuntime(
           results[name] = await measureTarget(server.baseUrl, TARGETS[name], policy);
 
         const rssAfterLoad = server.rssKiB();
+        const hydration: HydrationSample[] = [];
+
+        for (let load = 0; grid && load < policy.hydrationLoads; load++) {
+          const { sample, problems: timingProblems } = await hydrationSample({
+            base: server.baseUrl,
+            islands,
+          });
+
+          if (sample) hydration.push(sample);
+          else {
+            failed.set(id, [
+              ...(failed.get(id) ?? []),
+              ...timingProblems.map((p) => `${runtime}: hydration timing: ${p}`),
+            ]);
+            check(
+              `arm ${id} ${runtime} repetition ${rep + 1}: hydration, destruction and cleanup`,
+              false,
+              timingProblems.join("; "),
+            );
+            break;
+          }
+        }
         const scale = controllers === 8 ? await scaleWorkload(spec, server) : undefined;
         const scaleFailures = scale ? scaleWorkloadProblems(spec, scale) : [];
 
@@ -940,12 +1057,13 @@ async function measureRuntime(
               }
             : {}),
           ...(scale ? { scale } : {}),
+          ...(hydration.length > 0 ? { hydration } : {}),
         };
 
         reps.push(entry);
         http.set(id, reps);
         console.log(
-          `  ${runtime} rep ${rep + 1} #${position + 1} arm ${id}: API p50 ${results.api.sequential.p50?.toFixed(2)} ms, SSR p50 ${results.ssr.sequential.p50?.toFixed(2)} ms`,
+          `  ${runtime} rep ${rep + 1} #${position + 1} arm ${id}: API p50 ${results.api.sequential.p50?.toFixed(2)} ms, SSR p50 ${results.ssr.sequential.p50?.toFixed(2)} ms${hydration.length > 0 ? `, last island rendered ${hydration.map((h) => h.lastRender.toFixed(0)).join("/")} ms` : ""}`,
         );
       } finally {
         await server.stop();
@@ -1042,6 +1160,29 @@ async function islandNegativeControls(armD: ArmState, record: RecordControl): Pr
       "two islands share one boundary identity in the SSR document (arm D)",
       collided === html ? [] : boundaryProblems(collided, true, islands),
     );
+
+    if (grid) {
+      const { tiles, counters } = gridShape(islands);
+      const crossFaults: [string, string, IslandFault][] = [
+        [
+          "island-cross-instance-tile",
+          `a click on tile t001 also activates tile t002 (${tiles} instances of one local component, arm D)`,
+          { island: "tile:t001", kind: "cross-target" },
+        ],
+        [
+          "island-cross-instance-library",
+          `a click on counter c001 also activates counter c002 (${counters} instances of one installed-library component, arm D)`,
+          { island: "counter:c001", kind: "cross-target" },
+        ],
+      ];
+
+      for (const [name, description, fault] of crossFaults)
+        record(
+          name,
+          description,
+          await islandsSmoke({ base: server.baseUrl, islands, timeoutMs: 6_000, fault }),
+        );
+    }
 
     for (const [name, description, fault] of faults)
       record(
@@ -1269,9 +1410,10 @@ async function main(): Promise<boolean> {
   );
 
   const tarballs = packStrata();
+  const widgetsTarball = grid ? packWidgets() : undefined;
   const states = new Map<ArmId, ArmState>();
 
-  for (const spec of ARMS) states.set(spec.id, installArm(spec, tarballs));
+  for (const spec of ARMS) states.set(spec.id, installArm(spec, tarballs, widgetsTarball));
 
   section("Dependency tuple: every arm resolves the identical non-Strata tree");
 
@@ -1402,6 +1544,7 @@ async function main(): Promise<boolean> {
       requests: policy.requests,
       concurrency: policy.concurrency,
       burstRounds: policy.burstRounds,
+      ...(grid ? { hydrationLoads: policy.hydrationLoads } : {}),
       repetitions: policy.repetitions,
       buildRepetitions: policy.buildRepetitions,
       compression: COMPRESSION,

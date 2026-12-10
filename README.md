@@ -47,7 +47,7 @@ operations stay yours.
 
 ## Documentation
 
-Public documentation is on the website at <https://strata-www.pages.dev/docs>, generated from the Markdown in
+Public documentation is on the website at <https://strata.andersseen.dev/docs>, generated from the Markdown in
 [`docs/`](./docs/README.md) and the package READMEs (`pnpm www:docs:sync`). The repository also validates
 `docs/` with [Entwine](https://github.com/Andersseen/Entwine) as an internal check
 ([documentation workflow](./docs/DOCUMENTATION.md)).

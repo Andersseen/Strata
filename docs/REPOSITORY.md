@@ -11,7 +11,7 @@ Configure the repository's **About** panel with:
 | Field       | Value                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------ |
 | Description | Structured server applications for Angular and Analog, powered by H3.                      |
-| Website     | `https://strata-www.pages.dev`                                                             |
+| Website     | `https://strata.andersseen.dev` (canonical; `strata-www.pages.dev` serves the same site)   |
 | Topics      | `angular`, `analogjs`, `h3`, `nitro`, `typescript`, `server-framework`, `cloudflare-pages` |
 
 Enable Issues and Discussions when the maintainers are ready to support them.
