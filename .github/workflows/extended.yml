@@ -53,6 +53,7 @@ on:
             all,
             performance,
             performance-scaling,
+            performance-islands,
             registry,
             types,
             integrity,
@@ -618,6 +619,72 @@ jobs:
         with:
           name: full-stack-performance-evidence
           path: ${{ env.EVIDENCE }}
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # The larger island profiles of PR #234 (8, 32 and 128 independent islands; 128 is the per-host
+  # boundary limit, unchanged) on hosted Linux. Dispatch-only (`suite: performance-islands`): not part
+  # of `all` or the weekly schedule, so neither gets more expensive, and the catalog-bound one- and
+  # three-island job above is untouched. One runner per profile; correctness (four arms, Node + LOCAL
+  # workerd, local and installed-library islands, independent interactions, exactly-once effects,
+  # replay, DOM identity, cross-instance negative controls, destroy/cleanup) fails the job, sizes and
+  # latencies are evidence only. LOCAL workerd is `wrangler pages dev`, never a deployed Cloudflare
+  # measurement.
+  performance-islands:
+    name: Full-stack performance, ${{ matrix.islands }} islands (Node + local workerd)
+    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'performance-islands'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        islands: [8, 32, 128]
+    env:
+      STRATA_PERF_REPS: ${{ inputs.reps || '3' }}
+      STRATA_PERF_BUILD_REPS: ${{ inputs.build_reps || '3' }}
+      STRATA_PERF_REQUESTS: ${{ inputs.requests || '200' }}
+      STRATA_PERF_WARMUP: ${{ inputs.warmup || '50' }}
+      STRATA_PERF_CONCURRENCY: ${{ inputs.concurrency || '8' }}
+      STRATA_PERF_ISLANDS: ${{ matrix.islands }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          build: "false"
+          playwright: "true"
+
+      - name: Evidence directory
+        run: echo "STRATA_PERF_OUT=$RUNNER_TEMP/full-stack-performance-islands-${{ matrix.islands }}" >> "$GITHUB_ENV"
+
+      - name: Measure the island profile
+        run: pnpm test:full-stack-performance
+
+      - name: Summary and redacted environment
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$STRATA_PERF_OUT"
+          {
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "sha=$GITHUB_SHA"
+            echo "islands=$STRATA_PERF_ISLANDS"
+            echo "runner_image=${ImageOS:-unknown} ${ImageVersion:-unknown}"
+            echo "cpus=$(nproc)"
+            echo "node=$(node --version)"
+          } > "$STRATA_PERF_OUT/environment.txt"
+          [ -f "$STRATA_PERF_OUT/summary.md" ] && cat "$STRATA_PERF_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-stack-performance-islands-${{ matrix.islands }}-evidence
+          path: ${{ env.STRATA_PERF_OUT }}
           if-no-files-found: ignore
           retention-days: 30
 

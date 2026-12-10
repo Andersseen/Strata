@@ -1,6 +1,11 @@
 name: Qualify Full-Stack Strata on Cloudflare
 # The API exposes no dispatch inputs: the title is how the RC gate tells these runs apart.
-run-name: Qualify Full-Stack Strata on Cloudflare (${{ inputs.source || 'packed' }})
+# An upgrade-rollback run carries its transition in the title. Without a named B tuple it is the
+# historical default pair (0.x → 1.0.0-rc.0): its title deliberately does NOT contain
+# "(upgrade-rollback)", so it can never be read as a candidate's upgrade-rollback proof.
+run-name: >-
+  Qualify Full-Stack Strata on Cloudflare
+  (${{ (inputs.source == 'upgrade-rollback' && inputs.upgrade_b_tuple == '') && 'upgrade-rollback, historical default pair' || inputs.source || 'packed' }})${{ (inputs.source == 'upgrade-rollback' && inputs.upgrade_b_tuple != '') && format(' A {0} → B {1}', inputs.upgrade_a_tuple || '0.2.2/0.13.0/0.17.0', inputs.upgrade_b_tuple) || '' }}
 
 # Manually triggered, REAL deployment qualification of the complete Strata full-stack path
 # (@strata-sc/core + @strata-sc/analog + @strata-sc/server-components) on an isolated
@@ -27,13 +32,20 @@ run-name: Qualify Full-Stack Strata on Cloudflare (${{ inputs.source || 'packed'
 # See docs/research/full-stack-registry-qualification.md.
 #
 # `upgrade-rollback` runs `test:full-stack-registry-upgrade-rollback` on the cloudflare runtime with
-# STRATA_UPGRADE_DEPLOY=1: two exact PUBLISHED tuples (the runner's DEFAULT_PAIR, since 2026-11-27 the
-# 0.x baseline core 0.2.2 / analog 0.13.0 / server-components 0.17.0 → all three at 1.0.0-rc.0; the
-# core/analog/server_components inputs are ignored) are built and verified locally, the deployment rehearsal must
-# pass, then release A, release B and A's RETAINED artifact are deployed in turn to the preview branch
-# `m5-upgrade-rollback` of the same isolated project and verified on its branch alias (stale clients get
-# the previous deployment's real assets from its immutable URL). See
+# STRATA_UPGRADE_DEPLOY=1: two exact PUBLISHED tuples are built and verified locally, the deployment
+# rehearsal must pass, then release A, release B and A's RETAINED artifact are deployed in turn to the
+# preview branch `m5-upgrade-rollback` of the same isolated project and verified on its branch alias
+# (stale clients get the previous deployment's real assets from its immutable URL). See
 # docs/research/m5-production-qualification.md.
+# The tuples come from `upgrade_a_tuple` / `upgrade_b_tuple` (one exact version for all three
+# packages, or core/analog/server-components, e.g. 0.2.2/0.13.0/0.17.0); the core/analog/
+# server_components inputs are registry-only. Every named tuple is looked up on npm BEFORE anything
+# is installed or deployed (a missing version fails the job; nothing is substituted), a mixed 1.x
+# prerelease tuple is refused, and after the run the evidence must show exactly the requested
+# tuples installed (with their registry integrities), built and deployed A → B → A's retained
+# artifact, or the job fails. Empty `upgrade_b_tuple` runs the runner's historical DEFAULT_PAIR
+# (0.x baseline 0.2.2 / 0.13.0 / 0.17.0 → all three at 1.0.0-rc.0), titled as such.
+# See docs/research/rc4-publication-recovery.md.
 on:
   workflow_dispatch:
     inputs:
@@ -53,6 +65,14 @@ on:
         type: string
       server_components_version:
         description: "registry only: @strata-sc/server-components exact version (default: manifest)"
+        required: false
+        type: string
+      upgrade_a_tuple:
+        description: "upgrade-rollback only: release A, one exact version or core/analog/server-components (default: 0.2.2/0.13.0/0.17.0)"
+        required: false
+        type: string
+      upgrade_b_tuple:
+        description: "upgrade-rollback only: release B, one exact version or core/analog/server-components (empty: historical default pair, B = 1.0.0-rc.0)"
         required: false
         type: string
 
@@ -89,6 +109,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Before Playwright, any build or any deployment: the named tuples must parse, must not be a
+      # mixed candidate and must exist on npm at exactly those versions.
+      - name: Refuse an unusable or unpublished upgrade tuple
+        if: inputs.source == 'upgrade-rollback'
+        run: node --experimental-strip-types tools/server-components/upgrade-transition-check.ts --preflight
+        env:
+          STRATA_UPGRADE_A_TUPLE: ${{ inputs.upgrade_a_tuple }}
+          STRATA_UPGRADE_B_TUPLE: ${{ inputs.upgrade_b_tuple }}
+
       - name: Setup Playwright browser
         run: pnpm --filter @strata-sc/www exec playwright install --with-deps chromium
 
@@ -111,6 +140,8 @@ jobs:
           STRATA_REGISTRY_CORE_VERSION: ${{ inputs.core_version }}
           STRATA_REGISTRY_ANALOG_VERSION: ${{ inputs.analog_version }}
           STRATA_REGISTRY_SERVER_COMPONENTS_VERSION: ${{ inputs.server_components_version }}
+          STRATA_UPGRADE_A_TUPLE: ${{ inputs.upgrade_a_tuple }}
+          STRATA_UPGRADE_B_TUPLE: ${{ inputs.upgrade_b_tuple }}
           STRATA_FULLSTACK_DEPLOY: "1"
           STRATA_FULLSTACK_REQUIRE_DEPLOYED: "1"
           STRATA_FULLSTACK_PAGES_PROJECT: ${{ env.PAGES_PROJECT }}
@@ -118,6 +149,15 @@ jobs:
           STRATA_FULLSTACK_DIAGNOSTICS_DIR: ${{ runner.temp }}/full-stack-deployed-diagnostics
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A named transition must be the transition that ran: requested = installed = deployed,
+      # A → B → A's retained artifact, on Cloudflare (never the local rehearsal).
+      - name: Verify the executed upgrade transition
+        if: inputs.source == 'upgrade-rollback' && inputs.upgrade_b_tuple != ''
+        run: node --experimental-strip-types tools/server-components/upgrade-transition-check.ts "$RUNNER_TEMP/full-stack-deployed-evidence.json"
+        env:
+          STRATA_UPGRADE_A_TUPLE: ${{ inputs.upgrade_a_tuple }}
+          STRATA_UPGRADE_B_TUPLE: ${{ inputs.upgrade_b_tuple }}
 
       - name: Upload evidence
         if: always()
