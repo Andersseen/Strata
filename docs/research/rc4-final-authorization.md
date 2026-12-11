@@ -169,9 +169,20 @@ approve the deployment.
 
 ## Verdicts
 
-See the PR for the `--phase=pre` outputs on this branch. Before the merge, the expected blockers are exactly the
-support-contract-review merge (and, with `--publishing`, nothing else that this PR can change). After the merge
-the support-contract row resolves by itself; no other row needs a new run.
+On this branch, authenticated (`GITHUB_TOKEN` set; without it the GitHub API rate-limits with 403 and every
+hosted row is reported unreadable):
+
+```text
+pnpm release:rc:check --phase=pre               NO-GO
+  1. support-contract-review: pull request 237 was not merged by Andersseen
+pnpm release:rc:check --phase=pre --publishing  NO-GO
+  1. support-contract-review: pull request 237 was not merged by Andersseen
+```
+
+Every other row verifies, including the six-step pipeline sequence with its acceptance markers, the baseline
+tuple on npm and at its harness, and the `latest`/`next` tags. The one blocker disappears through the
+maintainer's merge of #237; no other run is needed. The merge commit differs from the candidate by the ledger and
+documentation only, which both the plain and the `--publishing` check accept.
 
 ## After the merge (not started)
 
