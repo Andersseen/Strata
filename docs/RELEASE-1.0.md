@@ -1,5 +1,10 @@
 # Strata 1.0 exit criteria
 
+**RC4 publication recovery (2026-12-10, [record](research/rc4-publication-recovery.md)).** No item is ticked;
+the matrix is unchanged (PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0) and still evaluates the published
+`1.0.0-rc.0`. RC4 is versioned, unpublished and not yet authorized; the GA candidate moves only after RC4's
+post-phase GO, and every criterion is then reassessed. Verdict: **NO-GO**.
+
 **RC3 final performance qualification (2026-12-09, [report](research/rc3-final-performance-qualification.md)).** No item is ticked; the matrix is
 unchanged (PASS 7, PARTIAL 25, BLOCKED 0, NOT RUN 0; 7/7 verified). The report consolidates the open
 `GA-Decision` scopes into one record (the SSR one is `render-failure-default`); none is accepted. Verdict:

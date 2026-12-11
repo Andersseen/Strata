@@ -10,7 +10,7 @@ import { httpGet } from "../analog/lib/process.ts";
 import { listFiles } from "../analog/lib/scan.ts";
 import { observeStreaming, predatesStreamDisconnect } from "../analog/lib/streaming.ts";
 import { TUPLE_PACKAGES, tupleProblems } from "../release/lib/registry-tuple.ts";
-import type { LockEntry, TuplePackage } from "../release/lib/registry-tuple.ts";
+import type { LockEntry, TuplePackage, VersionTuple } from "../release/lib/registry-tuple.ts";
 
 import { MAX_REQUESTS_PER_URL, runConcurrencyMatrix } from "./lib/concurrency-matrix.ts";
 import {
@@ -53,10 +53,11 @@ import {
   isValidBuildId,
   pairEnvName,
   selectedBuildIds,
-  selectedPair,
   treeDigest,
 } from "./lib/upgrade-rollback.ts";
 import type { Observed, Side } from "./lib/upgrade-rollback.ts";
+import { describeTransition, selectTransition, tupleEnvName } from "./lib/upgrade-transition.ts";
+import type { SelectionSource, TransitionRecord } from "./lib/upgrade-transition.ts";
 import { COMPATIBILITY_DATE } from "./lib/wrangler.ts";
 
 /**
@@ -69,7 +70,10 @@ import { COMPATIBILITY_DATE } from "./lib/wrangler.ts";
  *                                                           ▼ scripts; Chromium observes
  *
  * Runtimes: Nitro Node production and LOCAL workerd (`wrangler pages dev`; NOT a deployed Pages
- * project). The release A/B exact versions come from `STRATA_UPGRADE_{A,B}_{CORE,ANALOG,SERVER_COMPONENTS}_VERSION`.
+ * project). The release A/B exact versions come from `STRATA_UPGRADE_{A,B}_TUPLE` (one version for all
+ * three, or core/analog/server-components) or `STRATA_UPGRADE_{A,B}_{CORE,ANALOG,SERVER_COMPONENTS}_VERSION`;
+ * an empty selection is the historical DEFAULT_PAIR and is recorded as `default`
+ * (lib/upgrade-transition.ts). A mixed 1.x prerelease tuple is refused before anything is installed.
  * Nothing is published or substituted: an unpublished version is NOT AVAILABLE (exit 3).
  *
  * DEPLOYMENT-AWARE phase (with the cloudflare runtime): A, then B, then A's RETAINED artifact are
@@ -418,7 +422,7 @@ async function deploymentPhase(
     const result = await target.deploy(side);
 
     immutable[side] = result.immutable;
-    (record["deployments"] as unknown[]).push({ step, ...result.record });
+    (record["deployments"] as unknown[]).push({ step, artifact: before, ...result.record });
 
     const readiness = await awaitBuild(alias, ids[side], deployed);
 
@@ -683,11 +687,12 @@ async function deploymentPhase(
 // ---------------------------------------------------------------------------
 
 try {
-  let pair;
+  let pair: Readonly<Record<Side, VersionTuple>>;
+  let source: Readonly<Record<Side, SelectionSource>>;
   let ids;
 
   try {
-    pair = selectedPair(process.env);
+    ({ pair, source } = selectTransition(process.env));
     ids = selectedBuildIds(process.env);
     if (![ids.a, ids.b].every(isValidBuildId) || ids.a === ids.b) {
       throw new Error(`build ids must be valid and distinct: ${ids.a}, ${ids.b}`);
@@ -705,7 +710,7 @@ try {
   section("Selected release pair (exact published versions; nothing substituted)");
   for (const side of SIDES) {
     console.log(
-      `release ${side.toUpperCase()}: ${TUPLE_LIST.map((n) => `${n}@${pair[side][n]}`).join(", ")}  buildId ${ids[side]}`,
+      `release ${side.toUpperCase()} (${source[side]}): ${TUPLE_LIST.map((n) => `${n}@${pair[side][n]}`).join(", ")}  buildId ${ids[side]}`,
     );
   }
   check(
@@ -718,8 +723,11 @@ try {
   );
   evidence["selection"] = {
     pair,
+    source,
     buildIds: ids,
-    envNames: Object.fromEntries(SIDES.map((s) => [s, TUPLE_LIST.map((n) => pairEnvName(s, n))])),
+    envNames: Object.fromEntries(
+      SIDES.map((s) => [s, [tupleEnvName(s), ...TUPLE_LIST.map((n) => pairEnvName(s, n))]]),
+    ),
   };
 
   // -------------------------------------------------------------------------
@@ -825,6 +833,41 @@ try {
     sourceDigest: sourceDigest("a"),
   };
 
+  // The transition actually executed: what node_modules holds, not what was asked for.
+  const installedTuple = (side: Side): TransitionRecord["installed"][Side] =>
+    Object.fromEntries(
+      TUPLE_LIST.map((name) => [
+        name,
+        {
+          version: installedVersion(consumerDirs[side], name),
+          integrity: installs[side].evidence.packages[name]?.lockEntry?.integrity ?? "",
+        },
+      ]),
+    ) as TransitionRecord["installed"][Side];
+  const transition = {
+    requested: pair,
+    source,
+    installed: { a: installedTuple("a"), b: installedTuple("b") },
+    buildIds: ids,
+    artifacts: {} as Record<Side, string>,
+  } satisfies TransitionRecord;
+
+  evidence["transition"] = transition;
+  for (const side of SIDES) {
+    const mismatched = TUPLE_LIST.filter(
+      (name) =>
+        transition.installed[side][name].version !== pair[side][name] ||
+        transition.installed[side][name].integrity !==
+          installs[side].evidence.packages[name]?.integrity,
+    );
+
+    check(
+      `release ${side.toUpperCase()}: node_modules holds exactly the selected tuple with the registry's integrity (build ${ids[side]} is bound to it)`,
+      mismatched.length === 0,
+      mismatched.join(", "),
+    );
+  }
+
   // -------------------------------------------------------------------------
   for (const runtime of runtimes) {
     const preset = runtime === "cloudflare" ? "cloudflare" : "node";
@@ -866,8 +909,10 @@ try {
       digests.a.tree !== digests.b.tree && digests.a.entry !== digests.b.entry,
     );
     outcome["digests"] = digests;
-    if (runtime === "cloudflare")
+    if (runtime === "cloudflare") {
       cloudflareRelease = { dirs: { ...dirs }, digests: { ...digests } };
+      for (const side of SIDES) transition.artifacts[side] = digests[side].tree;
+    }
 
     const clientRoots = ["client", "analog/public"];
 
@@ -1429,6 +1474,8 @@ try {
       deploymentEvidence["DEPLOYED"] = deployedOk ? "GO" : "NO-GO";
     }
     console.log(`\ndeployment-aware verdicts: ${JSON.stringify(deploymentEvidence)}`);
+    section("Executed transition");
+    for (const line of describeTransition(evidence)) console.log(line);
   }
 } catch (error) {
   if (error instanceof NotAvailable) {
