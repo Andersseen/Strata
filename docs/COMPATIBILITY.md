@@ -71,6 +71,34 @@ qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
 already-committed responses are not covered.
 
+## RC4 support contract (proposed for `1.0.0-rc.4`)
+
+Proposed 2026-12-11 in the RC4 authorization PR ([record](research/rc4-final-authorization.md)) for the
+candidate `d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733` (merge of #236). The maintainer's merge of that PR is the
+`support-contract-review` decision; until then nothing here is reviewed, and until `1.0.0-rc.4` is on npm the
+[RC0 support contract](#rc0-support-contract) remains the one that applies to an installable RC.
+
+It is the RC0 contract below with the corrections listed under [RC1 candidate](#rc1-candidate-unreleased), on the
+frozen tuple of `tools/release/rc-tuple.json`. It narrows nothing that RC0 promised and claims nothing new:
+
+| Term                      | RC4 contract                                                                                                                                                                                             | Ids                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                         | `SC-API`                            |
+| Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                         | `SC-AUTHORIZATION`                  |
+| Framework tuple           | One exact tuple: Node 22, Angular 22.3.2 (`@angular/build` 22.3.0), Analog 2.9.8, Nitro 2.14.0, H3 1.15.11, Vite 8.4.1, Wrangler 4.171.0 (workerd 1.20261201.1), compatibility date 2026-09-21, no flags | `NO-OTHER`                          |
+| Server-only code          | Confidential only when explicitly marked; the build refuses a marked module reached from the browser graph and prints the chain                                                                          | `SC-CONFIDENTIALITY`, `NO-UNMARKED` |
+| Hydration                 | Host-atomic: a host whose first change detection throws stays server markup and reports `commit-failed`                                                                                                  | `SC-ISLANDS`                        |
+| Composition               | The supported shapes of the [composition matrix](#composition-matrix) only; nested boundaries and conditional-slot projection are refused                                                                | `EX-DEFER`                          |
+| SSR                       | Buffered rendering                                                                                                                                                                                       | `SC-SSR`, `NO-STREAMING-SSR`        |
+| SSR failure protection    | Opt-in; enforced when configured (both halves, and no application `ErrorHandler` in the server config)                                                                                                   | `SC-SSR-FAILURE`                    |
+| Navigation                | Document navigation                                                                                                                                                                                      | `SC-NAVIGATION`, `NO-SPA`           |
+| Request cancellation      | General cancellation unsupported; a finite Node stream ends at the next `yield` after a disconnect                                                                                                       | `NO-DISCONNECT`                     |
+| Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
+
+The declared Angular range stays `^22.1.7`, an installation range and not a support claim. Persistent Node,
+a real application in production, Cloudflare cold start and memory, and a real TLS-terminating proxy remain
+outside the evidence (accepted RC risks, [SPEC-004](specs/004-first-release-candidate.md)).
+
 ## RC1 candidate (unreleased)
 
 **RC4 candidate (2026-12-10, [record](research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
