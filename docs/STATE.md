@@ -1,5 +1,17 @@
 # Current implementation audit
 
+## RC4 final authorization (2026-12-11, branch `release/rc4-final-authorization`)
+
+[Record](research/rc4-final-authorization.md). Candidate `d71f62a` (merge of #236), package tree unchanged since #235.
+
+- **Pre-phase evidence on the candidate:** CI 48734241442, Extended 48742549460 (`all`, `both`), larger islands
+  48742572871 (8/32/128), Cloudflare packed 48781434266 (0 failing); baseline rows reused from the stable 0.x
+  harness. The six pipeline PRs now carry the maintainer's `RC-Pipeline-Change: accepted`.
+- **Ledger:** `tools/release/rc-evidence.json` targets `1.0.0-rc.4`; `published` stays `null`; post rows NOT RUN.
+  The maintainer's merge of the authorization PR is `support-contract-review` and authorizes publication.
+- **Not yet:** governance (the `npm-publish` approval must exist before that merge), publication, capture,
+  post-phase. GA: RC0, NO-GO.
+
 ## RC4 publication recovery (2026-12-10, branch `release/rc4-publication-recovery`)
 
 [Record](research/rc4-publication-recovery.md). Supersedes the "next candidate `1.0.0-rc.3`" statements below.
