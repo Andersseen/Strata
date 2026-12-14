@@ -51,16 +51,16 @@
     "@angular/build": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
     "@angular/platform-browser-dynamic": "^22.3.2",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@testing-library/angular": "19.6.0",
     "@testing-library/jest-dom": "8.0.0",
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "h3": "^1.15.11",
-    "jsdom": "31.0.1",
+    "jsdom": "31.2.0",
     "nitropack": "^2.14.0",
     "typescript": "~6.0.0",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.1"
   }
 }
