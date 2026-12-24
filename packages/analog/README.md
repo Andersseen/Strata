@@ -182,7 +182,7 @@ application, which can still read the native `request.headers`.
 `readValidatedJson` accepts `application/json` and `application/*+json`, with
 UTF-8 (or no declared charset). `readValidatedForm` accepts only
 `application/x-www-form-urlencoded`; multipart uploads are not supported. Both
-validated body methods default to a 1 MiB maximum measured from consumed bytes,
+validated body methods share the [body limit](#body-size-limit), measured from consumed bytes,
 not `Content-Length` or JavaScript string length. On Node (Nitro `node-server`,
 Analog dev) the rest of an oversized body is drained and discarded rather than
 buffered, so the 413 leaves the keep-alive connection usable for the next
@@ -209,22 +209,60 @@ enforce the bound on the original body. A raw reader first makes a later
 validated read a configuration error. After a successful validated read, raw
 readers reuse its bounded text. Repeated and concurrent calls to the same
 validated method share one request-local read; JSON and form validation cannot
-reinterpret one another's body. The raw readers themselves remain unchanged and
-unbounded.
+reinterpret one another's body.
+
+### Body size limit
+
+Every body reader, validated or not, stops at 1 MiB and answers 413. Set
+`maxBodyBytes` to change the limit of a registration, and `maxBytes` for one call
+of `readText()`, `readJson()` or `readBody()`:
+
+```ts
+registerControllers(nitroApp.router, [ImportsController], { maxBodyBytes: 256 * 1024 });
+
+// In a route that accepts more:
+const csv = await request.readText({ maxBytes: 10 * 1024 * 1024 });
+```
+
+The body is read once, so a later call cannot raise the limit it was read with. If
+the runtime buffered the body before Strata received it, the 413 is still
+answered, but that memory was already used.
+
+### Rejected input
 
 Expected input failures return safe JSON with `Cache-Control: no-store`:
 
-| Status | Error                    | Trigger                                          |
-| ------ | ------------------------ | ------------------------------------------------ |
-| 400    | `invalid_request`        | malformed JSON/form encoding or schema issues    |
-| 413    | `payload_too_large`      | body exceeds 1 MiB or form exceeds 10,000 fields |
-| 415    | `unsupported_media_type` | unsupported JSON/form media type or charset      |
+| Status | Error                    | Trigger                                        |
+| ------ | ------------------------ | ---------------------------------------------- |
+| 400    | `invalid_request`        | malformed JSON/form encoding or schema issues  |
+| 413    | `payload_too_large`      | body over the limit or form over 10,000 fields |
+| 415    | `unsupported_media_type` | unsupported JSON/form media type or charset    |
 
 Responses include a stable `source` (`params`, `query`, `headers` or `body`) and never
 include schema issue messages or request values. A validator that throws or
 rejects is an application failure, not a 400. A malformed Standard Schema
 contract is a configuration error. Validation failures still run cleanup;
 cleanup failures retain precedence and are not converted to input responses.
+
+To log the detail, or to tell the client which fields failed, pass
+`onInputRejected`:
+
+```ts
+registerControllers(nitroApp.router, [TasksController], {
+  onInputRejected: ({ source, status, issues }, request) => {
+    const fields = issues.map(({ path }) => path.join("."));
+    console.warn("rejected input", { path: request.path, source, status, fields });
+
+    return { error: "invalid_request", fields };
+  },
+});
+```
+
+It receives the source, the status and, when a schema ran, the `path` and
+`message` of each issue. The returned plain object becomes the JSON body;
+returning nothing keeps the generic one. The status never changes. It runs after
+cleanup and is awaited; if it throws, the generic response is sent. Prefer
+returning paths: some validators quote the rejected value in the message.
 
 `readJson<T>()` remains unchecked. Validation is opt-in and does not validate
 unrelated routes. It does not provide authentication, authorization or CSRF

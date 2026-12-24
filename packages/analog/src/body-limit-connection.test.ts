@@ -46,6 +46,11 @@ class ItemsController {
     return request.readValidatedForm(anything);
   }
 
+  @Post("/text")
+  text(request: StrataAnalogRequest) {
+    return request.readText();
+  }
+
   @Get("/ok")
   ok() {
     return { ok: true };
@@ -122,7 +127,7 @@ function oversizedThenNext(
   });
 }
 
-describe("validated body limits on a reused Node keep-alive connection", () => {
+describe("body limits on a reused Node keep-alive connection", () => {
   // The deterministic part of the regression. The connection outcome below depends on a race
   // with Node's parser that a plain H3 server rarely loses but Nitro's node-server lost every
   // time (docs/research/m3-m4-contract-stabilization.md): the fix is that the message, still
@@ -165,6 +170,20 @@ describe("validated body limits on a reused Node keep-alive connection", () => {
     );
 
     expect(statuses).toEqual(["413", "200"]);
+  });
+
+  it("answers 413 for an oversized unvalidated body and then serves the next request", async () => {
+    const port = await listen();
+    const statuses = await oversizedThenNext(
+      port,
+      "/items/text",
+      "text/plain",
+      "x".repeat(LIMIT + 1),
+      "x".repeat(TAIL),
+    );
+
+    expect(statuses).toEqual(["413", "200"]);
+    expect(atResponseEnd[0]).toEqual({ destroyed: false, complete: false });
   });
 
   it("keeps serving the connection after a 415 that never read the body (control)", async () => {

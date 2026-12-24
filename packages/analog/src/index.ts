@@ -16,6 +16,7 @@ export type {
   StrataAnalogInterceptorContext,
   StrataAnalogNext,
   StrataAnalogRouteInfo,
+  StrataAnalogBodyOptions,
   StrataAnalogContext,
   StrataAnalogControllerFactory,
   StrataAnalogControllerFactoryContext,
@@ -25,6 +26,11 @@ export type {
   StrataAnalogQueryValue,
   StrataAnalogRequest,
 } from "./types.js";
+export type {
+  StrataAnalogInputIssue,
+  StrataAnalogInputRejection,
+  StrataAnalogInputRejectionHandler,
+} from "./input-error.js";
 export type { StrataAnalogCleanup } from "./cleanup-scope.js";
 export type {
   StrataAnalogRequestObservation,

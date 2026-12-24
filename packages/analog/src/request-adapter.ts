@@ -7,51 +7,60 @@ import { getEventHeaders, getEventParams } from "./nitro-event.js";
 import type { NitroEvent } from "./nitro-event.js";
 import { parseQuery, setOwn } from "./records.js";
 import {
+  assertWithinLimit,
+  DEFAULT_MAX_BODY_BYTES,
   hasUnsupportedCharset,
   hasUnsupportedFormCharset,
   isFormMediaType,
   isJsonMediaType,
-  MAX_VALIDATED_JSON_BYTES,
   parseValidatedForm,
+  parseByteLimit,
   readEventText,
-  readEventTextBounded,
+  utf8Length,
 } from "./request-body.js";
 import { resolveRequestUrl } from "./request-url.js";
 import { validateSchema } from "./schema-validation.js";
-import type { StrataAnalogHeaders, StrataAnalogRequest } from "./types.js";
+import type { StrataAnalogBodyOptions, StrataAnalogHeaders, StrataAnalogRequest } from "./types.js";
 
 export function createStrataAnalogRequest(
   event: NitroEvent,
   correlationId: string | undefined,
   publicOrigin: string | undefined,
+  maxBodyBytes: number = DEFAULT_MAX_BODY_BYTES,
 ): StrataAnalogRequest {
   const url = resolveRequestUrl(event, publicOrigin);
   const headers = getEventHeaders(event);
   let textBody: Promise<string> | undefined;
   let bodyReader: "raw" | "validated-json" | "validated-form" | undefined;
   let validatedText: Promise<string> | undefined;
+  let readLimit = maxBodyBytes;
 
-  const readText = async (): Promise<string> => {
+  const readText = async (options?: StrataAnalogBodyOptions): Promise<string> => {
+    const limit =
+      options?.maxBytes === undefined
+        ? maxBodyBytes
+        : parseByteLimit(options.maxBytes, "The body reader option `maxBytes`");
     bodyReader ??= "raw";
-    if (bodyReader === "raw") {
-      textBody ??= readEventText(event);
-    } else {
-      validatedText ??= readEventTextBounded(event, MAX_VALIDATED_JSON_BYTES);
-      textBody ??= validatedText;
+    if (textBody === undefined) {
+      readLimit = limit;
+      textBody = readEventText(event, limit, { strict: false });
     }
+    const text = await textBody;
+    // The body is read once: a later call with a lower limit still gets it.
+    if (limit < readLimit) assertWithinLimit(utf8Length(text), limit);
 
-    return textBody;
+    return text;
   };
 
-  const readJson = async <T = unknown>(): Promise<T> => {
-    const text = await readText();
+  const readJson = async <T = unknown>(options?: StrataAnalogBodyOptions): Promise<T> => {
+    const text = await readText(options);
 
     return (text.length === 0 ? undefined : JSON.parse(text)) as T;
   };
 
-  const readBody = async (): Promise<unknown> => {
+  const readBody = async (options?: StrataAnalogBodyOptions): Promise<unknown> => {
     const contentType = headers.get("content-type") ?? "";
-    const text = await readText();
+    const text = await readText(options);
 
     if (text.length === 0) {
       return undefined;
@@ -90,7 +99,7 @@ export function createStrataAnalogRequest(
     const contentType = headers.get("content-type") ?? "";
     if (!isJsonMediaType(contentType)) throw new StrataAnalogInputError("body", 415);
     if (hasUnsupportedCharset(contentType)) throw new StrataAnalogInputError("body", 415);
-    validatedText ??= readEventTextBounded(event, MAX_VALIDATED_JSON_BYTES);
+    validatedText ??= readEventText(event, maxBodyBytes, { strict: true });
     textBody ??= validatedText;
     const text = await validatedText;
     let value: unknown;
@@ -118,7 +127,7 @@ export function createStrataAnalogRequest(
     if (!isFormMediaType(contentType) || hasUnsupportedFormCharset(contentType)) {
       throw new StrataAnalogInputError("body", 415);
     }
-    validatedText ??= readEventTextBounded(event, MAX_VALIDATED_JSON_BYTES);
+    validatedText ??= readEventText(event, maxBodyBytes, { strict: true });
     textBody ??= validatedText;
     const text = await validatedText;
     const value = parseValidatedForm(text);

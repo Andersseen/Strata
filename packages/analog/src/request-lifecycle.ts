@@ -28,14 +28,19 @@ export function createRouteHandler(
   route: StrataAnalogRouteInfo,
   settings: RegistrationSettings,
 ): (event: NitroEvent) => Promise<unknown> {
-  const { controllerFactory, guards, interceptors, observer, correlate, publicOrigin } = settings;
+  const { controllerFactory, guards, interceptors, observer, correlate } = settings;
 
   return async (event) => {
     const correlationId = correlate ? globalThis.crypto.randomUUID() : undefined;
     const tracker = observer
       ? new InvocationObservation(route, observer, correlationId)
       : undefined;
-    const request = createStrataAnalogRequest(event, correlationId, publicOrigin);
+    const request = createStrataAnalogRequest(
+      event,
+      correlationId,
+      settings.publicOrigin,
+      settings.maxBodyBytes,
+    );
     const scope = new CleanupScope();
     let result: unknown;
     let denial: 401 | 403 | undefined;
@@ -79,7 +84,7 @@ export function createRouteHandler(
         }
         tracker?.failed(error);
         if (settledError instanceof StrataAnalogInputError) {
-          return inputErrorResponse(settledError);
+          return await inputErrorResponse(settledError, request, settings.onInputRejected);
         }
         if (settledError instanceof StrataAnalogHttpError) {
           return applicationErrorResponse(settledError);

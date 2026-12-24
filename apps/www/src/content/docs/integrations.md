@@ -172,7 +172,7 @@ It checks shape only: Strata verifies no credential and trusts no forwarding hea
 **URL-encoded form validation (0.10 candidate).** `request.readValidatedForm(schema)` validates only an explicitly
 read `application/x-www-form-urlencoded` body with Standard Schema v1. Repeated values are ordered arrays, field names
 stay literal, plus and percent decoding follow form URL encoding, and malformed escapes/UTF-8 fail with safe 400.
-The reader enforces a 1 MiB byte limit and a 10,000 non-empty field limit; unsupported content types or charsets fail
+The reader enforces the byte limit (1 MiB by default) and a 10,000 non-empty field limit; unsupported content types or charsets fail
 with safe 415. The raw readers remain unchecked, and a raw-first call prevents later validated reads from bypassing
 the limit. This adds no upload handling or automatic route validation. State-changing forms still need a
 consumer-owned CSRF/origin policy. Node production, Analog dev, local workerd and the external packed consumer pass;

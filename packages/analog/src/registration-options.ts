@@ -2,7 +2,9 @@
 import { parseApiBoundary } from "./api-boundary.js";
 import type { BoundaryRequest } from "./api-boundary.js";
 import { StrataAnalogConfigurationError } from "./errors.js";
+import type { StrataAnalogInputRejectionHandler } from "./input-error.js";
 import { describeValue } from "./records.js";
+import { DEFAULT_MAX_BODY_BYTES, parseByteLimit } from "./request-body.js";
 import type { StrataAnalogRequestObserver } from "./request-observation.js";
 import { parsePublicOrigin } from "./request-url.js";
 import type {
@@ -23,6 +25,8 @@ export interface RegistrationSettings {
   readonly observer: StrataAnalogRequestObserver | undefined;
   readonly correlate: boolean;
   readonly publicOrigin: string | undefined;
+  readonly maxBodyBytes: number;
+  readonly onInputRejected: StrataAnalogInputRejectionHandler | undefined;
 }
 
 /**
@@ -37,6 +41,8 @@ const KNOWN_OPTIONS = {
   apiBoundary: true,
   onRequestSettled: true,
   requestCorrelation: true,
+  maxBodyBytes: true,
+  onInputRejected: true,
 } as const satisfies Record<keyof RegisterControllersOptions, true>;
 
 /**
@@ -103,6 +109,17 @@ export function parseRegistrationOptions(value: unknown): RegistrationSettings {
     );
   }
 
+  const inputRejected: unknown = options.onInputRejected;
+  if (inputRejected !== undefined && typeof inputRejected !== "function") {
+    throw new StrataAnalogConfigurationError(
+      "registerControllers() option `onInputRejected` must be a function.",
+    );
+  }
+
+  const maxBodyBytes =
+    options.maxBodyBytes === undefined
+      ? DEFAULT_MAX_BODY_BYTES
+      : parseByteLimit(options.maxBodyBytes, "registerControllers() option `maxBodyBytes`");
   const publicOrigin = parsePublicOrigin(options.publicOrigin);
   const boundary =
     options.apiBoundary === undefined ? undefined : parseApiBoundary(options.apiBoundary);
@@ -115,6 +132,8 @@ export function parseRegistrationOptions(value: unknown): RegistrationSettings {
     observer: observer as StrataAnalogRequestObserver | undefined,
     correlate: correlation === true,
     publicOrigin,
+    maxBodyBytes,
+    onInputRejected: inputRejected as StrataAnalogInputRejectionHandler | undefined,
   };
 }
 

@@ -27,14 +27,16 @@ H3 v1's published types name the service-worker `FetchEvent`, which a Node-only 
 
 ## Input: typing is not validation
 
-| Reader                                                         | What it checks                                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `readValidatedJson(schema)`                                    | content type (`415`), a 1 MiB byte limit (`413`), JSON syntax and your schema (`400`)      |
-| `readValidatedForm(schema)`                                    | form content type, byte and field limits, your schema                                      |
-| `validateParams`, `validateQuery`, `validateHeaders`           | your schema                                                                                |
-| `readJson<T>()`, `readBody()`, `readText()`, `params`, `query` | **nothing about shape**. `T` is a compile-time assertion; no byte limit is applied by them |
+| Reader                                                         | What it checks                                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `readValidatedJson(schema)`                                    | content type (`415`), the byte limit (`413`), JSON syntax and your schema (`400`)             |
+| `readValidatedForm(schema)`                                    | form content type, byte and field limits, your schema                                         |
+| `validateParams`, `validateQuery`, `validateHeaders`           | your schema                                                                                   |
+| `readJson<T>()`, `readBody()`, `readText()`, `params`, `query` | **nothing about shape**. `T` is a compile-time assertion; only the byte limit (`413`) applies |
 
 Use a validated reader for anything a client controls. It must be the first body reader of the request.
+The byte limit is 1 MiB unless `maxBodyBytes` says otherwise. The client gets a generic error; to log or answer the
+failing fields, see [`onInputRejected`](/docs/packages/analog#rejected-input).
 
 ## Registration
 
