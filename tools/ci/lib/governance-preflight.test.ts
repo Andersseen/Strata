@@ -24,7 +24,7 @@ const configured: Record<string, Answer> = {
   "/environments/npm-publish/deployment-branch-policies": ok({
     branch_policies: [{ name: "main" }],
   }),
-  "/environments/npm-publish/secrets": ok({ secrets: [{ name: "NPM_TOKEN" }] }),
+  "/environments/npm-publish/secrets": ok({ secrets: [] }),
   "/actions/secrets": ok({ secrets: [] }),
   "/private-vulnerability-reporting": ok({ enabled: true }),
 };
@@ -58,7 +58,7 @@ describe("governance preflight", () => {
     const denied = await assess({ "/actions/secrets": { status: 403, body: null } });
     const hidden = await assess({ "/rulesets/1": ok({}) });
 
-    expect(denied["npm-token-scope"]).toBe("INSUFFICIENT_PERMISSIONS");
+    expect(denied["npm-no-token"]).toBe("INSUFFICIENT_PERMISSIONS");
     expect(hidden["main-bypass"]).toBe("UNVERIFIABLE");
   });
 
@@ -71,7 +71,12 @@ describe("governance preflight", () => {
     [
       "a repository-wide npm token",
       { "/actions/secrets": ok({ secrets: [{ name: "NPM_TOKEN" }] }) },
-      "npm-token-scope",
+      "npm-no-token",
+    ],
+    [
+      "an npm token in the publication environment",
+      { "/environments/npm-publish/secrets": ok({ secrets: [{ name: "NPM_TOKEN" }] }) },
+      "npm-no-token",
     ],
     [
       "another deployment branch",

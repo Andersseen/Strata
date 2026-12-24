@@ -49,5 +49,4 @@ cross a minor in `0.x`. A dist-tag does not need to say it a second time.
 
 ## Reopening trigger
 
-A move to npm trusted publishing (dist-tag edits then need their own credential path), or a
-decision to keep a separate long-lived prerelease line.
+A decision to keep a separate long-lived prerelease line.

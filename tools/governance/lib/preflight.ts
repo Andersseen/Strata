@@ -165,18 +165,15 @@ async function npmToken(get: Get): Promise<Finding[]> {
     isRecord(answer.body)
       ? records(answer.body["secrets"]).map((secret) => String(secret["name"]))
       : [];
-  const id = "npm-token-scope";
+  const id = "npm-no-token";
 
   if (repository.status !== 200) return [unreadable(id, repository)!];
-  if (names(repository).includes("NPM_TOKEN")) {
-    return [finding(id, "NOT_CONFIGURED", "NPM_TOKEN is a repository secret: every job can ask")];
-  }
   if (scoped.status !== 200) return [unreadable(id, scoped)!];
 
   return [
-    names(scoped).includes("NPM_TOKEN")
-      ? finding(id, "VERIFIED", "NPM_TOKEN is scoped to the publication environment")
-      : finding(id, "UNVERIFIABLE", "no NPM_TOKEN secret is visible (trusted publishing?)"),
+    [...names(repository), ...names(scoped)].includes("NPM_TOKEN")
+      ? finding(id, "NOT_CONFIGURED", "an NPM_TOKEN secret remains: Trusted Publishing needs none")
+      : finding(id, "VERIFIED", "no NPM_TOKEN secret: publication uses Trusted Publishing"),
   ];
 }
 

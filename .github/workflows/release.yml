@@ -15,7 +15,7 @@ name: Release
 #   Empty changesets never suppress publishing.
 # - Jobs are split by privilege (docs/REPOSITORY.md#release-governance): `assess` and
 #   `artifacts` are read-only and hold no publication credential; `version-pr` writes the
-#   pull request only; `release` ("Version or publish") alone receives NPM_TOKEN and
+#   pull request only; `release` ("Version or publish") alone receives
 #   id-token, inside the protected environment `npm-publish`, and runs only when something
 #   must be published or a dist-tag repaired.
 # - `artifacts` packs once (`changeset pack`), records the digests, and for a stable 1.x
@@ -34,9 +34,11 @@ name: Release
 #   (tools/release/lib/dist-tags.ts). A failure there is reported as visibility or
 #   propagation lag; the remedy is re-running this job, never republishing.
 #
-# Requires the repository secret NPM_TOKEN (npm granular token with publish
-# access to @strata-sc/*; scope it to the `npm-publish` environment), and "Allow GitHub Actions to create and approve pull
-# requests" enabled in Settings → Actions → General.
+# Publishes with npm Trusted Publishing; there is no npm token. Each public package on npmjs.com trusts
+# this repository, this file name (`release.yml`) and the environment `npm-publish`, with `npm publish`
+# and `npm dist-tag` allowed: renaming any of them breaks publication (docs/REPOSITORY.md#releases).
+# Also requires "Allow GitHub Actions to create and approve pull requests" enabled in
+# Settings → Actions → General.
 on:
   workflow_run:
     workflows: [CI]
@@ -239,7 +241,7 @@ jobs:
     permissions:
       actions: read
       contents: write # tags and GitHub Releases
-      id-token: write # npm provenance
+      id-token: write # npm Trusted Publishing and provenance
     steps:
       - name: Checkout authorized commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -254,7 +256,10 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.23.5
-          registry-url: https://registry.npmjs.org
+
+      # Node 22 bundles npm 10. Trusted Publishing needs 11.5.1, and its dist-tag support 11.21.0.
+      - name: Setup npm
+        run: npm install --global npm@11.21.3
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -296,8 +301,6 @@ jobs:
       - name: Repair dist-tags of already published versions
         if: steps.state.outputs.state == 'VERSION_REQUIRED'
         run: pnpm release:sync-dist-tags
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # Publishes the verified tarballs; nothing is rebuilt or repacked. No --tag: the pack plan
       # records `latest`, or the pre-mode tag for prereleases.
@@ -308,7 +311,6 @@ jobs:
         with:
           publish-script: pnpm changeset publish --from-pack-dir ${{ runner.temp }}/release-artifacts
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
 
       # Realign dist-tags (idempotent; also repairs off-policy history), then
@@ -319,7 +321,6 @@ jobs:
         if: steps.state.outputs.state == 'PUBLISH_REQUIRED' || steps.state.outputs.state == 'ALREADY_PUBLISHED'
         run: pnpm release:sync-dist-tags --published=${{ steps.state.outputs.unpublished }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           STRATA_ACCEPTED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
 
       - name: Verify npm registry, tags and GitHub Releases

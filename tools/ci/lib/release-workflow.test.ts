@@ -51,9 +51,17 @@ describe("Release: stable authorization", () => {
 describe("Release: privilege separation", () => {
   const jobs = Object.entries(workflow.jobs) as [string, Job & { environment?: string }][];
 
-  it("gives npm credentials and id-token to the protected publish job only", () => {
+  it("uses no npm token: Trusted Publishing identifies the job, with an npm that supports it", () => {
+    expect(source).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
+    expect(stepIndex(release, "Setup npm")).toBeGreaterThan(-1);
+    expect(stepIndex(release, "Setup npm")).toBeLessThan(stepIndex(release, PUBLISH));
+    // npm trusts this environment by name: docs/REPOSITORY.md#releases.
+    expect(source).toContain("environment: npm-publish");
+  });
+
+  it("gives id-token to the protected publish job only", () => {
     for (const [id, job] of jobs) {
-      const holds = /NPM_TOKEN|NODE_AUTH_TOKEN|"id-token"/.test(JSON.stringify(job));
+      const holds = JSON.stringify(job).includes('"id-token"');
 
       expect(holds, id).toBe(id === "release");
       expect(job.environment, id).toBe(id === "release" ? "npm-publish" : undefined);
