@@ -43,13 +43,18 @@ export async function readEventText(event: NitroEvent): Promise<string> {
     return readAttachedBody(attached);
   }
 
-  const chunks: string[] = [];
+  // One decoder for the whole body: a character may be split between two chunks.
+  const decoder = new TextDecoder();
+  let text = "";
 
   for await (const chunk of requestBody) {
-    chunks.push(typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk));
+    text +=
+      typeof chunk === "string"
+        ? decoder.decode() + chunk
+        : decoder.decode(chunk, { stream: true });
   }
 
-  return chunks.join("");
+  return text + decoder.decode();
 }
 
 export const MAX_VALIDATED_JSON_BYTES = 1024 * 1024;

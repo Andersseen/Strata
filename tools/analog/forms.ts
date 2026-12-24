@@ -12,11 +12,12 @@ import {
   COMPATIBILITY_DATE,
 } from "../server-components/lib/wrangler.ts";
 
+import { observeBodies } from "./lib/bodies.ts";
 import { observeForms } from "./lib/forms.ts";
 import { findFreePort, spawnManaged, waitForHttp } from "./lib/process.ts";
 import type { Runtime } from "./lib/streaming.ts";
 
-/** Real Analog/Nitro qualification for readValidatedForm() on Node, dev and local workerd. */
+/** Real Analog/Nitro qualification for readValidatedForm() and the unvalidated body readers on Node, dev and local workerd. */
 const TITLE = "Analog validated URL-encoded forms qualification";
 const selected = (process.env["STRATA_FORMS_RUNTIMES"] ?? "node,dev,workerd").split(",");
 const wants = (runtime: Runtime): boolean => selected.includes(runtime);
@@ -27,6 +28,7 @@ if (wants("node")) {
   const server = await startProductionServer();
   try {
     await observeForms(server.baseUrl, "node", check, () => server.output());
+    await observeBodies(server.baseUrl, "node", check);
   } finally {
     await server.stop();
   }
@@ -42,6 +44,7 @@ if (wants("dev")) {
   try {
     await waitForHttp(`http://localhost:${port}/api/native`, server, 90_000);
     await observeForms(`http://localhost:${port}`, "dev", check, () => server.output());
+    await observeBodies(`http://localhost:${port}`, "dev", check);
   } finally {
     await server.stop();
   }
@@ -55,6 +58,7 @@ if (wants("workerd")) {
   const server = await startWranglerPages(wrangler);
   try {
     await observeForms(server.baseUrl, "workerd", check, () => server.output());
+    await observeBodies(server.baseUrl, "workerd", check);
   } finally {
     await server.stop();
   }

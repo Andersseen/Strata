@@ -57,7 +57,7 @@ export function createStrataAnalogRequest(
       return undefined;
     }
 
-    if (contentType.includes("application/json")) {
+    if (isJsonMediaType(contentType)) {
       return JSON.parse(text) as unknown;
     }
 
