@@ -691,6 +691,42 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
     else context.warn(message);
   };
 
+  /**
+   * The production compilation contract, over the code a module enters the
+   * bundle with: a source-owned module whose Angular decorator is still
+   * applied, or a bundled library still holding partial declarations, never
+   * compiled. Failing here names the module at build time, instead of the first
+   * request of a deployed server answering HTTP 200 with a missing component.
+   *
+   * It runs from `moduleParsed`, which the bundler calls when every transform of
+   * a module has finished. A `transform` hook cannot promise that, whatever its
+   * `order`: hooks of one order run in plugin order, and Analog 3 links
+   * libraries in an `order: "post"` transform of a plugin placed after this one
+   * (Analog 2 does it earlier), so the check read every library unlinked.
+   */
+  const assertCompiled = (
+    plugin: PluginContext,
+    id: string,
+    code: string | null | undefined,
+  ): void => {
+    if (!code || id.startsWith("\0")) return;
+
+    const file = stripQuery(id);
+
+    if (!/\.[cm]?[jt]sx?$/.test(file) || file.endsWith(".d.ts")) return;
+
+    // A dependency is checked for unlinked partial declarations only; a
+    // source-owned module for both. Dependency decorators are not ours.
+    const owned = isInside(root, file) && !file.includes(`${sep}node_modules${sep}`);
+    const finding = inspectCompiledModule(code, file);
+
+    if (!finding || (finding.kind === "uncompiled" && !owned)) return;
+
+    plugin.error(
+      aotIntegrityMessage(displayPath(file, root), plugin.environment?.name ?? "unknown", finding),
+    );
+  };
+
   return {
     name: PLUGIN_NAME,
     enforce: "pre",
@@ -833,41 +869,8 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
       void leaveBuild(this.environment?.name, false);
     },
 
-    /**
-     * The production compilation contract. Runs after every other transform
-     * (`order: "post"`), so it sees what Angular's plugin actually emitted:
-     * a source-owned module whose Angular decorator is still applied, or a
-     * bundled library still holding partial declarations, never compiled.
-     * Failing here names the module at build time, instead of the first
-     * request of a deployed server answering HTTP 200 with a missing component.
-     */
-    transform: {
-      order: "post",
-      handler(code, id) {
-        if (!building || id.startsWith("\0")) return null;
-
-        const file = stripQuery(id);
-
-        if (!/\.[cm]?[jt]sx?$/.test(file) || file.endsWith(".d.ts")) return null;
-
-        // A dependency is checked for unlinked partial declarations only; a
-        // source-owned module for both. Dependency decorators are not ours.
-        const owned = isInside(root, file) && !file.includes(`${sep}node_modules${sep}`);
-        const finding = inspectCompiledModule(code, file);
-
-        if (!finding || (finding.kind === "uncompiled" && !owned)) return null;
-
-        this.error(
-          aotIntegrityMessage(
-            displayPath(file, root),
-            this.environment?.name ?? "unknown",
-            finding,
-          ),
-        );
-      },
-    },
-
     moduleParsed(info) {
+      if (building) assertCompiled(this, info.id, info.code);
       if (
         this.environment?.name === "ssr" &&
         [...info.importedIds, ...info.dynamicallyImportedIds].some(isSsrContractEntry)

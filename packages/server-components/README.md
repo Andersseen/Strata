@@ -350,12 +350,12 @@ injector, not in a global.
 **Guard.** Unchanged for consumers; keep it on every route that renders a Server Component:
 
 ```ts
-import { defineRouteMeta } from "@analogjs/router";
+import type { RouteMeta } from "@analogjs/router";
 import { strataDocumentNavigationGuard } from "@strata-sc/server-components/navigation";
 
-export const routeMeta = defineRouteMeta({
+export const routeMeta: RouteMeta = {
   canActivate: [strataDocumentNavigationGuard],
-});
+};
 ```
 
 SSR and the browser's initial navigation render and hydrate normally. Any later Router activation is
@@ -453,6 +453,11 @@ export default defineConfig({
 });
 ```
 
+- **Analog 3** needs two more plugins than Analog 2: `plugins: [strataServerComponents({ … }), analog(), angular(), nitro()]`,
+  with `angular` from `@analogjs/vite-plugin-angular` and `nitro` from `@analogjs/vite-plugin-nitro`, as
+  `create-analog` writes them. Its `tsconfig.json` template no longer sets `"experimentalDecorators": true`: add it,
+  or `vite` dev answers 500 with a `SyntaxError` for every page that renders a `@ServerComponent()`.
+  `pnpm test:analog-latest` builds and runs the application `create-analog@latest` generates.
 - Peers: `@angular/core` and `@angular/compiler` `^22.1.7`, `typescript` `^5.9.0 || ^6.0.0`, `vite`
   `>=8.3.0 <9` (see [Compatibility](#compatibility)). The optional `/navigation` entry additionally
   uses `@angular/common` and `@angular/router` `^22.1.7`. The package has no dependencies of its own

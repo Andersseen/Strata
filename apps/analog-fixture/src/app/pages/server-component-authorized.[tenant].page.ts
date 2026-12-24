@@ -1,4 +1,4 @@
-import { defineRouteMeta } from "@analogjs/router";
+import type { RouteMeta } from "@analogjs/router";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import {
@@ -11,9 +11,9 @@ import { REQUESTED_RESOURCE_TENANT } from "../server-component-authorization/aut
 
 // A protected Server Component route is only ever reached by document navigation, so the server
 // authorizes every visit; the guard keeps a Router activation from bypassing that request.
-export const routeMeta = defineRouteMeta({
+export const routeMeta: RouteMeta = {
   canActivate: [strataDocumentNavigationGuard],
-});
+};
 
 /** Fixture-only protected resource route; the route tenant is an untrusted object identifier. */
 @Component({

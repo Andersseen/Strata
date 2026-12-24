@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { defineRouteMeta } from "@analogjs/router";
+import type { RouteMeta } from "@analogjs/router";
 import { RouterLink } from "@angular/router";
 import { StrataDocumentLink } from "@strata-sc/server-components/navigation";
 
 import { serverComponentDocumentNavigation } from "../server-component-document-navigation";
 import { ProductDetailsComponent } from "../server-component/product-details.component";
 
-export const routeMeta = defineRouteMeta({
+export const routeMeta: RouteMeta = {
   canActivate: [serverComponentDocumentNavigation],
-});
+};
 
 /**
  * Server-component graph PoC (docs/research/server-component-graph-poc.md).

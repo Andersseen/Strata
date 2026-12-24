@@ -11,20 +11,21 @@ updates:
       angular:
         patterns:
           - "@angular/*"
+      # Released together: one of them alone on a new major does not build (#211, #213). The packages
+      # support Analog 3 (`pnpm test:analog-latest`); the workspace's own apps still run Analog 2, and
+      # their bump needs the vite.config.ts changes that packages/server-components/README.md lists.
+      analog:
+        patterns:
+          - "@analogjs/*"
       development-dependencies:
         dependency-type: development
         exclude-patterns:
           - "@angular/*"
+          - "@analogjs/*"
     ignore:
       # TypeScript 7 ships without the JavaScript Compiler API that the Strata plugin (peer
       # typescript ^5.9 || ^6), unplugin-dts and typescript-eslint need.
       - dependency-name: typescript
-        update-types:
-          - version-update:semver-major
-      # Analog 3 is a separate framework-compatibility project, not a dependency bump: #211 and #213
-      # (2026-11-30) fail lint/unit and the website with it, and the RC is qualified on Analog 2.9.7 /
-      # router 2.8.1 (docs/research/real-application-production-readiness.md, "Dependencies").
-      - dependency-name: "@analogjs/*"
         update-types:
           - version-update:semver-major
       # The type baseline is Node 22 (engines >=22.22.3); newer @types/node majors type APIs it lacks.
