@@ -16,7 +16,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { name: /controllers for the http side/i })).not.toBeNull();
     expect(screen.getByRole("heading", { name: /native to the nitro seam/i })).not.toBeNull();
     expect(
-      screen.getByRole("heading", { name: /from install to first island in two files/i }),
+      screen.getByRole("heading", { name: /from install to first island in four steps/i }),
     ).not.toBeNull();
   });
 });

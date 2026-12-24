@@ -9,7 +9,7 @@ It covers the release layout, configuration, the proxy, upgrades and rollback, a
 The templates it refers to are in [`tools/deploy/node/`](../tools/deploy/node/README.md).
 
 **Support level.** Node 22 with Nitro `node-server` is supported for RC evaluation (`SC-NODE` in
-[Compatibility](COMPATIBILITY.md#rc0-support-contract)). This recipe has been rehearsed end to end on one machine,
+[Compatibility](COMPATIBILITY.md#rc4-support-contract)). This recipe has been rehearsed end to end on one machine,
 against the published `1.0.0-rc.0`, with a local TLS terminator standing in for the proxy. It has not yet run on
 a persistent deployed host or behind Caddy or nginx themselves. Until it has, a TLS-terminating proxy in front of
 Node stays outside the support contract (`NO-PROXY`), and the rules below are the documented expectation.

@@ -40,18 +40,75 @@ describe("the documented application is the tested application", () => {
   );
 });
 
-it("every install instruction names the tuple the recipe is tested with", () => {
+describe("one version everywhere", () => {
   const manifest = JSON.parse(readFileSync(join(recipe, "package.json"), "utf8")) as {
     dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
   };
   const version = manifest.dependencies["@strata-sc/server-components"]!;
+  const read = (path: string) => readFileSync(join(root, path), "utf8");
+  const candidates = (text: string) => [...new Set(text.match(/1\.0\.0-rc\.\d+/g))];
 
-  expect(manifest.dependencies["@strata-sc/core"]).toBe(version);
-  expect(manifest.dependencies["@strata-sc/analog"]).toBe(version);
-  expect(readFileSync(join(root, "apps/www/src/app/content.ts"), "utf8")).toContain(
-    `RC_VERSION = "${version}"`,
-  );
-  for (const doc of ["README.md", "docs/GETTING-STARTED.md"]) {
-    expect(readFileSync(join(root, doc), "utf8")).toContain(`@strata-sc/analog@${version}`);
+  it("installs the three packages of one tuple", () => {
+    expect(manifest.dependencies["@strata-sc/core"]).toBe(version);
+    expect(manifest.dependencies["@strata-sc/analog"]).toBe(version);
+  });
+
+  it.each(["README.md", "docs/GETTING-STARTED.md"])("%s names no other candidate", (path) => {
+    expect(candidates(read(path))).toEqual([version]);
+    expect(read(path)).toContain(`@strata-sc/analog@${version}`);
+  });
+
+  it("the website takes the version from the recipe and writes none by hand", () => {
+    const app = join(root, "apps", "www", "src", "app");
+    const written = readdirSync(app, { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith(".ts"))
+      .filter((path) => candidates(readFileSync(join(app, path), "utf8")).length > 0);
+
+    expect(written).toEqual([]);
+  });
+
+  it("the compatibility contract names the recipe's versions", () => {
+    const contract = /## RC\d+ support contract\n[\s\S]*?(?=\n## )/.exec(
+      read("docs/COMPATIBILITY.md"),
+    );
+    const text = contract?.[0] ?? "";
+
+    expect(text).toContain(`all three at \`${version}\``);
+    for (const name of [
+      "@angular/core",
+      "@angular/build",
+      "@analogjs/platform",
+      "nitropack",
+      "h3",
+      "vite",
+    ]) {
+      expect(text, name).toContain(manifest.dependencies[name] ?? manifest.devDependencies[name]!);
+    }
+  });
+
+  it("the recipe installs the qualified framework tuple", () => {
+    const { direct } = JSON.parse(read("tools/release/rc-tuple.json")) as {
+      direct: Record<string, string>;
+    };
+
+    for (const [name, wanted] of Object.entries({
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+    })) {
+      if (direct[name]) expect(wanted, name).toBe(direct[name]);
+    }
+  });
+});
+
+it("the guide and the website name the tsconfig entry the build needs", () => {
+  const include = '"src/generated/server-components/**/*.ts"';
+
+  for (const path of [
+    "examples/full-stack-recipe/tsconfig.app.json",
+    "docs/GETTING-STARTED.md",
+    "apps/www/src/app/content.ts",
+  ]) {
+    expect(readFileSync(join(root, path), "utf8"), path).toContain(include);
   }
 });

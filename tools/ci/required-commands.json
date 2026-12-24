@@ -150,6 +150,11 @@
       "run": "pnpm test:analog-latest",
       "baselineJob": null,
       "added": "Analog 3 support, on the application create-analog@latest generates"
+    },
+    {
+      "run": "pnpm test:published-rc",
+      "baselineJob": null,
+      "added": "The documented version is npm's rc tag"
     }
   ]
 }

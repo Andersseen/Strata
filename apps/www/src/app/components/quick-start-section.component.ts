@@ -15,7 +15,7 @@ import { LmnCommandLineIcon } from "lumen-icons/command-line";
 import { LmnServerStackIcon } from "lumen-icons/server-stack";
 import { LmnSquare3Stack3dIcon } from "lumen-icons/square-3-stack-3d";
 
-import { INSTALL_EXAMPLE, VITE_CONFIG_EXAMPLE } from "../content";
+import { INSTALL_EXAMPLE, TSCONFIG_EXAMPLE, VITE_CONFIG_EXAMPLE } from "../content";
 import { SITE_LINKS } from "../links";
 
 import { CodePanelComponent } from "./code-panel.component";
@@ -46,10 +46,11 @@ import { CodePanelComponent } from "./code-panel.component";
       moveInViewOnce="true"
     >
       <p class="eyebrow">QUICK START</p>
-      <h2 id="start-title">From install to first island in two files.</h2>
+      <h2 id="start-title">From install to first island in four steps.</h2>
       <p>
-        Add the packages to an existing Analog app, then put the Vite plugin in front of
-        <code>analog()</code>. Your next <code>&#64;ServerComponent()</code> stays on the server.
+        In an existing Analog 2 app: add the package, edit <code>vite.config.ts</code> and
+        <code>tsconfig.app.json</code>, and your next <code>&#64;ServerComponent()</code> stays on
+        the server.
       </p>
     </div>
 
@@ -75,6 +76,16 @@ import { CodePanelComponent } from "./code-panel.component";
         <li>
           <volt-badge variant="outline" class="step-index">3</volt-badge>
           <div>
+            <b>Compile the generated files</b>
+            <p>
+              Add <code>src/generated/server-components/**/*.ts</code> to <code>include</code> in
+              <code>tsconfig.app.json</code>, and the folder to <code>.gitignore</code>.
+            </p>
+          </div>
+        </li>
+        <li>
+          <volt-badge variant="outline" class="step-index">4</volt-badge>
+          <div>
             <b>Mark a component</b>
             <p>
               Add <code>&#64;ServerComponent()</code>, then name what hydrates with
@@ -89,12 +100,16 @@ import { CodePanelComponent } from "./code-panel.component";
         <volt-tabs-list>
           <volt-tabs-trigger value="install">1 · Install</volt-tabs-trigger>
           <volt-tabs-trigger value="vite">2 · vite.config.ts</volt-tabs-trigger>
+          <volt-tabs-trigger value="tsconfig">3 · tsconfig.app.json</volt-tabs-trigger>
         </volt-tabs-list>
         <volt-tabs-content value="install"
           ><strata-code-panel filename="terminal" language="shell" [code]="installExample"
         /></volt-tabs-content>
         <volt-tabs-content value="vite"
           ><strata-code-panel filename="vite.config.ts" [code]="viteExample"
+        /></volt-tabs-content>
+        <volt-tabs-content value="tsconfig"
+          ><strata-code-panel filename="tsconfig.app.json" [code]="tsconfigExample"
         /></volt-tabs-content>
       </volt-tabs>
     </div>
@@ -140,6 +155,7 @@ import { CodePanelComponent } from "./code-panel.component";
 export class QuickStartSectionComponent {
   protected readonly installExample = INSTALL_EXAMPLE;
   protected readonly viteExample = VITE_CONFIG_EXAMPLE;
+  protected readonly tsconfigExample = TSCONFIG_EXAMPLE;
   protected readonly resources = [
     {
       icon: "book",

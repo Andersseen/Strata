@@ -723,7 +723,12 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
     if (!finding || (finding.kind === "uncompiled" && !owned)) return;
 
     plugin.error(
-      aotIntegrityMessage(displayPath(file, root), plugin.environment?.name ?? "unknown", finding),
+      aotIntegrityMessage(
+        displayPath(file, root),
+        plugin.environment?.name ?? "unknown",
+        finding,
+        isInside(generatedDir, file) ? `${displayPath(generatedDir, root)}/**/*.ts` : undefined,
+      ),
     );
   };
 

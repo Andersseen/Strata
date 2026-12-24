@@ -112,8 +112,9 @@ export default defineConfig({
 });
 ```
 
-`src/generated/server-components` must be listed in the `include` of the app's Angular tsconfig
-(`tsconfig.app.json`) and gitignored: the plugin generates the browser surrogates there. The plugin
+Add `src/generated/server-components/**/*.ts` to the `include` of the app's Angular tsconfig
+(`tsconfig.app.json`) and gitignore the folder: the plugin generates the browser surrogates there, and
+the build fails if Angular does not compile them. The plugin
 is on by default; you do not need `enabled: true`.
 
 A Server Component that uses a server-only repository and renders a client island:
@@ -262,9 +263,9 @@ The full list is under [Experimental restrictions](#experimental-restrictions).
 
 Qualified (what the repository's gates and the external packed-package consumer actually run):
 
-- Angular **22.2.7**, Analog **2.9.7**, Nitro **2.13.6**, Vite **8.3.8** (since 2026-11-24)
+- Angular **22.3.2**, Analog **2.9.8**, Nitro **2.14.0**, Vite **8.4.1** (since 2026-12-08)
 - TypeScript **5.9.2** and **6.0.3** (declaration consumers)
-- Node **22**, Nitro `node-server`, and Cloudflare/workerd (local, via wrangler 4.161.0)
+- Node **22**, Nitro `node-server`, and Cloudflare/workerd (local, via wrangler 4.171.0)
 
 Peer ranges are deliberately tied to evidence rather than to what might work:
 `@angular/core` and `@angular/compiler` `^22.1.7`, `vite` `>=8.3.0 <9`, `typescript`

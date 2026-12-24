@@ -97,6 +97,20 @@ describe("inspectCompiledModule and the diagnostic", () => {
     expect(message).not.toContain("/Users/");
   });
 
+  it("names the include entry a generated surrogate is missing", () => {
+    const finding = inspectCompiledModule(LOWERED, "surrogate.js");
+    const message = aotIntegrityMessage(
+      "src/generated/server-components/product.ts",
+      "client",
+      finding!,
+      "src/generated/server-components/**/*.ts",
+    );
+
+    expect(message).toContain(
+      'add "src/generated/server-components/**/*.ts" to "include" in the app\'s Angular tsconfig (tsconfig.app.json)',
+    );
+  });
+
   it("reports an unlinked package separately", () => {
     const finding = inspectCompiledModule(
       `i0.ɵɵngDeclareDirective({ minVersion: "14.0.0" });`,

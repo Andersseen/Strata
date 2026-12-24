@@ -1,3 +1,5 @@
+import { dependencies as recipeDependencies } from "../../../../examples/full-stack-recipe/package.json";
+
 export const SERVER_COMPONENT_EXAMPLE = `import { Component, inject } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
@@ -97,12 +99,15 @@ getControllerDefinition(UsersController);
 //   ],
 // }`;
 
-/** The release candidate to evaluate. `next` and `rc` are moving tags; install exact versions. */
-export const RC_VERSION = "1.0.0-rc.0";
+/**
+ * The release candidate to evaluate: the version the documented recipe installs and is tested with.
+ * `pnpm test:published-rc` compares it with npm's `rc` tag.
+ */
+export const RC_VERSION = recipeDependencies["@strata-sc/server-components"];
 
 export const SERVER_COMPONENTS_INSTALL = `pnpm add -E @strata-sc/server-components@${RC_VERSION}`;
 
-export const INSTALL_EXAMPLE = `# 1.0.0-rc.0 is a release candidate, not a stable release.
+export const INSTALL_EXAMPLE = `# ${RC_VERSION} is a release candidate, not a stable release.
 # Server Components
 ${SERVER_COMPONENTS_INSTALL}
 
@@ -125,3 +130,14 @@ export default defineConfig({
     analog(),
   ],
 });`;
+
+export const TSCONFIG_EXAMPLE = `{
+  "extends": "./tsconfig.json",
+  "files": ["src/main.ts", "src/main.server.ts"],
+  "include": [
+    "src/**/*.d.ts",
+    "src/app/pages/**/*.page.ts",
+    // Without this line the build fails: the generated surrogates are not compiled.
+    "src/generated/server-components/**/*.ts"
+  ]
+}`;

@@ -7,49 +7,70 @@ order: 2
 
 <!-- Generated from docs/COMPATIBILITY.md by apps/www/scripts/public-docs.ts. Do not edit. -->
 
-## RC0 support contract
+## RC4 support contract
 
-Proposed 2026-11-06 and reviewed in #186 ([report](https://github.com/Andersseen/Strata/blob/main/docs/research/rc0-production-qualification.md),
-[SPEC-004](https://github.com/Andersseen/Strata/blob/main/docs/specs/004-first-release-candidate.md)). Revised 2026-11-24 by the
-[pre-RC0 consolidation](https://github.com/Andersseen/Strata/blob/main/docs/research/pre-rc0-consolidation.md): the framework tuple moved, S-1 and S-2 are
-resolved, and the unpublished RC0 entry was withdrawn. Aligned 2026-11-26 with the deployed evidence of the
-[RC0 requalification](https://github.com/Andersseen/Strata/blob/main/docs/research/rc0-production-requalification.md): S-1 on deployed Cloudflare Pages, and the
-declared Angular range kept apart from the qualified version. Reviewed by the maintainer's merge of #207 for the
-corrected candidate `97d4029`, and published as **`1.0.0-rc.0`** on 2026-11-27 (`next`; `latest` stays on 0.x;
-[record](https://github.com/Andersseen/Strata/blob/main/docs/research/rc0-published-qualification.md#publication-2026-11-27)). This narrows what an RC may
-promise. Ids are stable; cite them instead of a table position.
+`1.0.0-rc.4` was published on 2026-12-11 (`next` and `rc`; `latest` stays on 0.x) from the candidate
+`d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733`, and this contract was reviewed by the maintainer's merge of #237
+([record](https://github.com/Andersseen/Strata/blob/main/docs/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
+with the corrections listed under [changes since RC0](#rc1-candidate-released-as-rc4), and claims nothing new.
+Ids are stable; cite them instead of a table position.
 
-**Strata tuple.** `@strata-sc/core`, `@strata-sc/analog` and `@strata-sc/server-components`, all at the same
-`1.0.0-rc.N`. A mix with any other version, including a `0.x` line, is outside the contract.
+### Packages and npm channels
 
-**Framework tuple (the RC evaluation tuple).** Node 22; Angular 22.2.7; Analog 2.9.7 (router 2.8.1); Vite
-8.3.8 (Rolldown 1.2.16); Nitro 2.13.6; H3 1.15.11; TypeScript 6.0.3 or 5.9.2; Wrangler 4.161.0 (workerd
-1.20261110.1); compatibility date 2026-09-21, no flags; Chromium through Playwright 1.65.0. One exact tuple, not
-a range. It replaces the tuple reviewed in #186 (Angular 22.2.3, Analog 2.7.2, Vite 8.3.0, Nitro 2.13.4,
-Wrangler 4.135.0). The published 0.x baseline is qualified on it, hosted and deployed; the RC candidate's
-hosted and deployed rows are taken on the commit that publishes this text.
+| Package                        | Role                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `@strata-sc/core`              | `@Controller` and HTTP method decorators (standard decorators)         |
+| `@strata-sc/analog`            | Registers controllers on the Nitro router that Analog runs on          |
+| `@strata-sc/server-components` | Server Components with explicit `[strataClient]` islands, document SSR |
+| `@strata-sc/h3`                | **Private, not published.** H3 v2 adapter, blocked upstream (SPEC-002) |
 
-**Angular: declared range, qualified version, supported tuple.** Three different things, and only the last is
-a promise.
+The public packages are released together ([ADR-005](https://github.com/Andersseen/Strata/blob/main/docs/adr/005-npm-dist-tag-channels.md)):
 
-| What                          | Value                        | Meaning                                                                          |
-| ----------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
-| Declared installation range   | `@angular/*` `^22.1.7`       | what `@strata-sc/server-components` lets npm install; not a support claim        |
-| Actually qualified version    | 22.2.7                       | the only Angular any fixture, frozen tree or deployed qualification runs         |
-| Supported RC evaluation tuple | 22.2.7, with the tuple above | another Angular, even one npm accepts inside `^22.1.7`, is outside this contract |
+| Channel      | Versions                                                  | Use it for                           |
+| ------------ | --------------------------------------------------------- | ------------------------------------ |
+| `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
+| `next`, `rc` | all three at `1.0.0-rc.4`                                 | evaluating the 1.0 release candidate |
 
-**Development compatibility lane (2026-11-30).** The published `1.0.0-rc.0`, installed from npm and built
-with Angular 22.3.0, passes the full registry consumer, and a real consumer passes its suites on it
-([report](https://github.com/Andersseen/Strata/blob/main/docs/research/real-application-production-readiness.md#angular-2230-compatibility)). That is compatibility
-evidence for a later decision, not qualification: 22.3.0 has no frozen capture, Extended or deployed run, so it
-stays outside this contract. Run the lane with `STRATA_COMPAT_ANGULAR=<version> pnpm test:full-stack-registry-consumer`.
+Install exact versions (`pnpm add -E`) and commit the lockfile. The contract covers all three packages at the same
+`1.0.0-rc.N`; `@next` moves with every candidate, so a later install would mix or replace versions. A mix with any
+other version, including a `0.x` line, is outside the contract.
 
-The range is neither widened nor narrowed for the RC. Widening would claim versions nothing has run. Narrowing
-(for example to `>=22.2.7 <22.3.0`) is a manifest change under `packages/`: it moves the candidate, so every
-candidate-bound row would be taken again, and it cannot be made in the RC entry itself, because the release gate
-lets the publishing commit differ from the authorized candidate only by what versioning writes. No technical
-requirement for it has been demonstrated: no known defect ties Strata to 22.2.7, other versions are simply
-unqualified.
+### Framework versions
+
+One exact combination, not a range. The recipe of [Getting started](/docs/getting-started) installs it.
+
+| Component  | Version                                                                   |
+| ---------- | ------------------------------------------------------------------------- |
+| Node.js    | 22                                                                        |
+| Angular    | 22.3.2 (`@angular/build` 22.3.0)                                          |
+| Analog     | 2.9.8 (platform, router, Angular and Nitro Vite plugins)                  |
+| Nitro, H3  | nitropack 2.14.0, h3 1.15.11                                              |
+| Vite       | 8.4.1                                                                     |
+| TypeScript | 6.0.3 or 5.9.2                                                            |
+| Cloudflare | Wrangler 4.171.0, compatibility date `2026-09-21`, no compatibility flags |
+
+The declared peer ranges (`@angular/*` `^22.1.7`, TypeScript `^5.9.0 || ^6.0.0`, Vite `>=8.3.0 <9`) are what npm
+accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** does not build with
+`1.0.0-rc.4`; support for it is on `main` and will be in the next candidate.
+
+### Contract
+
+| Term                      | RC4 contract                                                                                                                                                                                             | Ids                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                         | `SC-API`                            |
+| Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                         | `SC-AUTHORIZATION`                  |
+| Framework tuple           | One exact tuple: Node 22, Angular 22.3.2 (`@angular/build` 22.3.0), Analog 2.9.8, Nitro 2.14.0, H3 1.15.11, Vite 8.4.1, Wrangler 4.171.0 (workerd 1.20261201.1), compatibility date 2026-09-21, no flags | `NO-OTHER`                          |
+| Server-only code          | Confidential only when explicitly marked; the build refuses a marked module reached from the browser graph and prints the chain                                                                          | `SC-CONFIDENTIALITY`, `NO-UNMARKED` |
+| Hydration                 | Host-atomic: a host whose first change detection throws stays server markup and reports `commit-failed`                                                                                                  | `SC-ISLANDS`                        |
+| Composition               | The supported shapes of the [composition matrix](#composition-matrix) only; nested boundaries and conditional-slot projection are refused                                                                | `EX-DEFER`                          |
+| SSR                       | Buffered rendering                                                                                                                                                                                       | `SC-SSR`, `NO-STREAMING-SSR`        |
+| SSR failure protection    | Opt-in; enforced when configured (both halves, and no application `ErrorHandler` in the server config)                                                                                                   | `SC-SSR-FAILURE`                    |
+| Navigation                | Document navigation                                                                                                                                                                                      | `SC-NAVIGATION`, `NO-SPA`           |
+| Request cancellation      | General cancellation unsupported; a finite Node stream ends at the next `yield` after a disconnect                                                                                                       | `NO-DISCONNECT`                     |
+| Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
+
+Persistent Node, a real application in production, Cloudflare cold start and memory, and a real TLS-terminating
+proxy remain outside the evidence (accepted RC risks, [SPEC-004](https://github.com/Andersseen/Strata/blob/main/docs/specs/004-first-release-candidate.md)).
 
 ### Supported for RC evaluation
 
@@ -128,22 +149,32 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 | `NO-PROXY`         | A TLS-terminating reverse proxy in front of Node                                               | local TLS rehearsal only; no real Caddy/nginx or deployed run   |
 | `NO-OTHER`         | Other package compositions or framework versions, including another Angular inside `^22.1.7`   | not qualified                                                   |
 
-### Migration: `/ssr` in server-components 0.17.0
+### Upgrade and roll back
 
-0.17.0 changes the public types of the opt-in entry, and it changes behaviour.
+- **Upgrade:** change all three versions at once and deploy with a new `RELEASE_ID`; opt into
+  `provideSkewRecovery({ reload: true })` for tabs on the previous build
+  ([deployment compatibility](/docs/packages/server-components#deployment-compatibility)).
+- **Roll back:** redeploy the retained previous build and keep every retained release's hashed assets
+  available ([Deploying on Node](/docs/deployment-node)). Never unpublish a version from npm.
 
-| Change                                                                            | What to do                                                                                          |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `provideStrataSsrFailureHandler` returns `EnvironmentProviders`, not `Provider[]` | Register it in the server `ApplicationConfig`. It no longer spreads, and a component cannot host it |
-| `StrataSsrFailurePhase` gains `"integration"`                                     | An exhaustive `switch` or a `Record` over the phases must handle it                                 |
-| A wrapper without a connected provider fails every request with HTTP 500          | Register both halves. A provider without a compatible wrapper rejects the bootstrap                 |
-| The inner render must be a real Angular render                                    | Do not wrap a cache of finished documents                                                           |
+### Troubleshooting
 
-The recommended form is compiled in the installed consumer on TypeScript 6 and 5.9
-(`tests/full-stack-package-consumer/fixture/src/check/ssr-migration.ts`). Duplicated copies are refused or
-work only where [the matrix](https://github.com/Andersseen/Strata/blob/main/docs/research/rc0-production-qualification.md#ssr-installation-integrity) says so:
-two copies both at 0.16 or older cannot be detected, and an old wrapper beside a new provider that loads a
-second Angular still answers HTTP 200.
+| Symptom                                                                                                  | Cause and fix                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| It installs, but behaves differently from these docs                                                     | **Unsupported Angular.** npm accepts any `@angular/*` inside `^22.1.7`; only 22.3.2 is qualified. Pin every `@angular/*` to 22.3.2 (`@angular/build` to 22.3.0).                                                                                                                                                                                                                                     |
+| `npm ls @strata-sc/core` shows two versions, or a `0.x` beside an RC                                     | **Wrong package tuple.** Install all three at the same exact version with `-E`. A mix of RC and `0.x` is outside the contract.                                                                                                                                                                                                                                                                       |
+| Every SSR page answers 500 (phase `integration`) after adding a library                                  | **Duplicate installation.** `/ssr` refuses a `@strata-sc/server-components` copy ≤ 0.16 next to a newer one, and a library that loads its own second `@angular/core` (add it to `ssr.noExternal`). Deduplicate so `npm ls` shows one copy of each (`NO-DUPLICATES`).                                                                                                                                 |
+| Every SSR request answers HTTP 500, or the server bootstrap is rejected                                  | **Missing SSR integration half.** A wrapper without `provideStrataSsrFailureHandler` fails every request; a provider without a compatible wrapper rejects the bootstrap. Register both ([guide, step 6](/docs/getting-started#6-answer-errors-with-the-right-status)).                                                                                                                                  |
+| A failed render answers HTTP 200 with an empty component                                                 | **Neither SSR half is registered.** That is Angular and Analog's buffered behaviour; add both halves ([guide, step 6](/docs/getting-started#6-answer-errors-with-the-right-status)).                                                                                                                                                                                                                    |
+| `vite build` fails naming a server-only module and the island that reaches it                            | **Server-only import violation.** An island's graph reaches a module marked `server-only` (directly, through an alias, a barrel or a package). Share only DTO types with islands; move the import to the Server Component.                                                                                                                                                                           |
+| An island renders but never becomes interactive; `ErrorHandler` reports `StrataBoundaryError`            | **Hydration refusal.** Preflight refused that host (invalid or over-budget props, an unknown client reference). The whole host stays inert and its SSR DOM is kept; the error's `category` names the reason. Observe it with `provideStrataHydrationObserver`.                                                                                                                                       |
+| `StrataBuildMismatchError` (`build-mismatch`), and the page reloads once                                 | **Build identity mismatch.** The document and the browser script come from different deployments. Expected during a rollout with `provideSkewRecovery({ reload: true })`; persistent mismatches mean old documents are cached or assets are not retained.                                                                                                                                            |
+| A same-origin or CSRF check rejects real users, or accepts a spoofed host                                | **Incorrect `publicOrigin`.** Without it, `request.url.origin` describes the connection (behind a proxy, its plain `http://` hop). Set `publicOrigin` to the public origin and compare only with it ([guide, step 7](/docs/getting-started#7-optional-add-an-http-controller)).                                                                                                                         |
+| `TypeError: Cannot read properties of undefined (reading 'metadata')` when a controller class is defined | **Legacy decorators.** The controller was compiled with `experimentalDecorators: true`, so `@Controller` received no decorator context. Compile server code with standard decorators ([controller contracts](/docs/controller-contracts#standard-decorators-and-type-checking)).                                                                                                                        |
+| `@Get() can only decorate methods with a string name.` on an ordinary public method                      | **Legacy decorators**, as above: the method decorator received a property key instead of a context. The message is misleading in `1.0.0-rc.0`; the fix is the same.                                                                                                                                                                                                                                  |
+| A controller using Angular DI or `serverFn` fails on Cloudflare Pages                                    | **Unsupported workerd JIT integration** (`NO-JIT-WORKERD`). It fails safely; use a plain TypeScript `controllerFactory` on workerd.                                                                                                                                                                                                                                                                  |
+| A controller registered under `/api` answers 404, and the server log shows the path without `/api`       | **Analog's API middleware.** Without a `src/server/routes/api` directory, Analog strips the `/api` prefix and forwards the request, so `/api/users` is looked up as `/users` and the controller is never reached. Add a native route in that directory (the `health.get.ts` of [guide, step 7](/docs/getting-started#7-optional-add-an-http-controller) is enough) so Nitro's own router serves `/api`. |
+| `vite build` warns that no module imports `@strata-sc/server-components/ssr`                             | **The SSR failure contract is not imported.** The build read the imports of the SSR graph, nothing more. Register both halves ([guide, step 6](/docs/getting-started#6-answer-errors-with-the-right-status)), or pass `ssrFailureContract: "ignore"` to the plugin to keep Angular and Analog's behaviour on purpose.                                                                                   |
 
 ## Versioning, deprecation and migration policy (pre-1.0)
 
