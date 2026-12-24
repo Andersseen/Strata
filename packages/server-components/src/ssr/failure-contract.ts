@@ -52,7 +52,7 @@ export type StrataSsrRender<Context extends { readonly res: StrataSsrResponse }>
 ) => Promise<string>;
 
 /** Where the contract saw the failure. */
-export type StrataSsrFailurePhase = "render" | "rejection" | "integration";
+export type StrataSsrFailurePhase = "render" | "rejection" | "integration" | "not-found";
 
 /**
  * One failed request, reported once. `errorNames` is safe for any log. `errors` holds the original
@@ -62,7 +62,8 @@ export type StrataSsrFailurePhase = "render" | "rejection" | "integration";
 export interface StrataSsrFailure {
   /**
    * `"rejection"` when the render promise rejected (bootstrap or initializer), `"integration"` when
-   * the render finished but no compatible failure handler took part in it, otherwise `"render"`.
+   * the render finished but no compatible failure handler took part in it, `"not-found"` when no
+   * route matched the URL and nothing else failed (answered 404, not 500), otherwise `"render"`.
    */
   readonly phase: StrataSsrFailurePhase;
   /** The error class names (`error.name`) or `typeof` for non-errors, de-duplicated, in order. */
@@ -82,11 +83,33 @@ export interface StrataSsrFailureOptions {
    * (`cache-control: no-store`). Defaults to {@link STRATA_SSR_FAILURE_DOCUMENT}.
    */
   readonly failureDocument?: string;
+  /**
+   * The static HTML answered with HTTP 404 when no route matches the URL, under the same rules.
+   * Defaults to {@link STRATA_SSR_NOT_FOUND_DOCUMENT}. An application page that claims unknown URLs
+   * is a better answer for a visitor, and is never replaced.
+   */
+  readonly notFoundDocument?: string;
 }
 
 /** Generic, cache-safe and hydration-free: no application markup, no Strata boundary, no error text. */
 export const STRATA_SSR_FAILURE_DOCUMENT =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page unavailable</title></head><body><main id="render-failure">This page could not be rendered.</main></body></html>';
+
+/** The 404 counterpart of {@link STRATA_SSR_FAILURE_DOCUMENT}. */
+export const STRATA_SSR_NOT_FOUND_DOCUMENT =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page not found</title></head><body><main id="not-found">This page does not exist.</main></body></html>';
+
+/**
+ * Angular Router's `RuntimeErrorCode.NO_MATCH` (NG04002, "Cannot match any routes"). The message is
+ * shortened in production, so the code is the only stable mark. If Angular changes it, an unknown
+ * URL answers 500 again, which `pnpm test:analog-latest` would show: it renders one for real.
+ */
+const NO_MATCH = 4002;
+
+const isNoMatch = (error: unknown): boolean =>
+  // Angular negates the code of an error that has its own guide page.
+  error instanceof Error &&
+  Math.abs(Number((error as { readonly code?: unknown }).code)) === NO_MATCH;
 
 /** The registry name of the per-request slot. Changing its value shape requires a new `PROTOCOL`. */
 const CONTRACT = Symbol.for("@strata-sc/server-components:ssr-failure-contract");
@@ -176,6 +199,8 @@ const nameOf = (error: unknown): string =>
   error instanceof Error ? error.name || "Error" : typeof error;
 
 const defaultReport = ({ errorNames, errors, phase }: StrataSsrFailure): void => {
+  // An unknown URL is the client's mistake: scanners would fill the log.
+  if (phase === "not-found") return;
   if (phase === "integration") {
     console.error((errors[0] as Error).message);
     return;
@@ -209,7 +234,8 @@ function restoreHeaders(response: StrataSsrResponse, before: Map<string, unknown
  * Wraps a buffered SSR `render` function: when the render rejects, or the application's
  * {@link provideStrataSsrFailureHandler} recorded an error for this request, the incomplete document
  * is discarded and the response becomes HTTP 500, `cache-control: no-store`, with a static failure
- * document. Headers the failed render set are removed. Healthy renders, and statuses the
+ * document. Headers the failed render set are removed. When the only failure is that no route matched
+ * the URL, the answer is HTTP 404 with its own static document instead. Healthy renders, and statuses the
  * application set itself (an application 404 page), pass through unchanged.
  *
  * A render that finishes without a connected {@link provideStrataSsrFailureHandler} is answered the
@@ -227,6 +253,7 @@ export function withStrataSsrFailureContract<Context extends { readonly res: Str
 ): StrataSsrRender<Context> {
   const report = options.report ?? defaultReport;
   const failureDocument = options.failureDocument ?? STRATA_SSR_FAILURE_DOCUMENT;
+  const notFoundDocument = options.notFoundDocument ?? STRATA_SSR_NOT_FOUND_DOCUMENT;
 
   return async (url, document, context) => {
     const response = context.res;
@@ -283,8 +310,11 @@ export function withStrataSsrFailureContract<Context extends { readonly res: Str
 
     if (html !== undefined && errors.length === 0) return html;
 
+    const notFound = connected && errors.every(isNoMatch);
+
+    if (notFound) phase = "not-found";
     restoreHeaders(response, headers);
-    response.statusCode = 500;
+    response.statusCode = notFound ? 404 : 500;
     response.setHeader("cache-control", "no-store");
     try {
       report(
@@ -298,6 +328,6 @@ export function withStrataSsrFailureContract<Context extends { readonly res: Str
       // Reporting is supplementary: the failure response stands.
     }
 
-    return failureDocument;
+    return notFound ? notFoundDocument : failureDocument;
   };
 }

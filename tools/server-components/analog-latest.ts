@@ -48,11 +48,13 @@ const SECRET: Canary = {
   family: "STRATA_RECIPE_SECRET_CANARY",
 };
 const PRIVATE_ERROR = "RECIPE_PRIVATE_ERROR_5c1e";
-/** What the recipe adds to a generated application. */
+/**
+ * What the recipe adds to a generated application, except its not-found page: here the router reports
+ * an unknown URL for real, and the SSR failure contract must recognise it.
+ */
 const RECIPE_SOURCES = [
   "src/app/products",
   "src/app/pages/products.[id].page.ts",
-  "src/app/pages/[...not-found].page.ts",
   "src/app/app.config.server.ts",
   "src/main.server.ts",
   "src/server/products",
@@ -225,8 +227,8 @@ import { strataServerComponents } from '@strata-sc/server-components/vite';`,
   check("a controller validates its body", reserve.status === 400, String(reserve.status));
   const missing = await captureResponse(`${node.baseUrl}/noexiste`);
   check(
-    "an unknown URL answers 404 with the application's own page",
-    missing.status === 404 && missing.body.includes("Page not found"),
+    "an unknown URL answers the failure contract's 404 when the application has no page for it",
+    missing.status === 404 && missing.body.includes('id="not-found"'),
     `${missing.status} ${missing.body.slice(0, 400)}`,
   );
   const failed = await captureResponse(`${node.baseUrl}/boom`);
