@@ -4,120 +4,43 @@ type: guide
 
 # Getting started
 
-Strata is **experimental**. `1.0.0-rc.0` is a release candidate for evaluation, not a stable release. Read
-[Compatibility](COMPATIBILITY.md) for exactly what is supported before depending on it. This page orients you
-and never overrides that contract.
+In about ten minutes: run a complete Strata application, see what each part does, and add the same parts to your
+own Analog app. You need Node.js 22.
 
-## What is published
+Strata is **experimental**. This guide installs `1.0.0-rc.4`, a release candidate for evaluation, not a stable
+release. [Compatibility](COMPATIBILITY.md) has the exact supported versions, the npm channels, the limits and the
+full troubleshooting list.
 
-| Package                                                                   | Role                                                                   |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`@strata-sc/core`](../packages/core/README.md)                           | `@Controller` and HTTP method decorators (standard decorators)         |
-| [`@strata-sc/analog`](../packages/analog/README.md)                       | Registers controllers on the Nitro router that Analog runs on          |
-| [`@strata-sc/server-components`](../packages/server-components/README.md) | Server Components with explicit `[strataClient]` islands, document SSR |
-| [`@strata-sc/h3`](../packages/h3/package.json)                            | **Private, not published.** H3 v2 adapter, blocked upstream (SPEC-002) |
+> `1.0.0-rc.4` needs **Analog 2**. An app created today with `create-analog@latest` uses Analog 3, which only the
+> next release candidate will support.
 
-The three public packages are released together as one tuple, on two npm channels
-([ADR-005](adr/005-npm-dist-tag-channels.md)):
+## 1. Run it
 
-| Channel      | Tuple                                                     | Use it for                           |
-| ------------ | --------------------------------------------------------- | ------------------------------------ |
-| `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
-| `next`, `rc` | all three at `1.0.0-rc.0`                                 | evaluating the 1.0 release candidate |
-
-`latest` stays on the 0.x line until a stable 1.0 is authorized; nothing moves it to a release candidate. `0.x`
-releases may break in any minor.
-
-## Install
-
-Evaluate the release candidate with exact versions:
+[`examples/full-stack-recipe`](../examples/full-stack-recipe/package.json) is the application this guide explains.
+Copy it out of the repository and start it:
 
 ```bash
-pnpm add -E @strata-sc/core@1.0.0-rc.0 \
-  @strata-sc/analog@1.0.0-rc.0 \
-  @strata-sc/server-components@1.0.0-rc.0
-```
-
-Keep the existing 0.x tuple with exact versions as well:
-
-```bash
-pnpm add -E @strata-sc/core@0.2.2 @strata-sc/analog@0.13.0 @strata-sc/server-components@0.17.0
-```
-
-**Why exact versions.** The contract covers one tuple, all three packages at the same `1.0.0-rc.N`. `@next`
-is a moving pointer: a later `rc.N+1` moves it, and a later install would then mix or replace tuples behind
-your back. `-E` writes the exact version into `package.json`, so a reinstall, a teammate and CI resolve the
-tuple you evaluated. `@strata-sc/analog@1.0.0-rc.0` itself pins `@strata-sc/core@1.0.0-rc.0` exactly, so no
-0.x copy can join the tuple. Commit the lockfile.
-
-Install from the registry, never from a link to a checkout of this repository.
-
-## Supported tuple, declared ranges and what is not supported
-
-These are four different things. Only the first is a promise.
-
-| What                     | Where it is defined                                                                                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Supported tuple**      | One exact framework tuple, below. Anything else is unqualified (`NO-OTHER`).                                                                                                                |
-| **Declared peer ranges** | `@angular/*` `^22.1.7`, TypeScript `^5.9.0 \|\| ^6.0.0`, Vite `>=8.3.0 <9`: what npm accepts, not a support claim                                                                           |
-| **Experimental**         | `EX-*` in [Compatibility](COMPATIBILITY.md#experimental): `@defer`, `serverFn`, `streamResponse()`, observation hooks, Angular DI in controllers                                            |
-| **Unsupported**          | `NO-*` in [Compatibility](COMPATIBILITY.md#unsupported): streaming SSR, SPA subtree navigation, JIT integrations on workerd, the H3 v2 adapter, a TLS-terminating proxy in front of Node, … |
-
-The next candidate is being prepared on a [newer tuple](COMPATIBILITY.md#proposed-rc1-framework-tuple). It is
-not supported until an RC is published on it.
-
-**The supported tuple** ([RC0 support contract](COMPATIBILITY.md#rc0-support-contract)):
-
-| Component  | Version                                                                   |
-| ---------- | ------------------------------------------------------------------------- |
-| Node.js    | 22                                                                        |
-| Angular    | 22.2.7 (every `@angular/*` package, `@angular/build` too)                 |
-| Analog     | 2.9.7 (platform, Angular and Nitro Vite plugins); router 2.8.1            |
-| Nitro, H3  | nitropack 2.13.6, h3 1.15.11                                              |
-| Vite       | 8.3.8                                                                     |
-| TypeScript | 6.0.3 or 5.9.2                                                            |
-| Cloudflare | Wrangler 4.161.0, compatibility date `2026-09-21`, no compatibility flags |
-
-Another Angular, even one npm accepts inside `^22.1.7`, is outside the contract until it is qualified.
-Developing this repository itself needs Node.js `>=22.22.3` and pnpm `10.30.1`.
-
-## Which part do you need?
-
-| You have                                                                | Use                                                         |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------- |
-| HTTP endpoints you want as decorated classes with guards and validation | **Controllers** (`core` + `analog`)                         |
-| Pages whose data access and rendering code must not be sent to browsers | **Server Components**                                       |
-| Both                                                                    | the application below                                       |
-| A few endpoints, or plain server-rendered Angular pages                 | native Nitro routes and Angular SSR: you do not need Strata |
-
-Strata does not replace Angular, Analog, Nitro or NestJS. Routing, authentication, authorization, validation
-schemas and operations remain yours.
-
-## A minimal application
-
-[`examples/full-stack-recipe`](../examples/full-stack-recipe/package.json) is the complete application: a
-validated controller beside a native Nitro route, a Server Component reading a server-only repository, one
-interactive island, document navigation and both halves of the SSR failure contract. `pnpm test:adoption-recipe`
-copies it out of this repository, installs it from npm and verifies it on Node, local workerd and a real
-browser. The code below is copied from it, and a test keeps the two identical.
-
-Copy the directory, then:
-
-```bash
+npx giget@latest gh:Andersseen/Strata/examples/full-stack-recipe strata-app
+cd strata-app
 npm install
-npm run typecheck
 npm run build
 npm start
 ```
 
-### 1. Versions and decorators
+Open <http://localhost:3000>, follow the link to the product and press **Check availability**. The product was
+rendered on the server and its code is not in the browser; only the button is interactive.
 
-[`package.json`](../examples/full-stack-recipe/package.json) pins the supported tuple exactly. Controllers use
-**standard** decorators while Angular keeps `experimentalDecorators`, so server code is type-checked with its
-own [tsconfig files](CONTROLLER-CONTRACTS.md#standard-decorators-and-type-checking). A tool that compiles a
-controller with legacy decorators breaks it at class definition; see Troubleshooting.
+The code below is that application's, file by file. A test keeps the two identical.
 
-### 2. Build configuration
+## 2. Add Server Components to your app
+
+In an existing Analog 2 app, install the package with an exact version:
+
+```bash
+pnpm add -E @strata-sc/server-components@1.0.0-rc.4
+```
+
+**Put the plugin before `analog()`:**
 
 ```ts
 // vite.config.ts
@@ -144,89 +67,25 @@ export default defineConfig(() => ({
 }));
 ```
 
-### 3. A validated controller
+**Compile the generated files.** The plugin writes one browser surrogate per Server Component. Add them to
+`include` in `tsconfig.app.json`, and `src/generated` to `.gitignore`:
 
-```ts
-// src/server/products/products.controller.ts
-import { StrataAnalogHttpError, jsonResponse } from "@strata-sc/analog";
-import type { StrataAnalogRequest } from "@strata-sc/analog";
-import { Controller, Get, Post } from "@strata-sc/core";
-import { z } from "zod";
-
-const reservation = z.object({ quantity: z.number().int().min(1).max(10) });
-
-const PRODUCTS: Readonly<Record<string, { id: string; available: boolean }>> = {
-  "42": { id: "42", available: true },
-};
-
-@Controller("/api/products")
-export class ProductsController {
-  @Get("/:id")
-  findOne(request: StrataAnalogRequest) {
-    return this.require(request);
-  }
-
-  @Post("/:id/reservations")
-  async reserve(request: StrataAnalogRequest) {
-    const product = this.require(request);
-    // Validates content type, size and shape. `readJson<T>()` would only assert a type.
-    const input = await request.readValidatedJson(reservation);
-
-    return jsonResponse({ productId: product.id, quantity: input.quantity }, { status: 201 });
-  }
-
-  private require(request: StrataAnalogRequest) {
-    const id = request.params["id"] ?? "";
-    const product = Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id] : undefined;
-
-    if (!product) throw new StrataAnalogHttpError(404, "product_not_found");
-
-    return product;
-  }
+```json
+{
+  "include": [
+    "src/**/*.d.ts",
+    "src/app/pages/**/*.page.ts",
+    "src/generated/server-components/**/*.ts"
+  ]
 }
 ```
 
-`readValidatedJson()` accepts [Standard Schema](https://standardschema.dev). `{"quantity":2}` answers `201`;
-`{"quantity":0}` or malformed JSON answers `400`, another content type `415`. See
-[Controller contracts](CONTROLLER-CONTRACTS.md) for ordering, lifetimes, cancellation and timeouts, and own
-authorization in a guard before any repository read.
+Without that line `vite build` fails with `[strata] AOT integrity`, naming the generated file.
 
-### 4. Registration beside native Nitro routes
+## 3. Keep data on the server
 
-```ts
-// src/server/plugins/strata.ts
-import { registerControllers } from "@strata-sc/analog";
-import { defineNitroPlugin } from "nitropack/runtime";
-
-import { ProductsController } from "../products/products.controller";
-
-export default defineNitroPlugin((nitroApp) => {
-  const publicOrigin = process.env["PUBLIC_ORIGIN"];
-
-  registerControllers(nitroApp.router, [ProductsController], {
-    // The only origin a same-origin or CSRF check may trust.
-    ...(publicOrigin ? { publicOrigin } : {}),
-    apiBoundary: {
-      prefixes: ["/api"],
-      // Declared so a wrong method on the native route answers an accurate 405.
-      nativeRoutes: [{ path: "/api/health", methods: ["GET"] }],
-    },
-  });
-});
-```
-
-```ts
-// src/server/routes/api/health.get.ts
-import { defineEventHandler } from "h3";
-
-// A native Nitro route beside Strata controllers. Nitro serves it; Strata does not.
-export default defineEventHandler(() => ({ status: "ok" }));
-```
-
-Set `PUBLIC_ORIGIN` to your deployment's origin. It is the only origin a same-origin or CSRF check may trust;
-`X-Forwarded-*` and `Forwarded` are never trusted.
-
-### 5. A server-only dependency
+Mark every module that holds server data or secrets with the `server-only` import. If browser code reaches it, the
+build **fails**. A module you do not mark is not protected.
 
 ```ts
 // src/app/products/product.repository.ts
@@ -258,7 +117,10 @@ export class ProductRepository {
 }
 ```
 
-### 6. A Server Component
+## 4. Render a Server Component with one island
+
+`@ServerComponent()` keeps the class out of the browser. `[strataClient]` names what hydrates and the data it
+receives. That data is public, like everything in the template.
 
 ```ts
 // src/app/products/product-details.server-component.ts
@@ -293,7 +155,7 @@ export class ProductDetailsServerComponent {
 }
 ```
 
-### 7. An interactive island
+The island is an ordinary Angular component:
 
 ```ts
 // src/app/products/product-availability.component.ts
@@ -336,9 +198,43 @@ export class ProductAvailabilityComponent {
 }
 ```
 
-### 8. The SSR failure contract: both halves
+## 5. Put it on a page
 
-Without it, a render that fails can still answer HTTP `200`.
+Server Components are reached with a real document request, not with Router navigation. Use a plain `href`; the
+guard turns a Router link into a document request too.
+
+```ts
+// src/app/pages/products.[id].page.ts
+import type { RouteMeta } from "@analogjs/router";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
+import { strataDocumentNavigationGuard } from "@strata-sc/server-components/navigation";
+
+import { ProductDetailsServerComponent } from "../products/product-details.server-component";
+
+// A later Angular Router activation of this route becomes a real document request.
+export const routeMeta: RouteMeta = {
+  canActivate: [strataDocumentNavigationGuard],
+};
+
+@Component({
+  selector: "app-product-page",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ProductDetailsServerComponent],
+  template: `<main>
+    <product-details [productId]="id" />
+    <a href="/">Home</a>
+  </main>`,
+})
+export default class ProductPage {
+  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get("id") ?? "";
+}
+```
+
+## 6. Answer errors with the right status
+
+By default Angular and Analog can answer HTTP `200` when a render fails. Two halves fix that; install both, and do
+not add another `ErrorHandler` to the server config.
 
 ```ts
 // src/app/app.config.server.ts
@@ -376,12 +272,10 @@ export default withStrataSsrFailureContract(render(App, config), {
 });
 ```
 
-An unexpected render failure now answers a generic `500` with `Cache-Control: no-store`, without the partial
-document or the headers the failed render wrote. It is opt-in and covers buffered SSR only. Errors your own
-code handles are untouched. Do not add a second application `ErrorHandler`.
+A failed render now answers a generic `500` that is never cached.
 
-**Add a not-found page with it.** Angular's router reports an unknown URL as an error, so without a page that
-claims it the contract answers `500`, for `/favicon.ico` too. This page answers `404`:
+Add a not-found page with it. Angular's router reports an unknown URL as an error, so without this page the answer
+is `500` for a missing page too, `/favicon.ico` included:
 
 ```ts
 // src/app/pages/[...not-found].page.ts
@@ -407,118 +301,110 @@ export default class NotFoundPage {
 }
 ```
 
-### 9. Document navigation
+## 7. Optional: add an HTTP controller
 
-Server-owned routes are reached with a real document request: a plain `href`, and for Angular Router links the
-guard on the route.
+Controllers are separate packages. Skip them if native Nitro routes are enough for you.
+
+```bash
+pnpm add -E @strata-sc/core@1.0.0-rc.4 @strata-sc/analog@1.0.0-rc.4
+```
 
 ```ts
-// src/app/pages/products.[id].page.ts
-import type { RouteMeta } from "@analogjs/router";
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { ActivatedRoute } from "@angular/router";
-import { strataDocumentNavigationGuard } from "@strata-sc/server-components/navigation";
+// src/server/products/products.controller.ts
+import { StrataAnalogHttpError, jsonResponse } from "@strata-sc/analog";
+import type { StrataAnalogRequest } from "@strata-sc/analog";
+import { Controller, Get, Post } from "@strata-sc/core";
+import { z } from "zod";
 
-import { ProductDetailsServerComponent } from "../products/product-details.server-component";
+const reservation = z.object({ quantity: z.number().int().min(1).max(10) });
 
-// A later Angular Router activation of this route becomes a real document request.
-export const routeMeta: RouteMeta = {
-  canActivate: [strataDocumentNavigationGuard],
+const PRODUCTS: Readonly<Record<string, { id: string; available: boolean }>> = {
+  "42": { id: "42", available: true },
 };
 
-@Component({
-  selector: "app-product-page",
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProductDetailsServerComponent],
-  template: `<main>
-    <product-details [productId]="id" />
-    <a href="/">Home</a>
-  </main>`,
-})
-export default class ProductPage {
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get("id") ?? "";
+@Controller("/api/products")
+export class ProductsController {
+  @Get("/:id")
+  findOne(request: StrataAnalogRequest) {
+    return this.require(request);
+  }
+
+  @Post("/:id/reservations")
+  async reserve(request: StrataAnalogRequest) {
+    const product = this.require(request);
+    // Validates content type, size and shape. `readJson<T>()` would only assert a type.
+    const input = await request.readValidatedJson(reservation);
+
+    return jsonResponse({ productId: product.id, quantity: input.quantity }, { status: 201 });
+  }
+
+  private require(request: StrataAnalogRequest) {
+    const id = request.params["id"] ?? "";
+    const product = Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id] : undefined;
+
+    if (!product) throw new StrataAnalogHttpError(404, "product_not_found");
+
+    return product;
+  }
 }
 ```
 
-## What stays confidential
+`readValidatedJson()` takes any [Standard Schema](https://standardschema.dev): `{"quantity":2}` answers `201`,
+`{"quantity":0}` answers `400`, and another content type `415`.
 
-- Mark every module that holds server data or secrets (repositories, secret loaders, database and API
-  clients) with `import "@strata-sc/server-components/server-only"`. A browser build that reaches a marked
-  module, directly, transitively, dynamically, through a barrel or a package, **fails**.
-- **Unmarked modules are not protected** (`NO-UNMARKED`). A Server Component's own implementation is not sent
-  to the browser, but an unmarked helper that an island also imports will be.
-- Everything passed through `[strataClient]`, returned by an endpoint or written into the template is public.
-- Files in `public/` and other statically copied assets are published as they are; the import check never sees
-  them.
-- Your platform's secret store, logs and response headers are outside Strata.
+Register it on Nitro's router, beside your native routes:
 
-Verify your own build as the recipe's test does: put a synthetic canary in the server-owned data, search the
-browser output (including source maps and copied files), the HTML and API responses, then leak it on purpose
-and confirm your search finds it.
+```ts
+// src/server/plugins/strata.ts
+import { registerControllers } from "@strata-sc/analog";
+import { defineNitroPlugin } from "nitropack/runtime";
 
-## Build, verify and upgrade
+import { ProductsController } from "../products/products.controller";
 
-- **Node:** `vite build`, then `node dist/analog/server/index.mjs`.
-- **Cloudflare Pages:** `BUILD_PRESET=cloudflare-pages vite build`, compatibility date `2026-09-21`, no flags.
-  Angular DI in controllers and `serverFn` need JIT, which workerd does not run (`NO-JIT-WORKERD`).
-- **Upgrade:** change all three versions at once and deploy with a new `RELEASE_ID`; opt into
-  `provideSkewRecovery({ reload: true })` for tabs on the previous build
-  ([deployment compatibility](../packages/server-components/README.md#deployment-compatibility)).
-- **Roll back:** redeploy the retained previous build and keep every retained release's hashed assets
-  available ([Deploying on Node](DEPLOYMENT-NODE.md)). Never unpublish a version from npm.
+export default defineNitroPlugin((nitroApp) => {
+  const publicOrigin = process.env["PUBLIC_ORIGIN"];
 
-## Troubleshooting
-
-| Symptom                                                                                                  | Cause and fix                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| It installs, but behaves differently from these docs                                                     | **Unsupported Angular.** npm accepts any `@angular/*` inside `^22.1.7`; only 22.2.7 is qualified. Pin every `@angular/*` to 22.2.7.                                                                                                                                                                                                                                                 |
-| `npm ls @strata-sc/core` shows two versions, or a `0.x` beside an RC                                     | **Wrong package tuple.** Install all three at the same exact version with `-E`. A mix of RC and `0.x` is outside the contract.                                                                                                                                                                                                                                                      |
-| Every SSR page answers 500 (phase `integration`) after adding a library                                  | **Duplicate installation.** `/ssr` refuses a `@strata-sc/server-components` copy ≤ 0.16 next to a newer one, and a library that loads its own second `@angular/core` (add it to `ssr.noExternal`). Deduplicate so `npm ls` shows one copy of each (`NO-DUPLICATES`).                                                                                                                |
-| Every SSR request answers HTTP 500, or the server bootstrap is rejected                                  | **Missing SSR integration half.** A wrapper without `provideStrataSsrFailureHandler` fails every request; a provider without a compatible wrapper rejects the bootstrap. Register both ([step 8](#8-the-ssr-failure-contract-both-halves)).                                                                                                                                         |
-| A failed render answers HTTP 200 with an empty component                                                 | **Neither SSR half is registered.** That is Angular and Analog's buffered behaviour; add both halves ([step 8](#8-the-ssr-failure-contract-both-halves)).                                                                                                                                                                                                                           |
-| `vite build` fails naming a server-only module and the island that reaches it                            | **Server-only import violation.** An island's graph reaches a module marked `server-only` (directly, through an alias, a barrel or a package). Share only DTO types with islands; move the import to the Server Component.                                                                                                                                                          |
-| An island renders but never becomes interactive; `ErrorHandler` reports `StrataBoundaryError`            | **Hydration refusal.** Preflight refused that host (invalid or over-budget props, an unknown client reference). The whole host stays inert and its SSR DOM is kept; the error's `category` names the reason. Observe it with `provideStrataHydrationObserver`.                                                                                                                      |
-| `StrataBuildMismatchError` (`build-mismatch`), and the page reloads once                                 | **Build identity mismatch.** The document and the browser script come from different deployments. Expected during a rollout with `provideSkewRecovery({ reload: true })`; persistent mismatches mean old documents are cached or assets are not retained.                                                                                                                           |
-| A same-origin or CSRF check rejects real users, or accepts a spoofed host                                | **Incorrect `publicOrigin`.** Without it, `request.url.origin` describes the connection (behind a proxy, its plain `http://` hop). Set `publicOrigin` to the public origin and compare only with it ([step 4](#4-registration-beside-native-nitro-routes)).                                                                                                                         |
-| `TypeError: Cannot read properties of undefined (reading 'metadata')` when a controller class is defined | **Legacy decorators.** The controller was compiled with `experimentalDecorators: true`, so `@Controller` received no decorator context. Compile server code with standard decorators ([step 1](#1-versions-and-decorators)).                                                                                                                                                        |
-| `@Get() can only decorate methods with a string name.` on an ordinary public method                      | **Legacy decorators**, as above: the method decorator received a property key instead of a context. The message is misleading in `1.0.0-rc.0`; the fix is the same.                                                                                                                                                                                                                 |
-| A controller using Angular DI or `serverFn` fails on Cloudflare Pages                                    | **Unsupported workerd JIT integration** (`NO-JIT-WORKERD`). It fails safely; use a plain TypeScript `controllerFactory` on workerd.                                                                                                                                                                                                                                                 |
-| A controller registered under `/api` answers 404, and the server log shows the path without `/api`       | **Analog's API middleware.** Without a `src/server/routes/api` directory, Analog strips the `/api` prefix and forwards the request, so `/api/users` is looked up as `/users` and the controller is never reached. Add a native route in that directory (the `health.get.ts` of [step 4](#4-registration-beside-native-nitro-routes) is enough) so Nitro's own router serves `/api`. |
-| `vite build` warns that no module imports `@strata-sc/server-components/ssr`                             | **The SSR failure contract is not imported.** The build read the imports of the SSR graph, nothing more. Register both halves ([step 8](#8-the-ssr-failure-contract-both-halves)), or pass `ssrFailureContract: "ignore"` to the plugin to keep Angular and Analog's behaviour on purpose.                                                                                          |
-
-## Pick a path
-
-1. **HTTP controllers in an Analog app**: [Controllers and server integrations](INTEGRATIONS.md), then the
-   [Analog adapter reference](../packages/analog/README.md).
-2. **Server Components**: [Server Components](INTEGRATIONS.md#server-components), then the
-   [package reference](../packages/server-components/README.md), including the
-   [server-only recipe](../packages/server-components/README.md#server-only-recipe) and
-   [external Angular package islands](../packages/server-components/README.md#external-angular-package-islands).
-3. **The design**: [Architecture](ARCHITECTURE.md), [Vision](VISION.md) and the accepted
-   [ADRs](README.md#accepted-decisions).
-
-The package READMEs on npm are the copies inside the published tarballs. Where they and this page differ on
-versions, this page and [Compatibility](COMPATIBILITY.md) are current.
-
-## Run the repository locally
-
-```bash
-pnpm install --frozen-lockfile
-pnpm build
-pnpm test
+  registerControllers(nitroApp.router, [ProductsController], {
+    // The only origin a same-origin or CSRF check may trust.
+    ...(publicOrigin ? { publicOrigin } : {}),
+    apiBoundary: {
+      prefixes: ["/api"],
+      // Declared so a wrong method on the native route answers an accurate 405.
+      nativeRoutes: [{ path: "/api/health", methods: ["GET"] }],
+    },
+  });
+});
 ```
 
-Examples that exercise the packages in a real Analog application:
+```ts
+// src/server/routes/api/health.get.ts
+import { defineEventHandler } from "h3";
 
-| Application                                                  | Purpose                                                                                              | Run                |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------ |
-| [`apps/www`](../apps/www/package.json)                       | Official website; its homepage dogfoods one Server Component. Deployed to Cloudflare Pages.          | `pnpm www:dev`     |
-| [`apps/relay`](../apps/relay/package.json)                   | Private, local-only operations console using controllers and Server Components. Not deployed.        | `pnpm relay:dev`   |
-| [`apps/analog-fixture`](../apps/analog-fixture/package.json) | Test fixture behind `pnpm test:analog`, `pnpm test:server-components` and the navigation experiments | `pnpm test:analog` |
+// A native Nitro route beside Strata controllers. Nitro serves it; Strata does not.
+export default defineEventHandler(() => ({ status: "ok" }));
+```
 
-Qualification commands are described in [Testing strategy](TESTING.md).
+Set `PUBLIC_ORIGIN` to your deployment's origin. Two things to know:
 
-## Maintaining these docs
+- Keep at least one native route in `src/server/routes/api`. Without that directory Analog removes the `/api`
+  prefix and the controller answers `404`.
+- Controllers use **standard** decorators, while Angular code uses `experimentalDecorators`. The recipe checks
+  server code with its own [tsconfig files](CONTROLLER-CONTRACTS.md#standard-decorators-and-type-checking).
 
-Documentation is Markdown in this directory, compiled by Entwine. See
-[Documentation workflow](DOCUMENTATION.md).
+## If something fails
+
+| Symptom                                                               | Cause and fix                                                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `[strata] AOT integrity` names a file in `src/generated`              | Add the generated folder to `include` in `tsconfig.app.json` ([step 2](#2-add-server-components-to-your-app)). |
+| The build names a `server-only` module and the island that reaches it | An island imports server code. Share only types with it.                                                       |
+| Every page answers 500                                                | One half of [step 6](#6-answer-errors-with-the-right-status) is missing.                                       |
+| An unknown URL answers 500                                            | The not-found page of [step 6](#6-answer-errors-with-the-right-status) is missing.                             |
+| The island renders but does not react                                 | Read the `StrataBoundaryError` in the browser console; it names the reason.                                    |
+
+More cases are in [Compatibility](COMPATIBILITY.md#troubleshooting).
+
+## Next
+
+- [Server Components](../packages/server-components/README.md): props, installed package islands, development server.
+- [Controller contracts](CONTROLLER-CONTRACTS.md): validation, guards, lifetimes and cancellation.
+- [Deploying on Node](DEPLOYMENT-NODE.md), or Cloudflare Pages with `BUILD_PRESET=cloudflare-pages vite build`.

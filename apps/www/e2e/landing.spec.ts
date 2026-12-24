@@ -101,7 +101,7 @@ test("offers a mobile menu, a copyable install command and the quick start", asy
   await menu.getByRole("link", { name: "Quick start" }).click();
   await expect(menu).toBeHidden();
   await expect(
-    page.getByRole("heading", { name: /from install to first island in two files/i }),
+    page.getByRole("heading", { name: /from install to first island in four steps/i }),
   ).toBeInViewport();
 
   expect(errors).toEqual([]);

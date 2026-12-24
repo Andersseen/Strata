@@ -308,6 +308,7 @@ try {
     dependencies: Record<string, string>;
     devDependencies: Record<string, string>;
   };
+  const documented = manifest.dependencies["@strata-sc/server-components"];
   check(
     "every dependency is an exact version",
     Object.values({ ...manifest.dependencies, ...manifest.devDependencies }).every((range) =>
@@ -321,7 +322,7 @@ try {
     "--no-audit",
     "--no-fund",
     "typescript59@npm:typescript@5.9.2",
-    "wrangler@4.161.0",
+    "wrangler@4.171.0",
   ]);
   for (const name of ["core", "analog", "server-components"]) {
     const dir = join(appDir, "node_modules", "@strata-sc", name);
@@ -329,8 +330,8 @@ try {
       version: string;
     };
     check(
-      `@strata-sc/${name} is the published 1.0.0-rc.0`,
-      installed.version === "1.0.0-rc.0" && !existsSync(join(dir, "src")),
+      `@strata-sc/${name} is the published ${documented}`,
+      installed.version === documented && !existsSync(join(dir, "src")),
     );
   }
 

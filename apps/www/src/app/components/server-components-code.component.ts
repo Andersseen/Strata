@@ -11,7 +11,7 @@ import {
 } from "@voltui/components";
 import { MOVEMENT_DIRECTIVES } from "angular-movement";
 
-import { CLIENT_BOUNDARY_EXAMPLE, SERVER_COMPONENT_EXAMPLE } from "../content";
+import { CLIENT_BOUNDARY_EXAMPLE, RC_VERSION, SERVER_COMPONENT_EXAMPLE } from "../content";
 
 import { CodePanelComponent } from "./code-panel.component";
 
@@ -73,8 +73,8 @@ import { CodePanelComponent } from "./code-panel.component";
           <span class="note-number">03</span>
           <h3>Experimental, with a release candidate.</h3>
           <p>
-            <code>&#64;strata-sc/server-components</code> is experimental. 1.0.0-rc.0 is a release
-            candidate; there is no stable 1.0. It powers this page. Streaming SSR and Router
+            <code>&#64;strata-sc/server-components</code> is experimental. {{ version }} is a
+            release candidate; there is no stable 1.0. It powers this page. Streaming SSR and Router
             navigation into a new Server Component subtree are not supported.
           </p>
         </volt-card-content></volt-card
@@ -84,5 +84,6 @@ import { CodePanelComponent } from "./code-panel.component";
 })
 export class ServerComponentsCodeComponent {
   protected readonly serverExample = SERVER_COMPONENT_EXAMPLE;
+  protected readonly version = RC_VERSION;
   protected readonly clientExample = CLIENT_BOUNDARY_EXAMPLE;
 }

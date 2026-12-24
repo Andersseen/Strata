@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
+import { RC_VERSION } from "../content";
+
 import { ServerComponentDemoComponent } from "./server-component-demo.component";
 import { ServerComponentFactsRepository } from "./server-component-facts.repository";
 
@@ -120,7 +122,7 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
     <div class="sc-notes">
       <p>
         <b>Experimental.</b> Dogfooded in this site and qualified on Node/Nitro and Cloudflare
-        workerd. <code>&#64;strata-sc/server-components</code> 1.0.0-rc.0 is a release candidate,
+        workerd. <code>&#64;strata-sc/server-components</code> {{ version }} is a release candidate,
         not a stable release, and the API may change before 1.0. This demo shows this page's build,
         not every application.
       </p>
@@ -132,6 +134,7 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
   </section>`,
 })
 export class ServerComponentsShowcaseComponent {
+  protected readonly version = RC_VERSION;
   private readonly repository = inject(ServerComponentFactsRepository);
 
   protected readonly facts = this.repository.getFacts();

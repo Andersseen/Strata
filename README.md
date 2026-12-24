@@ -10,18 +10,18 @@
 
 Server Components and structured server APIs for Angular and Analog.
 
-**Release status.** There is no stable 1.0. `1.0.0-rc.0` is a release candidate for evaluation. Everything
+**Release status.** There is no stable 1.0. `1.0.0-rc.4` is a release candidate for evaluation. Everything
 published is experimental and pre-1.0.
 
 | npm channel  | `@strata-sc/core` | `@strata-sc/analog` | `@strata-sc/server-components` |
 | ------------ | ----------------- | ------------------- | ------------------------------ |
 | `latest`     | `0.2.2`           | `0.13.0`            | `0.17.0`                       |
-| `next`, `rc` | `1.0.0-rc.0`      | `1.0.0-rc.0`        | `1.0.0-rc.0`                   |
+| `next`, `rc` | `1.0.0-rc.4`      | `1.0.0-rc.4`        | `1.0.0-rc.4`                   |
 
 `next` and `rc` are moving tags. Install exact versions:
 
 ```bash
-pnpm add -E @strata-sc/core@1.0.0-rc.0 @strata-sc/analog@1.0.0-rc.0 @strata-sc/server-components@1.0.0-rc.0
+pnpm add -E @strata-sc/core@1.0.0-rc.4 @strata-sc/analog@1.0.0-rc.4 @strata-sc/server-components@1.0.0-rc.4
 ```
 
 ## Two parts, usable separately

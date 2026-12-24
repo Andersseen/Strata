@@ -8,8 +8,8 @@ order: 21
 <!-- Generated from docs/CONTROLLER-CONTRACTS.md by apps/www/scripts/public-docs.ts. Do not edit. -->
 
 What `registerControllers()` guarantees, what it leaves to your application, and what it cannot do. It
-describes the published `1.0.0-rc.0`; [Compatibility](/docs/compatibility) stays authoritative. The runnable
-application is the one in [Getting started](/docs/getting-started#a-minimal-application).
+describes the published `1.0.0-rc.4`; [Compatibility](/docs/compatibility) stays authoritative. The runnable
+application is the one in [Getting started](/docs/getting-started).
 
 ## Standard decorators and type-checking
 
@@ -69,7 +69,7 @@ A plain `Response` over a stream outlives its cleanups: they run when the handle
   interceptor or handler; they run to completion, then cleanups run. The only cancellation Strata observes is
   of a `streamResponse()` body.
 - On a Node server a client disconnect ends a `streamResponse()` body: the producer stops at its next `yield`
-  and cleanups run once (RC1 candidate; [evidence](https://github.com/Andersseen/Strata/blob/main/packages/analog/src/client-disconnect.test.ts)). A
+  and cleanups run once ([evidence](https://github.com/Andersseen/Strata/blob/main/packages/analog/src/client-disconnect.test.ts)). A
   producer blocked in an `await` is not interrupted. Cloudflare Workers report no disconnect, so a body must
   be finite there.
 - Strata applies no handler timeout, concurrency limit or rate limit.

@@ -213,6 +213,8 @@ export function aotIntegrityMessage(
   displayPath: string,
   environment: string,
   finding: IntegrityFinding,
+  /** Set when the file is a generated surrogate: the glob the app's tsconfig must include. */
+  missingInclude?: string,
 ): string {
   const where = `"${displayPath}" (${environment} build)`;
   const consequence =
@@ -233,12 +235,16 @@ export function aotIntegrityMessage(
     .map((entry) => `@${entry.decorator}${entry.className ? ` ${entry.className}` : ""}`)
     .join(", ");
   const more = finding.classes.length > 5 ? `, and ${finding.classes.length - 5} more` : "";
+  const fix = missingInclude
+    ? `This is a browser surrogate Strata generates: add "${missingInclude}" to "include" in the app's ` +
+      "Angular tsconfig (tsconfig.app.json), so that it is part of the tsconfig program"
+    : "Check that the file is in the app's tsconfig program (compilerOptions, include and exclude)";
 
   return (
     `[strata] AOT integrity: ${where} reached the bundle without Angular compilation: ${classes}${more} ` +
     `still applies its decorator. ${consequence} ` +
-    "The Angular plugin had no compiled output for this file when it was transformed. Check that the " +
-    "file is in the app's tsconfig program (compilerOptions, include and exclude); " +
+    "The Angular plugin had no compiled output for this file when it was transformed. " +
+    `${fix}; ` +
     "see docs/research/server-component-ssr-integrity-v07.md."
   );
 }

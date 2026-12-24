@@ -74,6 +74,7 @@
     "test:persistent-node": "node --experimental-strip-types tools/server-components/persistent-node.ts --frozen",
     "test:server-component-ssr-duplicate-install": "node --experimental-strip-types tools/server-components/ssr-duplicate-install.ts",
     "test:server-component-dev": "node --experimental-strip-types tools/server-components/dev.ts",
+    "test:published-rc": "node --experimental-strip-types tools/ci/published-rc.ts",
     "test:adoption-recipe": "node --experimental-strip-types tools/server-components/adoption-recipe.ts",
     "test:analog-latest": "node --experimental-strip-types tools/server-components/analog-latest.ts",
     "test:adoption-paths": "node --experimental-strip-types tools/server-components/adoption-paths.ts",

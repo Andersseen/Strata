@@ -24,7 +24,7 @@ pnpm view @strata-sc/analog dist-tags
 pnpm add -E @strata-sc/core@<version> @strata-sc/analog@<version>
 ```
 
-Tested with Analog 2.9.7 on Nitro 2.13.6, Node 22 (`node-server`) and local Cloudflare workerd.
+Tested with Analog 2.9.8 on Nitro 2.14.0, Node 22 (`node-server`) and local Cloudflare workerd.
 TypeScript 5.9 and 6.0. Server code must use
 [standard decorators](https://www.npmjs.com/package/@strata-sc/core).
 

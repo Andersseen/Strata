@@ -38,10 +38,10 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     source: "docs/GETTING-STARTED.md",
     slug: "getting-started",
     title: "Getting started",
-    description: "What Strata publishes, what it needs, and where to begin.",
+    description:
+      "Run a complete Strata application in ten minutes, then add its parts to your Analog app.",
     group: "Start here",
     order: 1,
-    omit: ["Maintaining these docs"],
   },
   {
     source: "docs/COMPATIBILITY.md",
@@ -50,7 +50,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     description: "What Strata supports today, and the versioning rules before 1.0.",
     group: "Start here",
     order: 2,
-    sections: ["RC0 support contract", "Versioning, deprecation and migration policy (pre-1.0)"],
+    sections: ["RC4 support contract", "Versioning, deprecation and migration policy (pre-1.0)"],
   },
   {
     source: "packages/server-components/README.md",
