@@ -3,7 +3,7 @@
 import { Component, InjectionToken } from "@angular/core";
 import type { ApplicationConfig, EnvironmentProviders, Provider } from "@angular/core";
 import { provideStrataSsrFailureHandler } from "@strata-sc/server-components/ssr";
-import type { StrataSsrFailure, StrataSsrFailurePhase } from "@strata-sc/server-components/ssr";
+import type { StrataSsrFailurePhase } from "@strata-sc/server-components/ssr";
 
 const RESPONSE = new InjectionToken<{ statusCode: number }>("RESPONSE");
 
@@ -22,11 +22,17 @@ export const asArray: Provider[] = provideStrataSsrFailureHandler(RESPONSE);
 })
 export class RegisteredOnAComponent {}
 
-/** An exhaustive switch written for 0.16.0 stops compiling until `integration` is handled. */
-export function severity(failure: StrataSsrFailure): "page" | "operator" {
-  const phase: StrataSsrFailurePhase = failure.phase;
+/** Named here too, so this file also compiles against versions published before the phase existed. */
+type Phase = StrataSsrFailurePhase | "not-found";
 
+/**
+ * An exhaustive switch stops compiling until it handles the phases added since: `integration` in
+ * 0.17.0 and `not-found` after 1.0.0-rc.4.
+ */
+export function severity(phase: Phase): "visitor" | "page" | "operator" {
   switch (phase) {
+    case "not-found":
+      return "visitor";
     case "render":
     case "rejection":
       return "page";

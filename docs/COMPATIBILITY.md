@@ -387,6 +387,12 @@ lets the publishing commit differ from the authorized candidate only by what ver
 requirement for it has been demonstrated: no known defect ties Strata to 22.2.7, other versions are simply
 unqualified.
 
+### Migration: `/ssr` after 1.0.0-rc.4
+
+`StrataSsrFailurePhase` gains `"not-found"`: no route matched the URL and nothing else failed. The answer is
+404 instead of 500, and the default report does not log it. An exhaustive `switch` or a `Record` over the phases
+must handle it, and a custom `report` now receives it.
+
 ### Migration: `/ssr` in server-components 0.17.0
 
 0.17.0 changes the public types of the opt-in entry, and it changes behaviour.
