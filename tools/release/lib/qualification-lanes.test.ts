@@ -19,18 +19,12 @@ const npm = (...versions: string[]) => ({
   "@strata-sc/analog": versions,
   "@strata-sc/server-components": versions,
 });
-const HARNESS = "857fa821254f9d99c97f9109e3def33847807bc0";
 
 /** The repository on 2026-12-09: RC0 published, RC1 versioned and never published, manifests at RC2. */
 const today: LaneInputs = {
   manifest: tuple("1.0.0-rc.2"),
   published: npm("0.2.2", "1.0.0-rc.0"),
   pendingChangesets: 0,
-  ledgerPublished: {
-    harnessSha: HARNESS,
-    frozenId: "2fc5213b0a046580",
-    versions: tuple("1.0.0-rc.0"),
-  },
   frozen: { id: "2fc5213b0a046580", versions: tuple("1.0.0-rc.0") },
 };
 
@@ -62,16 +56,11 @@ describe("planLanes", () => {
     expect(plan.latestPublished).toEqual(tuple("1.0.0-rc.0"));
   });
 
-  it("the historical frozen candidate runs RC0 with the harness the ledger names, never the current one", () => {
+  it("a capture of an earlier version does not run", () => {
     const plan = planLanes(today);
 
-    expect(plan.historical).toMatchObject({
-      status: "RUN",
-      harnessSha: HARNESS,
-      versions: tuple("1.0.0-rc.0"),
-    });
     expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
-    expect(plan.currentFrozen.reason).toContain("historical lane's input");
+    expect(plan.currentFrozen.reason).toContain("1.0.0-rc.0");
   });
 
   it("the current source-packed candidate always runs, on the manifest version, without npm", () => {
@@ -106,35 +95,11 @@ describe("planLanes", () => {
     expect(plan.latestPublished).toEqual(tuple("1.0.0-rc.0"));
   });
 
-  it("missing candidate artifacts: a ledger record npm does not have fails the plan", () => {
-    const plan = planLanes({ ...today, published: npm("0.2.2") });
-
-    expect(plan.historical.status).toBe("NOT AVAILABLE");
-    expect(plan.problems.join("\n")).toMatch(/historical-binding: .*1\.0\.0-rc\.0 as published/);
-  });
-
   it("a capture of unpublished versions fails the plan instead of running", () => {
     const plan = planLanes({ ...today, frozen: { id: "bbbb", versions: tuple("1.0.0-rc.2") } });
 
     expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
     expect(plan.problems.join("\n")).toMatch(/frozen-unpublished/);
-  });
-
-  it("a capture of the ledger's versions that is not the qualified capture fails the plan", () => {
-    const plan = planLanes({ ...today, frozen: { id: "cccc", versions: tuple("1.0.0-rc.0") } });
-
-    expect(plan.problems.join("\n")).toMatch(/the ledger qualified capture 2fc5213b0a046580/);
-  });
-
-  it("an incomplete ledger record or a short harness commit fails the plan", () => {
-    expect(
-      planLanes({ ...today, ledgerPublished: { ...today.ledgerPublished!, harnessSha: "857fa82" } })
-        .problems,
-    ).toHaveLength(1);
-    expect(
-      planLanes({ ...today, ledgerPublished: { harnessSha: HARNESS, versions: {} } }).historical
-        .status,
-    ).toBe("NOT AVAILABLE");
   });
 
   it("wrong framework tuple: the fixed group must share one exact version", () => {
@@ -146,10 +111,9 @@ describe("planLanes", () => {
     expect(plan.problems.join("\n")).toMatch(/wrong-tuple: the fixed release group/);
   });
 
-  it("without a ledger or a capture nothing historical runs, and that is not a failure", () => {
-    const plan = planLanes({ ...today, ledgerPublished: undefined, frozen: undefined });
+  it("without a capture the frozen lane does not run, and that is not a failure", () => {
+    const plan = planLanes({ ...today, frozen: undefined });
 
-    expect(plan.historical.status).toBe("NOT AVAILABLE");
     expect(plan.currentFrozen.status).toBe("NOT AVAILABLE");
     expect(plan.problems).toEqual([]);
   });

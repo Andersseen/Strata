@@ -9,7 +9,7 @@ import type {
 } from "@strata-sc/analog";
 
 /**
- * S-1 and S-2 (docs/research/pre-rc0-consolidation.md) from the installed declarations, under
+ * S-1 and S-2 (docs/archive/research/pre-rc0-consolidation.md) from the installed declarations, under
  * TypeScript 6.0 and 5.9 with `skipLibCheck: false`. Compiled only for `@strata-sc/analog` 0.13.0
  * and later. Every `@ts-expect-error` must still find its error.
  */

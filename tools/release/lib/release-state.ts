@@ -79,10 +79,8 @@ const blocked = (reason: string): ReleaseDecision => ({
 /**
  * One `major` Changeset outside pre mode, or `changeset pre exit`, versions a package to a stable
  * `1.0.0`, and nothing else in the flow would stop that from publishing to `latest`. A stable 1.x is
- * the General Availability decision of docs/RELEASE-1.0.md, so it needs two separate things: the
- * maintainer's explicit authorization (the repository variable STRATA_RELEASE_STABLE_1_0 set to
- * "authorized") AND a GO from the GA evidence gate for this exact commit (`pnpm release:ga:check
- * --publishing`, docs/specs/005-general-availability-readiness.md). Neither replaces the other.
+ * the maintainer's decision, so it needs their explicit authorization: the repository variable
+ * STRATA_RELEASE_STABLE_1_0 set to "authorized" (docs/ROADMAP.md).
  */
 export function stablePackage(packages: readonly LocalPackage[]): string | undefined {
   return packages.find(
@@ -97,8 +95,6 @@ export async function classifyRelease(input: {
   readonly readRegistry: RegistryReader;
   /** The maintainer's explicit General Availability authorization. */
   readonly stableAuthorized?: boolean;
-  /** The GA evidence gate's verdict for this commit, from Release's read-only GA job. */
-  readonly generalAvailability?: string;
 }): Promise<ReleaseDecision> {
   const { changesets, readRegistry } = input;
   const packages = input.packages.filter((pkg) => !pkg.private);
@@ -121,12 +117,7 @@ export async function classifyRelease(input: {
   const stable = stablePackage(packages);
   if (stable && !input.stableAuthorized) {
     return blocked(
-      `${stable} is a stable 1.x version: General Availability needs STRATA_RELEASE_STABLE_1_0=authorized (docs/RELEASE-1.0.md)`,
-    );
-  }
-  if (stable && input.generalAvailability !== "GO") {
-    return blocked(
-      `${stable} is a stable 1.x version: General Availability needs a GO from pnpm release:ga:check for this commit, the gate said ${input.generalAvailability || "nothing"} (docs/specs/005-general-availability-readiness.md)`,
+      `${stable} is a stable 1.x version: General Availability needs STRATA_RELEASE_STABLE_1_0=authorized (docs/ROADMAP.md)`,
     );
   }
 

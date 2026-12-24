@@ -2,7 +2,7 @@ import type { Report, Runtime } from "./streaming.ts";
 
 /**
  * Observations of `onRequestSettled` on the real fixture
- * (docs/research/analog-request-observability-v08.md). The fixture records every
+ * (docs/archive/research/analog-request-observability-v08.md). The fixture records every
  * observation, and the cleanup that preceded it, in a log a separate unobserved
  * route returns, so the observer's output is verified independently of the HTTP
  * response the client saw.

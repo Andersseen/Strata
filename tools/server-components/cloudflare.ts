@@ -35,7 +35,7 @@ import { COMPATIBILITY_DATE, resolveWrangler, startWranglerPages } from "./lib/w
 
 /**
  * `pnpm test:server-components:cloudflare`: the server-component PoC on
- * Cloudflare's runtime (docs/research/server-component-cloudflare-poc.md).
+ * Cloudflare's runtime (docs/archive/research/server-component-cloudflare-poc.md).
  * Same fixture, same server component, same client boundary; only the Nitro
  * preset changes (`BUILD_PRESET=cloudflare-pages`, Analog's documented path),
  * and the server is Wrangler's local Pages runtime (workerd), not Node.

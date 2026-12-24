@@ -10,5 +10,3 @@ explains them is [Deploying on Node](../../../docs/DEPLOYMENT-NODE.md).
 | `Caddyfile`           | TLS, retained `/assets/*`, everything else to the application                        |
 | `nginx.conf`          | the same routing for nginx                                                           |
 | `app.env.example`     | the operator-owned environment file (`PORT`, public origin, application secrets)     |
-
-`pnpm test:persistent-node` rehearses this layout against the frozen published release candidate.

@@ -19,7 +19,7 @@ const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8
 
 /**
  * The Changesets pre-mode tag of the 1.0 release-candidate line (`changeset pre enter rc`,
- * docs/specs/004-first-release-candidate.md). It is the only prerelease identifier a version may carry.
+ * docs/archive/specs/004-first-release-candidate.md). It is the only prerelease identifier a version may carry.
  */
 const PRERELEASE_TAG = "rc";
 const VERSION_POLICY = new RegExp(`^\\d+\\.\\d+\\.\\d+(-${PRERELEASE_TAG}\\.\\d+)?$`);

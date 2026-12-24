@@ -11,7 +11,7 @@ unsupported items are called out explicitly. The package READMEs hold the full A
 Server Component applications may opt into `provideStrataHydrationObserver()` for a privacy-safe
 terminal event per host transaction. The application owns any telemetry transport. It complements
 the existing Angular `ErrorHandler` and `provideSkewRecovery()` and does not observe later Angular
-runtime errors or deferred child hydration; see the [0.10 candidate evidence](research/server-component-hydration-observability-v010.md).
+runtime errors or deferred child hydration; see the [0.10 candidate evidence](archive/research/server-component-hydration-observability-v010.md).
 
 ## Controllers
 
@@ -49,8 +49,8 @@ declarations ([ADR-002](adr/002-core-and-h3-target.md), [Compatibility](COMPATIB
 
 The `@strata-sc/h3` runtime path passes in a packed consumer, but strict TypeScript 6.0.3 consumers
 fail in H3 / crossws declarations. This is upstream-blocked and keeps milestone M1 blocked
-([SPEC-002](specs/002-h3-consumer-type-closure.md),
-[evidence](research/h3-consumer-type-compatibility.md)). It creates one controller instance per
+([SPEC-002](archive/specs/002-h3-consumer-type-closure.md),
+[evidence](archive/research/h3-consumer-type-compatibility.md)). It creates one controller instance per
 controller at registration, shared across requests: never keep request state on it.
 
 ### Analog and Nitro
@@ -70,7 +70,7 @@ export default defineNitroPlugin((nitroApp) => {
 ```
 
 Verified behaviour (Analog 2.7.2 with Nitro 2.13.4, requalified on Analog 2.9.7 with Nitro 2.13.6; see the
-[integration baseline](research/analog-integration-baseline.md)):
+[integration baseline](archive/research/analog-integration-baseline.md)):
 
 - Controllers are **request-scoped**: a new instance per request, `new Controller()` by default,
   or one created by the experimental `controllerFactory` option.
@@ -80,12 +80,12 @@ Verified behaviour (Analog 2.7.2 with Nitro 2.13.4, requalified on Analog 2.9.7 
   including on failure paths. It covers the controller invocation, not a response body, unless the
   handler returns the opt-in `streamResponse()`, which keeps the scope open until its body completes,
   fails or is cancelled. Client disconnect is not propagated to the body, so a streamed body must be
-  finite; Cloudflare Pages buffers it ([evidence](research/analog-stream-lifecycle-v07.md)).
+  finite; Cloudflare Pages buffers it ([evidence](archive/research/analog-stream-lifecycle-v07.md)).
 - Angular DI is possible only through injectors your application owns
-  ([SPEC-003](specs/003-analog-request-lifecycle-angular-di.md), a **conditional go**, not a
+  ([SPEC-003](archive/specs/003-analog-request-lifecycle-angular-di.md), a **conditional go**, not a
   Strata API). Resolve dependencies at construction; `inject()` inside a handler throws `NG0203`.
   The Cloudflare run of that DI experiment was a no-go
-  ([report](research/server-component-cloudflare-poc.md)).
+  ([report](archive/research/server-component-cloudflare-poc.md)).
 
 Registration preflight compares normalized final route shapes made of static and whole named
 parameter segments. Same-method routes that differ only by parameter names fail before Nitro's
@@ -94,7 +94,7 @@ same exact template, but different templates with the same shape are rejected. S
 distinct from parameter routes. Unsupported Nitro pattern forms outside an API boundary keep Nitro's
 existing behavior; only exact method/path duplicates are checked for those patterns. Strata cannot
 see native Nitro registrations or Analog-generated routes, so undeclared native collisions are not
-validated. See the [registration integrity evidence](research/analog-registration-integrity-v011.md).
+validated. See the [registration integrity evidence](archive/research/analog-registration-integrity-v011.md).
 
 For the source-level examples, including the factory and cleanup, see the
 [repository README](../README.md#analog).
@@ -110,7 +110,7 @@ to clients. Existing validation errors and guard 401/403 responses keep their
 own contracts. Errors translate only after cleanup succeeds; cleanup failures
 remain server failures. See the complete, packed-consumer-typechecked example
 in [`@strata-sc/analog`](../packages/analog/README.md#complete-consumer-example)
-and the [0.5.0 qualification](research/analog-http-contract-v05.md).
+and the [0.5.0 qualification](archive/research/analog-http-contract-v05.md).
 
 `jsonResponse(value, init?)` defaults to 200, preserves supplied headers,
 including multiple cookies, and uses the native `Response` constructor for
@@ -122,7 +122,7 @@ routes.
 `StrataAnalogRequest` does not expose `signal` in this release. The pinned
 Nitro/H3 Node and Cloudflare Pages adapters do not carry a trustworthy transport
 signal into the controller boundary; see the cancellation verdict in the
-[qualification report](research/analog-http-contract-v05.md#cancellation-investigation).
+[qualification report](archive/research/analog-http-contract-v05.md#cancellation-investigation).
 
 #### HTTP routing and API boundary
 
@@ -139,7 +139,7 @@ interceptor or controller factory; keep request-wide policy in Nitro middleware.
 prefix are declared with `nativeRoutes` for accurate `405`s. Under `vite dev`, Vite's own CORS middleware
 answers `OPTIONS` before Nitro; the boundary leaves it untouched. See the
 [package README](../packages/analog/README.md#api-boundary-404-405-head-and-options) and the
-[qualification report](research/analog-http-routing-v06.md).
+[qualification report](archive/research/analog-http-routing-v06.md).
 
 #### Request observation (opt-in)
 
@@ -150,7 +150,7 @@ only where Strata produced it and two monotonic durations; never request values,
 details. The callback is synchronous and cannot change the response; asynchronous export is the application's
 responsibility. Native routes, server functions and the API boundary's own 404/405 are not observed. See the
 [package README](../packages/analog/README.md#observing-requests-onrequestsettled) and the
-[qualification report](research/analog-request-observability-v08.md).
+[qualification report](archive/research/analog-request-observability-v08.md).
 
 #### Request correlation (opt-in)
 
@@ -159,12 +159,12 @@ invocation, exposed as `request.correlationId` (before guards run) and on the `o
 application decides whether to log it or expose it as a header; Strata sets nothing on a response, never trusts a
 client-supplied id, and the id is not an identity or authorization value. See the
 [package README](../packages/analog/README.md#correlating-a-request-requestcorrelation) and the
-[qualification report](research/analog-request-correlation-v012.md).
+[qualification report](archive/research/analog-request-correlation-v012.md).
 
 **Header validation (0.9 candidate).** `request.validateHeaders(schema)` validates a frozen lowercase string snapshot with any
 Standard Schema v1 library (Zod, Valibot, handwritten) and infers the output. Failures answer the safe `source: "headers"` 400.
 It checks shape only: Strata verifies no credential and trusts no forwarding header. See the
-[package README](../packages/analog/README.md) and the [report](research/analog-header-validation-v09.md).
+[package README](../packages/analog/README.md) and the [report](archive/research/analog-header-validation-v09.md).
 
 **URL-encoded form validation (0.10 candidate).** `request.readValidatedForm(schema)` validates only an explicitly
 read `application/x-www-form-urlencoded` body with Standard Schema v1. Repeated values are ordered arrays, field names
@@ -173,7 +173,7 @@ The reader enforces the byte limit (1 MiB by default) and a 10,000 non-empty fie
 with safe 415. The raw readers remain unchecked, and a raw-first call prevents later validated reads from bypassing
 the limit. This adds no upload handling or automatic route validation. State-changing forms still need a
 consumer-owned CSRF/origin policy. Node production, Analog dev, local workerd and the external packed consumer pass;
-hosted CI remains pending ([report](research/analog-validated-forms-v010.md)).
+hosted CI remains pending ([report](archive/research/analog-validated-forms-v010.md)).
 
 #### Consumer-owned Angular DI (experimental, Node only)
 
@@ -218,8 +218,8 @@ injector. In the consumer's Vite config, retain the compiler in Nitro with
 `analog({ nitro: { moduleSideEffects: ["@angular/compiler"] } })`. Keep this configuration out of Worker builds: **Angular DI on workerd is not supported on
 the tested JIT path**, which fails because workerd disallows code generation from strings. The
 internal and external injector is separate from Analog SSR and server-function injectors. See the
-[packed consumer evidence](research/analog-packed-di-consumer.md) and the existing
-[workerd limitation](research/analog-di-cross-runtime-lifecycle.md).
+[packed consumer evidence](archive/research/analog-packed-di-consumer.md) and the existing
+[workerd limitation](archive/research/analog-di-cross-runtime-lifecycle.md).
 
 ## Server Components
 
@@ -235,12 +235,12 @@ the exact configuration is in the
 The 0.11.0 candidate caps each browser host transaction at 128 owned boundaries and 1 MiB of
 aggregate serialized payload UTF-8. These budgets run before Angular island creation and are
 independent per Server Component host. They do not limit server rendering or the HTTP response size.
-See the [hydration budget candidate report](research/server-component-hydration-budgets-v011.md).
+See the [hydration budget candidate report](archive/research/server-component-hydration-budgets-v011.md).
 
 The 0.12.0 candidate checks, per host and after the budgets and build identity, that each client
 reference is an Angular component whose selector matches the one authorized at build time and that no
 two distinct components share a selector. A failure is a `reference` refusal. See the
-[reference integrity report](research/server-component-reference-integrity-v012.md).
+[reference integrity report](archive/research/server-component-reference-integrity-v012.md).
 
 - Only an element marked `[strataClient]` hydrates. Its props are explicit public data: primitives,
   dense arrays and plain objects, recursively validated on the server and browser. Flat primitive
@@ -253,8 +253,8 @@ two distinct components share a selector. A failure is a `reference` refusal. Se
   index files, re-export chains, query imports and package modules that assert it. A package listed
   in `clientComponents` is not exempt
   ([details](../packages/server-components/README.md#server-only-modules),
-  [report](research/server-component-graph-security-v06.md)). In `vite` dev the same assertion is enforced
-  inside Vite's dependency optimizer (0.9, [report](research/server-component-optimized-dependency-firewall-v09.md))
+  [report](archive/research/server-component-graph-security-v06.md)). In `vite` dev the same assertion is enforced
+  inside Vite's dependency optimizer (0.9, [report](archive/research/server-component-optimized-dependency-firewall-v09.md))
 - A standalone Angular component from an installed library may be an island only when its selector,
   bare package entry point and named export are explicitly declared in `clientComponents` and that
   same export is imported into the Server Component. The feature is experimental and scoped to the
@@ -262,7 +262,7 @@ two distinct components share a selector. A failure is a `reference` refusal. Se
   [package islands](../packages/server-components/README.md#external-angular-package-islands).
 - Interactive bindings in server-owned templates, and `@defer` in a server-owned template, fail
   the build. `@defer` inside an island is Angular's own
-  ([report](research/server-component-defer-poc.md)).
+  ([report](archive/research/server-component-defer-poc.md)).
 
 ### What is not supported
 
@@ -271,26 +271,26 @@ Do not rely on any of these (see the package
 
 - Angular Router navigation into a new Server Component subtree is a recorded **no-go**; it
   silently renders the empty surrogate. Only document navigation is qualified
-  ([report](research/server-component-navigation-poc.md)). Link with `StrataDocumentLink`, navigate
+  ([report](archive/research/server-component-navigation-poc.md)). Link with `StrataDocumentLink`, navigate
   programmatically with `StrataDocumentNavigator` and protect routes with
   `strataDocumentNavigationGuard`, all from `@strata-sc/server-components/navigation`
-  ([document-navigation report](research/server-component-document-navigation-v04.md)); plain
+  ([document-navigation report](archive/research/server-component-document-navigation-v04.md)); plain
   `<a href>` stays valid.
 - Streaming SSR; unregistered or arbitrary package components as islands; content projection into
   islands (not qualified); a request-scoped Server Component context.
 - Server render errors answer HTTP 200 (current Angular/Analog behaviour) unless the application
   opts into `@strata-sc/server-components/ssr` (generic HTTP 500 for buffered SSR), see
-  [failure and recovery](research/server-component-failure-recovery.md) and the
-  [SSR failure contract](research/ssr-failure-contract.md).
+  [failure and recovery](archive/research/server-component-failure-recovery.md) and the
+  [SSR failure contract](archive/research/ssr-failure-contract.md).
 
 ### Evidence and qualification
 
 Qualified on Node 22 with Nitro `node-server`, and on Cloudflare workerd **locally** through
 Wrangler. A real deployed Cloudflare qualification is tracked separately
-([deployed report](research/server-component-deployed-cloudflare.md)); treat local workerd,
+([deployed report](archive/research/server-component-deployed-cloudflare.md)); treat local workerd,
 deployed workerd, conditional support and release readiness as four different claims, per
-[ADR-003](adr/003-server-components-release-gate.md) and the [1.0 gates](RELEASE-1.0.md).
-Data confidentiality evidence: [report](research/server-component-data-security.md).
+[ADR-003](adr/003-server-components-release-gate.md).
+Data confidentiality evidence: [report](archive/research/server-component-data-security.md).
 
 - Deploying across releases: set `buildId` (one value per release, shared by every part of the build) so a
   document and a script from different builds are refused with a classified error instead of hydrating the
@@ -299,6 +299,6 @@ Data confidentiality evidence: [report](research/server-component-data-security.
 
 ## Where to read next
 
-- [Current state](STATE.md) for implemented facts and [Roadmap](ROADMAP.md) for intent only.
-- [Risks](RISKS.md) for what is still uncertain.
+- [Compatibility](COMPATIBILITY.md) for what is supported and [Roadmap](ROADMAP.md) for what comes next.
+- [Open risks](RISKS.md) for what is still uncertain.
 - [Testing strategy](TESTING.md) for the commands that produce the evidence.

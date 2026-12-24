@@ -29,7 +29,7 @@ import type { Runtime } from "./lib/streaming.ts";
 /**
  * `pnpm test:analog-streaming`: the HTTP streaming lifecycle of
  * `@strata-sc/analog` and a real Analog server function, observed on the real
- * fixture (docs/research/analog-stream-lifecycle-v07.md).
+ * fixture (docs/archive/research/analog-stream-lifecycle-v07.md).
  *
  *   1. Node production server (Nitro `node-server`)
  *   2. Vite dev server (Analog development mode)

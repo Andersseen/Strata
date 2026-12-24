@@ -18,7 +18,7 @@ import {
 
 /**
  * `pnpm test:server-component-defer`: Server Components + Angular `@defer` /
- * incremental hydration (docs/research/server-component-defer-poc.md),
+ * incremental hydration (docs/archive/research/server-component-defer-poc.md),
  * against the Analog fixture's production build on Nitro `node-server`.
  *
  *   1. production build; bundle evidence (deferred widgets only in chunks

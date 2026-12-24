@@ -7,7 +7,7 @@ import { Controller, Get } from "../../packages/core/dist/index.js";
 
 /**
  * `pnpm test:analog-correlation-performance`: the cost of `requestCorrelation`
- * (docs/research/analog-request-correlation-v012.md). The same in-process workload
+ * (docs/archive/research/analog-request-correlation-v012.md). The same in-process workload
  * (guard + interceptor + factory + handler) runs with correlation disabled and enabled,
  * rounds interleaved so drift hits both alike; the median of the rounds is reported.
  * A relative, same-machine measurement, not a throughput claim.

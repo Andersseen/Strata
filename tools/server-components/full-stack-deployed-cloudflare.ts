@@ -59,7 +59,7 @@ import { COMPATIBILITY_DATE } from "./lib/wrangler.ts";
 /**
  * `pnpm test:full-stack-deployed-cloudflare`: the complete Strata full-stack path
  * (@strata-sc/core + @strata-sc/analog + @strata-sc/server-components) on Cloudflare Pages
- * (docs/research/full-stack-deployed-cloudflare.md).
+ * (docs/archive/research/full-stack-deployed-cloudflare.md).
  *
  *   PHASE 1  LOCAL BUILD (always)   pack the three packages from this checkout, install ONLY the
  *            tarballs into tests/full-stack-package-consumer/fixture outside the workspace,
@@ -318,7 +318,7 @@ async function main(): Promise<void> {
     install.ok,
   );
 
-  // S-1 on the deployed adapter (docs/research/rc0-production-requalification.md): exercised when the
+  // S-1 on the deployed adapter (docs/archive/research/rc0-production-requalification.md): exercised when the
   // installed @strata-sc/analog declares it, mandatory for a source-packed candidate.
   // A published tuple may lack S-1 only when its analog predates 0.13.0 (a 1.0.0-rc.N never does).
   const analogContract = installedAnalogContract(

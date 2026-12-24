@@ -11,7 +11,7 @@ import type {
 } from "./response-classification.ts";
 
 /**
- * The controlled controller-concurrency matrix (docs/research/full-stack-cloudflare-concurrency.md).
+ * The controlled controller-concurrency matrix (docs/archive/research/full-stack-cloudflare-concurrency.md).
  *
  * Deterministic, bounded and URL-agnostic: it speaks plain HTTP to a Node server, local workerd or a
  * public deployment. It is a functional correctness probe, NOT load evidence: there is no throughput

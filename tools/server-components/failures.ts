@@ -14,7 +14,7 @@ import { resolveWrangler, startWranglerPages } from "./lib/wrangler.ts";
 
 /**
  * `pnpm test:server-component-failures`: Server Component failure and recovery
- * (docs/research/server-component-failure-recovery.md), against the Analog
+ * (docs/archive/research/server-component-failure-recovery.md), against the Analog
  * fixture's `/server-component-failures` and `/server-component-failure/:mode`
  * routes. Buffered SSR and document navigation only (streaming is unsupported).
  *

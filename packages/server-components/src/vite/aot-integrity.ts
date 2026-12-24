@@ -1,7 +1,7 @@
 import ts from "typescript";
 
 /**
- * The production compilation contract (docs/research/server-component-ssr-integrity-v07.md).
+ * The production compilation contract (docs/archive/research/server-component-ssr-integrity-v07.md).
  *
  * An Angular class reaches a production bundle in one of two states. Compiled
  * by Angular (AOT, or linked from a partial declaration), it carries its Ivy
@@ -245,6 +245,6 @@ export function aotIntegrityMessage(
     `still applies its decorator. ${consequence} ` +
     "The Angular plugin had no compiled output for this file when it was transformed. " +
     `${fix}; ` +
-    "see docs/research/server-component-ssr-integrity-v07.md."
+    "see docs/archive/research/server-component-ssr-integrity-v07.md."
   );
 }

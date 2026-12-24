@@ -640,7 +640,7 @@ function hydrateTriggerText(deferred: TmplAstDeferredBlock): string {
  * Why a `@defer` block cannot work in a server-owned template. The owner is
  * absent from the browser graph (its surrogate template is empty), so
  * Angular has no client-side defer block to schedule, load or hydrate.
- * Measured in docs/research/server-component-defer-poc.md.
+ * Measured in docs/archive/research/server-component-defer-poc.md.
  */
 function deferProblem(deferred: TmplAstDeferredBlock): string {
   const boundary = firstBoundaryIn(deferred);

@@ -17,7 +17,7 @@ import { evaluate, openTracked } from "./package-consumer.ts";
 
 /**
  * Black-box HTTP routing and API boundary qualification of the full-stack
- * consumer (docs/research/analog-http-routing-v06.md). It only speaks HTTP, so
+ * consumer (docs/archive/research/analog-http-routing-v06.md). It only speaks HTTP, so
  * the SAME checks qualify the Node production server and local workerd.
  *
  * The fixture owns `/api` (`apiBoundary` in its Nitro plugin), declares the

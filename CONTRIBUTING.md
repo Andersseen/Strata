@@ -1,8 +1,8 @@
 # Contributing to Strata
 
 Strata is in early development. Experimental controller/GET metadata and an
-H3 adapter already exist. See the [current implementation audit](./docs/STATE.md)
-and [SDD workflow](./docs/SDD.md) before starting framework work.
+H3 adapter already exist. See [compatibility](./docs/COMPATIBILITY.md)
+and the [SDD workflow](./docs/SDD.md) before starting framework work.
 
 ## Getting started
 
@@ -52,7 +52,7 @@ pnpm changeset     # record a changeset for your change
    tests, website e2e, and the consumer type-closure experiment. The installed
    consumer qualification remains a documented research command, not a CI
    check, while the strict H3 declaration blocker makes every candidate fail;
-   see STATE for its current evidence. CI builds before type-aware lint on a
+   see [its evidence](./docs/archive/specs/002-h3-consumer-type-closure.md). CI builds before type-aware lint on a
    fresh checkout.
    Astra reviews architectural coherence before the next spec is prepared.
 

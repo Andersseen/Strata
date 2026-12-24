@@ -15,7 +15,7 @@ import type {
 } from "@strata-sc/analog";
 
 // A complete consumer of the HTTP routing and API boundary contract
-// (docs/research/analog-http-routing-v06.md), compiled with strict TypeScript and
+// (docs/archive/research/analog-http-routing-v06.md), compiled with strict TypeScript and
 // `skipLibCheck: false` against the PACKED declarations. No H3 or Nitro type is needed.
 
 const products = new Map([["42", { id: "42", name: "Keyboard" }]]);

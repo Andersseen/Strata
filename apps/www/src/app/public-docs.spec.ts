@@ -13,7 +13,7 @@ describe("public documentation", () => {
   it("publishes no internal document", () => {
     const sources = PUBLIC_PAGES.map(({ source }) => source).join(" ");
 
-    expect(sources).not.toMatch(/research|STATE|RISKS|ROADMAP|RELEASE-1\.0|specs\/|adr\//);
+    expect(sources).not.toMatch(/archive|research|STATE|RISKS|ROADMAP|RELEASE-1\.0|specs\/|adr\//);
   });
 
   it("never mentions the internal documentation tooling", () => {
@@ -46,12 +46,12 @@ describe("public documentation", () => {
   it("retargets public pages to the site and private ones to GitHub", () => {
     const text = renderPage(
       page,
-      "# T\n\n[a](COMPATIBILITY.md#x) [b](research/report.md) [c](https://x.dev) [d](#local)\n",
+      "# T\n\n[a](COMPATIBILITY.md#x) [b](archive/research/report.md) [c](https://x.dev) [d](#local)\n",
     );
 
     expect(text).toContain("[a](/docs/compatibility#x)");
     expect(text).toContain(
-      "[b](https://github.com/Andersseen/Strata/blob/main/docs/research/report.md)",
+      "[b](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/report.md)",
     );
     expect(text).toContain("[c](https://x.dev)");
     expect(text).toContain("[d](#local)");

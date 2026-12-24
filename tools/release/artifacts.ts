@@ -16,21 +16,23 @@ import { compareContents } from "./lib/artifact-equivalence.ts";
 import { buildInputs, inputDrift } from "./lib/build-inputs.ts";
 import { createInputReader } from "./lib/input-reader.ts";
 import { packPackage, readManifest, REGISTRY_PACKAGES } from "./lib/packages.ts";
-import { createAuthoritativeReader } from "./lib/registry.ts";
+import { createAuthoritativeReader, createRegistryReader } from "./lib/registry.ts";
 import { plannedPublishes, releaseManifestProblems } from "./lib/release-manifest.ts";
 import type { ReleaseManifest } from "./lib/release-manifest.ts";
 import { readTarball, sha512 } from "./lib/tarball.ts";
 
 /**
- * Build-input and artifact equivalence (docs/specs/006-stable-artifact-equivalence.md). Publishes
+ * Build-input and artifact equivalence (docs/archive/specs/006-stable-artifact-equivalence.md). Publishes
  * nothing.
  *
- *   inputs [--ref=<sha>]   build-input digest of a commit and its drift from the qualified RC
- *   reproduce              rebuild the RC publication commit in a throwaway worktree and compare it
+ *   inputs [--ref=<sha>]   build-input digest of a commit and its drift from the published RC
+ *   reproduce              rebuild the published RC's commit in a throwaway worktree and compare it
  *                          with the tarballs npm serves
  *   record --dir=<d>       `d` holds `changeset pack` output. For a stable version, require no input
  *                          drift and content equivalence with the RC; then write release-manifest.json
  *   verify --dir=<d>       immediately before publication: the tarballs are the recorded ones
+ *
+ * "The RC" is the version npm's `next` tag names, and its commit is the one its git tag names.
  */
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -40,15 +42,6 @@ const option = (name: string): string | undefined =>
 
 const dirs = REGISTRY_PACKAGES.map(({ dir }) => dir);
 const reader = createInputReader(repoRoot);
-const ledger = JSON.parse(
-  readFileSync(join(repoRoot, "tools/release/rc-evidence.json"), "utf8"),
-) as {
-  candidate: { sha: string };
-  published: {
-    publishSha: string;
-    packages: Record<string, { version: string; integrity: string }>;
-  };
-};
 const git = (args: string[], cwd = repoRoot): string =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
@@ -68,24 +61,45 @@ function fail(title: string, problems: readonly string[]): never {
   process.exit(1);
 }
 
-/** The published RC tarball, only if it is the one the ledger qualified, with provenance. */
-async function qualifiedTarball(name: string, into: string): Promise<string> {
-  const expected = ledger.published.packages[name]!;
-  const lookup = await createAuthoritativeReader()(name, expected.version);
-  const published = lookup.status === "found" ? lookup.versions[expected.version] : undefined;
+interface PublishedRc {
+  readonly version: string;
+  readonly integrity: string;
+  readonly tarball: string;
+}
 
-  if (!published?.dist) throw new Error(`${name}@${expected.version} is not on npm`);
-  if (!published.dist.provenance) throw new Error(`${name}@${expected.version} has no provenance`);
-  const response = await fetch(published.dist.tarball, { signal: AbortSignal.timeout(60_000) });
+/** The release candidate npm's `next` tag names, only if it was published with provenance. */
+async function publishedRc(name: string): Promise<PublishedRc> {
+  const tags = await createRegistryReader()(name, "next");
+  const version = tags.status === "found" ? tags.distTags["next"] : undefined;
 
-  if (!response.ok)
-    throw new Error(`npm answered ${response.status} for ${published.dist.tarball}`);
+  if (!version || !/-rc\.\d+$/.test(version)) {
+    throw new Error(`${name}: npm's next tag names no release candidate`);
+  }
+  const lookup = await createAuthoritativeReader()(name, version);
+  const dist = lookup.status === "found" ? lookup.versions[version]?.dist : undefined;
+
+  if (!dist) throw new Error(`${name}@${version} is not on npm`);
+  if (!dist.provenance) throw new Error(`${name}@${version} has no provenance`);
+
+  return { version, integrity: dist.integrity, tarball: dist.tarball };
+}
+
+/** The commit the published RC was built from. */
+function rcCommit(version: string): string {
+  return git(["rev-parse", `refs/tags/${REGISTRY_PACKAGES[0]!.name}@${version}^{commit}`]);
+}
+
+/** The published RC tarball, only if its bytes are the ones npm records. */
+async function qualifiedTarball(name: string, rc: PublishedRc, into: string): Promise<string> {
+  const response = await fetch(rc.tarball, { signal: AbortSignal.timeout(60_000) });
+
+  if (!response.ok) throw new Error(`npm answered ${response.status} for ${rc.tarball}`);
   const bytes = Buffer.from(await response.arrayBuffer());
 
-  if (sha512(bytes) !== expected.integrity) {
-    throw new Error(`${name}@${expected.version}: downloaded bytes are not the qualified artifact`);
+  if (sha512(bytes) !== rc.integrity) {
+    throw new Error(`${name}@${rc.version}: downloaded bytes are not the published artifact`);
   }
-  const path = join(into, `${name.replace("@", "").replace("/", "-")}-${expected.version}.tgz`);
+  const path = join(into, `${name.replace("@", "").replace("/", "-")}-${rc.version}.tgz`);
 
   writeFileSync(path, bytes);
 
@@ -105,10 +119,16 @@ async function compareWithQualified(
     // tarball is compared, and the others were compared by the run that published them.
     if (tarballs.size === 0) problems.push("there is no proposed tarball to compare");
     for (const [name, path] of tarballs) {
+      const rc = await publishedRc(name);
+
+      if (proposed !== rc.version && !rc.version.startsWith(`${proposed}-`)) {
+        problems.push(`${name}: npm's next is ${rc.version}, not a candidate of ${proposed}`);
+        continue;
+      }
       problems.push(
-        ...compareContents(readTarball(await qualifiedTarball(name, work)), readTarball(path), {
+        ...compareContents(readTarball(await qualifiedTarball(name, rc, work)), readTarball(path), {
           name,
-          qualified: ledger.published.packages[name]!.version,
+          qualified: rc.version,
           proposed,
         }),
       );
@@ -120,27 +140,23 @@ async function compareWithQualified(
   }
 }
 
-function drift(ref: string): { digest: string; drift: string[] } {
-  const proposed = buildInputs(ref, dirs, reader);
-
-  return {
-    digest: proposed.digest,
-    drift: inputDrift(buildInputs(ledger.candidate.sha, dirs, reader), proposed),
-  };
-}
+const inputsOf = (ref: string) => buildInputs(ref, dirs, reader);
 
 if (command === "inputs") {
   const ref = git(["rev-parse", option("ref") ?? "HEAD"]);
-  const result = drift(ref);
+  const rc = await publishedRc(REGISTRY_PACKAGES[0]!.name);
+  const proposed = inputsOf(ref);
+  const drift = inputDrift(inputsOf(rcCommit(rc.version)), proposed);
 
-  console.log(`build inputs of ${ref}: ${result.digest}`);
+  console.log(`build inputs of ${ref}: ${proposed.digest}`);
   console.log(
-    result.drift.length === 0
-      ? `identical to the qualified candidate ${ledger.candidate.sha}`
-      : `differs from the qualified candidate ${ledger.candidate.sha} (${result.drift.length}):\n- ${result.drift.join("\n- ")}`,
+    drift.length === 0
+      ? `identical to the published candidate ${rc.version}`
+      : `differs from the published candidate ${rc.version} (${drift.length}):\n- ${drift.join("\n- ")}`,
   );
 } else if (command === "reproduce") {
-  const sha = ledger.published.publishSha;
+  const { version } = await publishedRc(REGISTRY_PACKAGES[0]!.name);
+  const sha = rcCommit(version);
   const root = mkdtempSync(join(tmpdir(), "strata-reproduce-"));
   const tree = join(root, "tree");
   const out = join(root, "packed");
@@ -157,7 +173,6 @@ if (command === "inputs") {
     const tarballs = new Map(
       REGISTRY_PACKAGES.map((pkg) => [pkg.name, packPackage(tree, pkg, out)]),
     );
-    const version = ledger.published.packages[REGISTRY_PACKAGES[0]!.name]!.version;
     const problems = await compareWithQualified(tarballs, version);
 
     console.log(`node ${process.version}, publication commit ${sha}`);
@@ -179,12 +194,15 @@ if (command === "inputs") {
     REGISTRY_PACKAGES.map(({ dir: d }) => readManifest(join(repoRoot, d)).version),
   );
   const version = [...versions].sort().join(",");
-  const inputs = drift(commit);
+  const inputs = inputsOf(commit);
   // Stable 1.x: every public package version, whatever the plan publishes.
   const stable = [...versions].some((v) => !v.includes("-") && Number(v.split(".")[0]) >= 1);
 
   if (stable) {
-    const problems = inputs.drift.map((line) => `build input ${line}`);
+    const rc = await publishedRc(REGISTRY_PACKAGES[0]!.name);
+    const problems = inputDrift(inputsOf(rcCommit(rc.version)), inputs).map(
+      (line) => `build input ${line}`,
+    );
 
     problems.push(
       ...(await compareWithQualified(

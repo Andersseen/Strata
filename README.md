@@ -154,19 +154,20 @@ with `workspace:*`; external projects should install from npm, not link to a che
 
 Releases use [Changesets](./.changeset) and the [Release](./.github/workflows/release.yml) workflow. The
 repository is currently in Changesets prerelease mode (`rc`): candidates are published to `next` and `rc`
-without moving `latest`, and publication is gated on CI, the release-candidate gate and, for a stable
-version, the [General Availability gate](./docs/specs/005-general-availability-readiness.md). Channel policy:
+without moving `latest`, and publication needs green CI, the
+maintainer's approval in GitHub and, for a stable version, the conditions of the
+[roadmap](./docs/ROADMAP.md#3-100). Channel policy:
 [ADR-005](./docs/adr/005-npm-dist-tag-channels.md). Required repository protection, and what is not yet
 configured: [Repository](./docs/REPOSITORY.md#release-governance).
 
 ## Packages
 
-| Package                                                        | Description                                                                                    |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`@strata-sc/core`](./packages/core)                           | `@Controller` and HTTP method decorators.                                                      |
-| [`@strata-sc/analog`](./packages/analog)                       | Registers controllers on the Nitro router Analog runs on.                                      |
-| [`@strata-sc/server-components`](./packages/server-components) | Server Component marker, client boundary, island runtime and Vite plugin.                      |
-| [`@strata-sc/h3`](./packages/h3)                               | Private, unpublished H3 v2 adapter ([SPEC-002](./docs/specs/002-h3-consumer-type-closure.md)). |
+| Package                                                        | Description                                                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [`@strata-sc/core`](./packages/core)                           | `@Controller` and HTTP method decorators.                                                              |
+| [`@strata-sc/analog`](./packages/analog)                       | Registers controllers on the Nitro router Analog runs on.                                              |
+| [`@strata-sc/server-components`](./packages/server-components) | Server Component marker, client boundary, island runtime and Vite plugin.                              |
+| [`@strata-sc/h3`](./packages/h3)                               | Private, unpublished H3 v2 adapter ([SPEC-002](./docs/archive/specs/002-h3-consumer-type-closure.md)). |
 
 Design, decisions, risks and the [roadmap to 1.0](./docs/ROADMAP.md) are in [`docs/`](./docs/README.md).
 

@@ -2,7 +2,7 @@ import type { Report, Runtime } from "./streaming.ts";
 
 /**
  * Observations of `request.validateHeaders()` on the real fixture
- * (docs/research/analog-header-validation-v09.md). The fixture records every
+ * (docs/archive/research/analog-header-validation-v09.md). The fixture records every
  * observation, and the cleanup that preceded it, in the observability log, so
  * classification is verified independently of the HTTP response.
  */

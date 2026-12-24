@@ -3,20 +3,7 @@
 Only the next actionable slice receives a detailed spec. Milestone-level intent lives in
 [ROADMAP](../ROADMAP.md); workflow and authority live in [SDD](../SDD.md).
 
-| Spec                                                                                                        | Status      | Baseline  | Milestone |
-| ----------------------------------------------------------------------------------------------------------- | ----------- | --------- | --------- |
-| [SPEC-001: packed consumer compilation baseline](001-packed-consumer-compilation.md)                        | Blocked     | `9d2635e` | M1        |
-| [SPEC-002: H3 consumer type closure](002-h3-consumer-type-closure.md)                                       | Blocked     | `f258fc3` | M1        |
-| [SPEC-003: Analog request lifecycle and Angular DI feasibility](003-analog-request-lifecycle-angular-di.md) | In review   | `c671ba4` | M2        |
-| [SPEC-004: First 1.0 release candidate](004-first-release-candidate.md)                                     | Ready       | `ff3f1a4` | M5        |
-| [SPEC-005: Machine-enforced General Availability readiness](005-general-availability-readiness.md)          | Implemented | `9a58727` | M5 → 1.0  |
-| [SPEC-006: Build-input and artifact equivalence for stable publication](006-stable-artifact-equivalence.md) | Implemented | `d498162` | M5 → 1.0  |
-
-Two tracks run side by side. **H3 consumer qualification** (SPEC-001, SPEC-002): both were
-executed and remain Blocked; SPEC-002's measured no-go is upstream-blocked by H3/crossws
-declarations and does not close M1. **Analog integration / Server Component feasibility**
-(SPEC-003): `@strata-sc/analog` never exposes H3 v2 declarations, so the H3 blocker does not gate it.
-SPEC-003 is implemented with a CONDITIONAL GO and awaits Astra's acceptance.
+There is no active spec. Finished and blocked ones, 001 to 006, are in the [archive](../archive/specs/).
 
 Use sequential IDs and descriptive filenames. A spec is authoritative for that slice's intended
 behavior, not for the framework's entire future. Keep no more than one Ready/In progress spec.

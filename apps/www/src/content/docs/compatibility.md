@@ -11,7 +11,7 @@ order: 2
 
 `1.0.0-rc.4` was published on 2026-12-11 (`next` and `rc`; `latest` stays on 0.x) from the candidate
 `d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733`, and this contract was reviewed by the maintainer's merge of #237
-([record](https://github.com/Andersseen/Strata/blob/main/docs/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
+([record](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
 with the corrections listed under [changes since RC0](#rc1-candidate-released-as-rc4), and claims nothing new.
 Ids are stable; cite them instead of a table position.
 
@@ -70,7 +70,7 @@ accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Ana
 | Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
 
 Persistent Node, a real application in production, Cloudflare cold start and memory, and a real TLS-terminating
-proxy remain outside the evidence (accepted RC risks, [SPEC-004](https://github.com/Andersseen/Strata/blob/main/docs/specs/004-first-release-candidate.md)).
+proxy remain outside the evidence (accepted RC risks, [SPEC-004](https://github.com/Andersseen/Strata/blob/main/docs/archive/specs/004-first-release-candidate.md)).
 
 ### Supported for RC evaluation
 
@@ -117,7 +117,7 @@ version is outside the contract until it is qualified.
 Qualified from the installed packages on Node, local workerd and **deployed Cloudflare Pages**, both
 source-packed and from the published npm tuple: `publicOrigin` held against forwarded spoofs, a guard built on it
 refused the transport origin, and forwarded headers sent by the client did not reach `request.url`
-([evidence](https://github.com/Andersseen/Strata/blob/main/docs/research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)). **Not tested:** a
+([evidence](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)). **Not tested:** a
 real TLS-terminating reverse proxy in front of Node. Behind one, the transport origin is the proxy's plain
 `http://` hop, so set `publicOrigin`; the expected behavior there is unit evidence only.
 
@@ -178,7 +178,7 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 
 ## Versioning, deprecation and migration policy (pre-1.0)
 
-Written 2026-11-05 for 1.0 criterion #26 ([hardening report](https://github.com/Andersseen/Strata/blob/main/docs/research/pre1-runtime-hardening.md)). It
+Written 2026-11-05 for 1.0 criterion #26 ([hardening report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/pre1-runtime-hardening.md)). It
 governs the published packages `@strata-sc/core`, `@strata-sc/analog` and `@strata-sc/server-components`
 until 1.0; `@strata-sc/h3` stays private. It is a release rule, not a support promise: every API is
 still experimental.
@@ -206,9 +206,7 @@ next major. Security fixes may skip the deprecation step and say so.
 **Migration requirements for a breaking minor.** The CHANGELOG entry carries the steps; the reviewed
 public API inventory is updated in the same PR; the packed consumers pass with the new version; and when
 the change touches the client boundary protocol, build identity or anything a deployed browser holds,
-the published A/B upgrade/rollback qualification
-(`pnpm test:full-stack-registry-upgrade-rollback`) runs for the old and new versions before the release
-is called qualified.
+`pnpm test:server-component-deployment-skew` passes, which mixes documents and scripts of two builds.
 
 **Declared ranges versus the qualified tuple.** Peer and engine ranges say what a package accepts; only
 the frozen candidate below says what was qualified. A tuple outside the candidate is not supported even
@@ -236,7 +234,7 @@ opt-in `@strata-sc/server-components/ssr` entry provides the contract over publi
 only: `provideStrataSsrFailureHandler(RESPONSE)` (an application-level `ErrorHandler` that marks the
 per-request Analog `RESPONSE`) and `withStrataSsrFailureContract(render(...))`, which turns a marked or
 rejected buffered render into a generic HTTP 500 (`no-store`) before the response is written
-([report](https://github.com/Andersseen/Strata/blob/main/docs/research/ssr-failure-contract.md)). Strata does not install it implicitly. Published tuples
+([report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/ssr-failure-contract.md)). Strata does not install it implicitly. Published tuples
 that predate the entry (server-components ≤ 0.14.x, including the frozen candidate below) are
 qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and

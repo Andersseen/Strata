@@ -71,14 +71,14 @@ import {
   predatesSsrProtocol,
   ssrBridged,
 } from "./lib/ssr-recipe-bridge.ts";
-import { treeDigest } from "./lib/upgrade-rollback.ts";
+import { treeDigest } from "./lib/tree-digest.ts";
 import { COMPATIBILITY_DATE } from "./lib/wrangler.ts";
 
 /**
  * `pnpm test:full-stack-package-consumer`: do the PACKED @strata-sc/core,
  * @strata-sc/analog and @strata-sc/server-components work together in ONE
  * independent Analog application outside the Strata workspace?
- * (docs/research/full-stack-external-consumer.md)
+ * (docs/archive/research/full-stack-external-consumer.md)
  *
  *   package builds → `pnpm pack` → three .tgz (the only connection)
  *   → OS temp directory → `npm install` → real Analog app with
@@ -250,7 +250,7 @@ try {
   const installedAnalog = JSON.parse(
     readFileSync(join(consumerDir, "node_modules", "@strata-sc", "analog", "package.json"), "utf8"),
   ) as { version: string };
-  // S-1/S-2 (docs/research/pre-rc0-consolidation.md): source-packed candidates must compile the
+  // S-1/S-2 (docs/archive/research/pre-rc0-consolidation.md): source-packed candidates must compile the
   // README's constructor-injection example from installed declarations; an older published
   // tuple cannot, so only its absence is reported.
   // The version cannot say it: a source-packed candidate keeps the manifest version until Release

@@ -1078,7 +1078,7 @@ async function observeRoutes(baseUrl: string, devServer = false): Promise<RouteO
  * The HTTP routing and API boundary contract on the real server (Analog dev
  * server or Nitro production build): an owned `/api` namespace answers JSON 404
  * and 405 + Allow, HEAD and OPTIONS follow the documented policy, native routes
- * are never shadowed, and pages stay HTML (docs/research/analog-http-routing-v06.md).
+ * are never shadowed, and pages stay HTML (docs/archive/research/analog-http-routing-v06.md).
  */
 async function observeHttpRouting(
   baseUrl: string,

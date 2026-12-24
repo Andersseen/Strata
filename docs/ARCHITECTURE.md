@@ -1,8 +1,7 @@
 # Architecture
 
 Status: architectural constraints accepted; integrations and component mechanisms below are
-unproven until their roadmap gates pass. [STATE](STATE.md) owns implemented behavior and
-[RESEARCH](RESEARCH.md) owns upstream observations.
+unproven until their roadmap gates pass. [Compatibility](COMPATIBILITY.md) says what works and was verified.
 
 ## Layers and ownership
 
@@ -27,7 +26,7 @@ import is present in the server-owned Angular component scope and the template u
 `[strataClient]`. Package internals remain outside Strata's static composition walk. The surrogate
 imports the one approved export so Angular AOT can process the library; this does not establish
 automatic package trust or arbitrary package support. Qualification status is recorded in
-[STATE](STATE.md) and the [package-island report](research/server-component-package-islands.md).
+[STATE](archive/STATE.md) and the [package-island report](archive/research/server-component-package-islands.md).
 
 | Package                                                  | Responsibility                                                                                                        | Must not own                                                                |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -47,8 +46,8 @@ These are distinct boundaries. The private TypeScript pre-transform builds/tests
 it is not shipped as a consumer compiler. SPEC-001 independently demonstrated consumer-written
 standard decorators through `tsc → JavaScript → Vite SSR → Node`, including metadata initialization
 and real H3 requests. Stock Vite 8.3.0 directly on that TypeScript retained decorator syntax and
-Node 22.23.0 rejected it. See [measured results](research/consumer-compilation.md) and
-[review limits](STATE.md), including consumer Rolldown drift.
+Node 22.23.0 rejected it. See [measured results](archive/research/consumer-compilation.md) and
+[review limits](archive/STATE.md), including consumer Rolldown drift.
 
 Consequently, consumers need an explicit lowering stage for this measured path. Neither a public
 `@strata-sc/compiler`/`@strata-sc/vite` package nor the safety of the private transform with Angular AOT
@@ -59,7 +58,7 @@ declaration graph: its `Error.isError` lib assumption and optional `crossws` imp
 strict consumers. Keep this requirement at the adapter/consumer compatibility boundary, never in
 core metadata or a decorator transform. A `lib` addition changes ambient type availability without
 polyfilling Node. Peer optionality at installation does not make a root declaration import optional.
-[SPEC-002](specs/002-h3-consumer-type-closure.md) tested a narrow published dependency closure and
+[SPEC-002](archive/specs/002-h3-consumer-type-closure.md) tested a narrow published dependency closure and
 found none (upstream-blocked); no H3 major change, fork, ambient shim or permanent dependency policy
 is selected here. `@strata-sc/analog`'s declarations do not reach H3 at all, so this boundary does not
 apply to it.
@@ -121,9 +120,9 @@ router always prefers a more specific route that handles the request's method, s
 receives what nothing else handled; it answers a JSON `404`, a `405` with `Allow`, a derived `HEAD`, or an
 opt-in plain `OPTIONS`, using route metadata scoped to that router in a `WeakMap`. It is not a router, adds
 no catch-all outside the declared prefixes and runs no guard or interceptor for requests that matched no
-route ([report](research/analog-http-routing-v06.md)).
+route ([report](archive/research/analog-http-routing-v06.md)).
 
-**SPEC-003 result (CONDITIONAL GO, [report](research/analog-di-feasibility.md)).** On Analog 2.7.2 /
+**SPEC-003 result (CONDITIONAL GO, [report](archive/research/analog-di-feasibility.md)).** On Analog 2.7.2 /
 Angular 22.1.7, no supported seam exposes an Analog injector to Nitro handlers. The SSR injector
 exists only inside each `renderApplication()` call, the server-function injector is private to a
 generated module, and in production the SSR renderer inlines a separate copy of Angular. The
@@ -145,9 +144,9 @@ because Nitro does not run the Angular linker. Local workerd builds the Worker g
 Angular JIT factory compilation with `Code generation from strings disallowed`; consumer-owned
 Angular DI is therefore NO-GO on the checked Worker tuple. Provider overrides and abort/timeout remain
 open; a streamed body keeps the request scope open only through the opt-in `streamResponse()`
-([0.7.0 evidence](research/analog-stream-lifecycle-v07.md)). Guard/interceptor composition with this DI fixture is also not
+([0.7.0 evidence](archive/research/analog-stream-lifecycle-v07.md)). Guard/interceptor composition with this DI fixture is also not
 qualified. No DI public API, package or ADR is selected; the glue stays consumer code until
-Server Components show a reusable responsibility. See the [cross-runtime qualification](research/analog-di-cross-runtime-lifecycle.md).
+Server Components show a reusable responsibility. See the [cross-runtime qualification](archive/research/analog-di-cross-runtime-lifecycle.md).
 
 ## Strict Server Component boundary
 
@@ -180,9 +179,9 @@ in the `client` environment only (and fails the build if the real module reaches
 as its own root from its `ngh` annotation. Client references are derived from the elements marked
 `[strataClient]` in the template. It supports document navigation only and relies on undocumented
 Angular hydration behaviour; see its [README](../packages/server-components/README.md) and the
-[graph](research/server-component-graph-poc.md),
-[navigation](research/server-component-navigation-poc.md) and
-[Cloudflare](research/server-component-cloudflare-poc.md) reports.
+[graph](archive/research/server-component-graph-poc.md),
+[navigation](archive/research/server-component-navigation-poc.md) and
+[Cloudflare](archive/research/server-component-cloudflare-poc.md) reports.
 
 **Module identity (0.6 candidate).** A forbidden module is identified by its resolved file path with
 the query removed, never by a specifier. The pre-scan resolves re-export specifiers through relative
@@ -191,7 +190,7 @@ paths, index files, Vite `resolve.alias` and tsconfig `paths` into the scanned f
 aliased specifiers; and `load` checks every module the client loads, which is the backstop for forms
 the pre-scan does not model. Packages are enforced through their server-only assertion import.
 Diagnostics carry the importer and import chain the bundler reports, sanitized to app-relative
-paths. See [the report](research/server-component-graph-security-v06.md).
+paths. See [the report](archive/research/server-component-graph-security-v06.md).
 
 ### Boundary data and security
 
@@ -225,7 +224,7 @@ The selected path is full document navigation, exposed by the optional
 `@strata-sc/server-components/navigation` entry as a native-anchor directive, an explicit navigator
 service and a route guard that share one same-origin URL resolver built on Angular's public
 `Router`, `UrlSerializer` and `Location`
-([report](research/server-component-document-navigation-v04.md)). It does not replace the Angular
+([report](archive/research/server-component-document-navigation-v04.md)). It does not replace the Angular
 Router and does not add SPA subtree hydration.
 
 Document navigation is eligible for 1.0 only if explicitly selected, automated and acceptable to the

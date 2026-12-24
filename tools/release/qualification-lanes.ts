@@ -14,10 +14,10 @@ import { countChangesets } from "./lib/release-state.ts";
  * and whether the workspace resolves the proposed framework tuple exactly.
  *
  * Prints a table, and in GitHub Actions writes the job summary and these outputs:
- *   source_packed, current_published, current_frozen, historical   RUN | NOT AVAILABLE
- *   historical_harness, historical_version, latest_published         exact values or empty
+ *   source_packed, current_published, current_frozen   RUN | NOT AVAILABLE
+ *   latest_published                                   exact version or empty
  *
- * Exit 1 on inconsistent inputs (wrong tuple, broken historical binding). NOT AVAILABLE is
+ * Exit 1 on inconsistent inputs (wrong tuple, a capture of unpublished versions). NOT AVAILABLE is
  * not a failure and not a pass: it is reported, and the lanes that need it do not run.
  */
 
@@ -43,9 +43,6 @@ const published = Object.fromEntries(
 ) as Record<TuplePackage, string[]>;
 
 type Pins = Partial<Record<TuplePackage, { version: string }>>;
-const ledger = json<{
-  published?: { harnessSha?: string; frozenId?: string; packages?: Pins };
-}>("tools/release/rc-evidence.json").published;
 const capturePath = "tests/full-stack-candidate/candidate.json";
 const capture = existsSync(join(root, capturePath))
   ? json<{ id: string; strata: Pins }>(capturePath)
@@ -59,11 +56,6 @@ const plan: LanePlan = planLanes({
   manifest,
   published,
   pendingChangesets: countChangesets(join(root, ".changeset")).nonEmpty,
-  ledgerPublished: ledger && {
-    harnessSha: ledger.harnessSha,
-    frozenId: ledger.frozenId,
-    versions: versionsOf(ledger.packages),
-  },
   frozen: capture && { id: capture.id, versions: versionsOf(capture.strata) },
 });
 const tuple = json<FrameworkTuple>("tools/release/rc-tuple.json");
@@ -76,7 +68,6 @@ const rows: Array<[string, Lane]> = [
   ["Current source-packed", plan.sourcePacked],
   ["Current published", plan.currentPublished],
   ["Current frozen capture", plan.currentFrozen],
-  ["Historical published", plan.historical],
 ];
 const lines = [
   "## Qualification lanes",
@@ -99,17 +90,12 @@ if (process.env["GITHUB_STEP_SUMMARY"]) {
   appendFileSync(process.env["GITHUB_STEP_SUMMARY"], `${lines.join("\n")}\n`);
 }
 if (process.env["GITHUB_OUTPUT"]) {
-  const historical = plan.historical;
-
   appendFileSync(
     process.env["GITHUB_OUTPUT"],
     [
       `source_packed=${plan.sourcePacked.status}`,
       `current_published=${plan.currentPublished.status}`,
       `current_frozen=${plan.currentFrozen.status}`,
-      `historical=${historical.status}`,
-      `historical_harness=${historical.status === "RUN" ? (historical.harnessSha ?? "") : ""}`,
-      `historical_version=${historical.versions?.["@strata-sc/core"] ?? ""}`,
       `latest_published=${plan.latestPublished?.["@strata-sc/core"] ?? ""}`,
       "",
     ].join("\n"),

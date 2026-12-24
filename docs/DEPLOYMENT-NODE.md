@@ -148,15 +148,8 @@ secret.
 
 ## Evidence
 
-`pnpm test:persistent-node` runs this recipe against the frozen published RC (`2fc5213b0a046580`):
-two immutable releases, a supervised process behind a local TLS edge, the request-URL boundary through an
-overwriting and a passthrough proxy, authorization before data access, a crash and restart, an upgrade and a
-rollback with browser tabs open across both, and a declared workload. With `--external=https://host`, it runs the
-HTTP probes against an operator-deployed instance of the qualification fixture. It does not deploy, upgrade or
-roll back that instance.
-
-The GA gate takes the hosted form of those probes, `.github/workflows/persistent-node-external.yml`. To prepare it,
-the maintainer creates the GitHub environment `persistent-node-production` (main only, required reviewer) with the
-variables `STRATA_PERSISTENT_NODE_ORIGIN` and `STRATA_PERSISTENT_NODE_BUILD_ID`, deploys the fixture, and dispatches
-the workflow on `main` with the candidate version.
-Results: [real application and production readiness](research/real-application-production-readiness.md).
+This recipe was rehearsed in November 2026 against `1.0.0-rc.0`: two immutable releases, a supervised process behind a
+local TLS edge, the request-URL boundary through an overwriting and a passthrough proxy, a crash and restart, and an
+upgrade and a rollback with browser tabs open across both. The rehearsal tool has been retired; the release operations
+keep their unit tests (`tools/server-components/node-deployment.test.ts`). No real Caddy or nginx was exercised.
+Results: [real application and production readiness](archive/research/real-application-production-readiness.md).

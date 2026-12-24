@@ -8,11 +8,11 @@ import {
 
 /**
  * The SSR integrity contract of the qualification suites
- * (docs/research/server-component-ssr-integrity-v07.md).
+ * (docs/archive/research/server-component-ssr-integrity-v07.md).
  *
  * An HTTP 200 proves only that something answered. Angular and Analog swallow
  * an unexpected render error and still return 200 (no supported response-status
- * bridge exists, docs/research/server-component-ssr-response.md), so a
+ * bridge exists, docs/archive/research/server-component-ssr-response.md), so a
  * qualification passes only when the document itself is complete, the server
  * log is clean, and the built output honours the compilation contract. Every
  * failure carries one explicit class, so a red run says which layer broke.

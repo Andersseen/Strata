@@ -28,7 +28,7 @@ import {
 import type { CapturedResponse } from "./leak-scan.ts";
 
 /**
- * Server Component DATA confidentiality (docs/research/server-component-data-security.md):
+ * Server Component DATA confidentiality (docs/archive/research/server-component-data-security.md):
  * what the Analog fixture's `/server-component-security*` routes put on every
  * public surface, against whichever runtime serves them (Nitro `node-server`
  * or Wrangler's local Pages runtime). The scanner is lib/leak-scan.ts; the

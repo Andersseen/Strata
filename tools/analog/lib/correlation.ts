@@ -2,7 +2,7 @@ import type { Report, Runtime } from "./streaming.ts";
 
 /**
  * Observations of `requestCorrelation` on the real fixture
- * (docs/research/analog-request-correlation-v012.md). The fixture records, per stage, the id each
+ * (docs/archive/research/analog-request-correlation-v012.md). The fixture records, per stage, the id each
  * stage saw, plus every observation, in a log an uncorrelated, unobserved route returns.
  */
 

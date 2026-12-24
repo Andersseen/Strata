@@ -514,7 +514,7 @@ export default defineNitroPlugin((nitroApp) => {
 
 The complete consumer fixture checks the public declarations and exercises
 these APIs from package tarballs installed outside the pnpm workspace. See the
-[HTTP contract qualification](https://github.com/Andersseen/Strata/blob/main/docs/research/analog-http-contract-v05.md)
+[HTTP contract qualification](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/analog-http-contract-v05.md)
 for runtime and release evidence.
 
 ## Streaming responses
@@ -604,8 +604,8 @@ adapter owns it fails the invocation the same way; so does returning one
 **What the transport decides.** Release depends on the transport reading the body
 to its end or cancelling it. Qualified on Analog 2.7.2 / Nitro 2.13.4 and again on
 Analog 2.9.7 / Nitro 2.13.6 (H3 1.15.11 both), see
-[the evidence](https://github.com/Andersseen/Strata/blob/main/docs/research/analog-stream-lifecycle-v07.md) and
-[the requalification](https://github.com/Andersseen/Strata/blob/main/docs/research/pre-rc0-consolidation.md):
+[the evidence](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/analog-stream-lifecycle-v07.md) and
+[the requalification](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/pre-rc0-consolidation.md):
 
 | Behavior                                 | Node (`node-server`, Vite dev) | Cloudflare Pages (local workerd)                            |
 | ---------------------------------------- | ------------------------------ | ----------------------------------------------------------- |

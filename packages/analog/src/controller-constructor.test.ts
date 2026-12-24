@@ -14,7 +14,7 @@ import type {
 } from "./types.js";
 
 /**
- * S-2 (docs/research/pre-rc0-consolidation.md): controllers whose constructors take parameters
+ * S-2 (docs/archive/research/pre-rc0-consolidation.md): controllers whose constructors take parameters
  * are registered with the factory that builds them; without a factory, only classes Strata can
  * construct with `new Controller()` are accepted. The compile-time half is enforced by
  * `pnpm typecheck` (this file is part of it) and, from installed declarations, by

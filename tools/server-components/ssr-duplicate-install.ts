@@ -27,7 +27,7 @@ import type { RunningServer } from "./lib/package-consumer.ts";
 /**
  * `pnpm test:server-component-ssr-duplicate-install`: what happens to the opt-in `/ssr` contract when
  * its two halves come from two independently loaded copies of @strata-sc/server-components?
- * (docs/research/rc0-production-qualification.md, "SSR installation integrity")
+ * (docs/archive/research/rc0-production-qualification.md, "SSR installation integrity")
  *
  * The application imports the render wrapper from `node_modules/@strata-sc/server-components` and the
  * ErrorHandler provider from `strata-ssr-shell`, a real package with its OWN nested copy, which is how

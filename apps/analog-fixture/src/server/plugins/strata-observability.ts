@@ -11,7 +11,7 @@ import {
   toLogLine,
 } from "../strata/observed.controller";
 
-// Consumer-owned observability (docs/research/analog-request-observability-v08.md):
+// Consumer-owned observability (docs/archive/research/analog-request-observability-v08.md):
 // Strata hands over safe facts, the application decides to log, count or export them.
 export default defineNitroPlugin((nitroApp) => {
   registerControllers(

@@ -3,7 +3,7 @@ import { request as httpRequest } from "node:http";
 import type { Report, Runtime } from "./streaming.ts";
 
 /**
- * S-1 on the real fixture (docs/research/pre-rc0-consolidation.md): `request.url` reports the
+ * S-1 on the real fixture (docs/archive/research/pre-rc0-consolidation.md): `request.url` reports the
  * transport URL without `publicOrigin` and exactly the configured origin with it, never reads
  * `X-Forwarded-*`, preserves path and query, and keeps one request's URL to itself.
  *

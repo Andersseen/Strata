@@ -23,7 +23,7 @@ const registryV1Fixtures = join(
  * and package-island fixture. The installed-island Server Component and page need the private
  * test library, which no registry gate installs. Kept in one place: the Cloudflare registry gate
  * copied the fixture without this adaptation from 2026-10-21 on and could not build
- * (docs/research/m3-m4-contract-stabilization.md).
+ * (docs/archive/research/m3-m4-contract-stabilization.md).
  */
 export function adaptFixtureForPublishedArtifact(consumerDir: string): void {
   const app = join(consumerDir, "src", "app");

@@ -51,7 +51,7 @@ export function protectedMatrixMatches(replies: readonly ProtectedReply[]): bool
 }
 
 /**
- * Invocation-owned repository-read observation (F6, docs/research/pre1-runtime-hardening.md).
+ * Invocation-owned repository-read observation (F6, docs/archive/research/pre1-runtime-hardening.md).
  *
  * Each protected request carries a fresh `x-fixture-read-observation` UUID; the fixture reports the
  * reads made while serving THAT request on ITS OWN response as `x-fixture-read-receipt`
@@ -237,7 +237,7 @@ function rawGet(base: URL, target: string, host: string): Promise<string> {
 }
 
 /**
- * S-1 (docs/research/rc0-production-requalification.md): `publicOrigin` is the only trusted origin,
+ * S-1 (docs/archive/research/rc0-production-requalification.md): `publicOrigin` is the only trusted origin,
  * forwarded headers are never read, a missing usable origin is `strata.invalid`, and the routed path
  * and query stay authoritative. Black-box: the same checks run locally and on a public URL.
  */
@@ -350,7 +350,7 @@ export async function requestOriginSuite(
 /**
  * One raw keep-alive connection: a POST whose JSON body exceeds the 1 MiB validated limit, then, once
  * the 413 has arrived, a GET on the same socket. @strata-sc/analog 0.12.0 left Node's parser out of
- * step and the GET got a bare `400 Bad Request` (docs/research/m3-m4-contract-stabilization.md).
+ * step and the GET got a bare `400 Bad Request` (docs/archive/research/m3-m4-contract-stabilization.md).
  * The 15 s timer only ends a hung probe; it never decides a result.
  */
 export function oversizedThenNextOnOneConnection(base: URL, tag: string): Promise<string[]> {
@@ -976,7 +976,7 @@ export async function httpSuite(
 
   // Unexpected SSR render failures: the opt-in contract from the INSTALLED
   // `@strata-sc/server-components/ssr` entry replaces the empty or half-rendered HTTP 200 document with a
-  // generic 500 before Analog commits the response (docs/research/ssr-failure-contract.md).
+  // generic 500 before Analog commits the response (docs/archive/research/ssr-failure-contract.md).
   const logBefore = options.log ? sanitize(options.log()) : "";
   const failureReplies = await Promise.all(
     RENDER_FAILURE_MODES.map(async (mode) => ({

@@ -2,7 +2,7 @@ import { Controller, Get, Post } from "@strata-sc/core";
 import type { StrataAnalogGuard, StrataAnalogRequest } from "@strata-sc/analog";
 
 /**
- * S-1 (docs/research/pre-rc0-consolidation.md): what `request.url` reports on each runtime.
+ * S-1 (docs/archive/research/pre-rc0-consolidation.md): what `request.url` reports on each runtime.
  * `pnpm test:analog-headers` reads these on the Nitro node-server build, the Vite dev server and
  * local workerd.
  */

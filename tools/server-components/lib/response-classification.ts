@@ -3,7 +3,7 @@ import { describeError } from "./deployed.ts";
 
 /**
  * Attribution of one answer to the request that was sent
- * (docs/research/full-stack-cloudflare-concurrency.md).
+ * (docs/archive/research/full-stack-cloudflare-concurrency.md).
  *
  * The classes are DIAGNOSTIC categories, not proof of a root cause: an HTTP status
  * never says which layer produced it, so a class only says what the answer LOOKS like.

@@ -25,7 +25,7 @@ import { COMPATIBILITY_DATE, startPagesDev } from "./wrangler.ts";
 
 /**
  * Helpers of `pnpm test:server-component-package-consumer`
- * (docs/research/server-component-package-consumer.md): a layout-aware tarball
+ * (docs/archive/research/server-component-package-consumer.md): a layout-aware tarball
  * inspector for the private package, an isolated environment for the external
  * consumer, and small process/browser helpers. Private to the repo.
  */

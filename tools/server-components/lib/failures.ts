@@ -10,7 +10,7 @@ import type { RuntimeTarget } from "./security.ts";
 
 /**
  * Server Component failure and recovery qualification
- * (docs/research/server-component-failure-recovery.md), against the Analog
+ * (docs/archive/research/server-component-failure-recovery.md), against the Analog
  * fixture's `/server-component-failures` (three independent hosts, A, B, C)
  * and `/server-component-failure/:mode` (one failing Server Component) routes,
  * on whichever runtime serves them (Nitro `node-server` or Wrangler's local

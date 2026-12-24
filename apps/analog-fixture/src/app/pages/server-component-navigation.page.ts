@@ -7,7 +7,7 @@ import {
 
 /**
  * Origin page of the server-component navigation PoC
- * (docs/research/server-component-navigation-poc.md). An ordinary
+ * (docs/archive/research/server-component-navigation-poc.md). An ordinary
  * client-capable page with two links to the same destination: a plain anchor
  * (full document navigation) and a RouterLink (Angular client navigation).
  */

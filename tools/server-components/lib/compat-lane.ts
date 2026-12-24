@@ -3,7 +3,7 @@
  * different exact Angular version than the one the release candidate was qualified on.
  *
  * It answers "does the published candidate still work with the Angular the workspace now uses?"
- * (docs/research/real-application-production-readiness.md, "Angular 22.3.0"). It never qualifies
+ * (docs/archive/research/real-application-production-readiness.md, "Angular 22.3.0"). It never qualifies
  * the candidate: the frozen tuple (tests/full-stack-candidate) is not touched, a lane run is refused
  * in `--frozen` mode and never captured, and every Angular package moves together so the run cannot
  * pass on a mixed install.

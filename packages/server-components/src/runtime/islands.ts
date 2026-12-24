@@ -70,7 +70,7 @@ function discoverBoundaries(host: HTMLElement): HTMLElement[] {
  * once and does not rethrow, so a failing host is inert while its sibling
  * hosts (their own callbacks) still hydrate. Strata registers no ErrorHandler
  * of its own; pinned by `pnpm test:server-component-failures`
- * (docs/research/server-component-failure-recovery.md).
+ * (docs/archive/research/server-component-failure-recovery.md).
  */
 @Directive()
 export class StrataIslandHost {

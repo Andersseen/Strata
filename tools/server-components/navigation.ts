@@ -18,7 +18,7 @@ import type { DomSnapshot, RequestRecord, ScriptRecord } from "./lib/navigation.
 
 /**
  * `pnpm test:server-component-navigation`: the server-component navigation
- * PoC (docs/research/server-component-navigation-poc.md), end to end against
+ * PoC (docs/archive/research/server-component-navigation-poc.md), end to end against
  * the Analog fixture's production build.
  *
  *   1. PoC build; browser- and server-graph marker scans

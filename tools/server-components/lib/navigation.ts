@@ -3,7 +3,7 @@ import type { Browser, Page, Request } from "playwright";
 
 /**
  * Chromium flows of the server-component navigation PoC
- * (docs/research/server-component-navigation-poc.md). Each flow starts from a
+ * (docs/archive/research/server-component-navigation-poc.md). Each flow starts from a
  * fresh browser context and returns what it observed; navigation.ts asserts.
  */
 

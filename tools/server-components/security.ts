@@ -45,7 +45,7 @@ import { resolveWrangler, startWranglerPages } from "./lib/wrangler.ts";
 
 /**
  * `pnpm test:server-component-security`: Server Component DATA
- * confidentiality (docs/research/server-component-data-security.md), against
+ * confidentiality (docs/archive/research/server-component-data-security.md), against
  * the Analog fixture's `/server-component-security*` routes.
  *
  *   A server-owned value does not cross into browser-visible output merely

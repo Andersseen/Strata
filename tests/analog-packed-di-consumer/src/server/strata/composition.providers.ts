@@ -4,7 +4,7 @@ import type { StrataAnalogRequest } from "@strata-sc/analog";
 
 /**
  * Consumer-owned request lifecycle for the composed packed-package matrix
- * (docs/research/m3-m4-contract-stabilization.md). Everything here is
+ * (docs/archive/research/m3-m4-contract-stabilization.md). Everything here is
  * application code: Strata only provides `registerControllers`, its guard,
  * interceptor, factory, cleanup and observation contracts.
  */

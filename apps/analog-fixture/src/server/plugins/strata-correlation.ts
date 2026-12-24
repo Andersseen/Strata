@@ -8,7 +8,7 @@ import {
   stage,
 } from "../strata/correlated.controller";
 
-// Opt-in request correlation (docs/research/analog-request-correlation-v012.md): Strata generates
+// Opt-in request correlation (docs/archive/research/analog-request-correlation-v012.md): Strata generates
 // one id per invocation; the application decides where to record it. Nothing reaches the response.
 export default defineNitroPlugin((nitroApp) => {
   registerControllers(nitroApp.router, [CorrelatedController], {

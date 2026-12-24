@@ -1,13 +1,13 @@
 # Compatibility policy
 
-The full-stack authorization fixture's protected paths passed with the packed and exact published-registry tuples on Node, local workerd and Chromium. This adds no package support-matrix claim. See [the authorization report](research/full-stack-authorization-isolation.md).
+The full-stack authorization fixture's protected paths passed with the packed and exact published-registry tuples on Node, local workerd and Chromium. This adds no package support-matrix claim. See [the authorization report](archive/research/full-stack-authorization-isolation.md).
 
 Policy date: 2026-09-17. There is **no production support matrix yet**. Distinguish manifest ranges,
 locally exercised versions, researched candidates and qualified release combinations.
 
 ## Versioning, deprecation and migration policy (pre-1.0)
 
-Written 2026-11-05 for 1.0 criterion #26 ([hardening report](research/pre1-runtime-hardening.md)). It
+Written 2026-11-05 for 1.0 criterion #26 ([hardening report](archive/research/pre1-runtime-hardening.md)). It
 governs the published packages `@strata-sc/core`, `@strata-sc/analog` and `@strata-sc/server-components`
 until 1.0; `@strata-sc/h3` stays private. It is a release rule, not a support promise: every API is
 still experimental.
@@ -35,9 +35,7 @@ next major. Security fixes may skip the deprecation step and say so.
 **Migration requirements for a breaking minor.** The CHANGELOG entry carries the steps; the reviewed
 public API inventory is updated in the same PR; the packed consumers pass with the new version; and when
 the change touches the client boundary protocol, build identity or anything a deployed browser holds,
-the published A/B upgrade/rollback qualification
-(`pnpm test:full-stack-registry-upgrade-rollback`) runs for the old and new versions before the release
-is called qualified.
+`pnpm test:server-component-deployment-skew` passes, which mixes documents and scripts of two builds.
 
 **Declared ranges versus the qualified tuple.** Peer and engine ranges say what a package accepts; only
 the frozen candidate below says what was qualified. A tuple outside the candidate is not supported even
@@ -65,7 +63,7 @@ opt-in `@strata-sc/server-components/ssr` entry provides the contract over publi
 only: `provideStrataSsrFailureHandler(RESPONSE)` (an application-level `ErrorHandler` that marks the
 per-request Analog `RESPONSE`) and `withStrataSsrFailureContract(render(...))`, which turns a marked or
 rejected buffered render into a generic HTTP 500 (`no-store`) before the response is written
-([report](research/ssr-failure-contract.md)). Strata does not install it implicitly. Published tuples
+([report](archive/research/ssr-failure-contract.md)). Strata does not install it implicitly. Published tuples
 that predate the entry (server-components ≤ 0.14.x, including the frozen candidate below) are
 qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
@@ -75,7 +73,7 @@ already-committed responses are not covered.
 
 `1.0.0-rc.4` was published on 2026-12-11 (`next` and `rc`; `latest` stays on 0.x) from the candidate
 `d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733`, and this contract was reviewed by the maintainer's merge of #237
-([record](research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
+([record](archive/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
 with the corrections listed under [changes since RC0](#rc1-candidate-released-as-rc4), and claims nothing new.
 Ids are stable; cite them instead of a table position.
 
@@ -134,7 +132,7 @@ accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Ana
 | Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
 
 Persistent Node, a real application in production, Cloudflare cold start and memory, and a real TLS-terminating
-proxy remain outside the evidence (accepted RC risks, [SPEC-004](specs/004-first-release-candidate.md)).
+proxy remain outside the evidence (accepted RC risks, [SPEC-004](archive/specs/004-first-release-candidate.md)).
 
 ### Supported for RC evaluation
 
@@ -181,7 +179,7 @@ version is outside the contract until it is qualified.
 Qualified from the installed packages on Node, local workerd and **deployed Cloudflare Pages**, both
 source-packed and from the published npm tuple: `publicOrigin` held against forwarded spoofs, a guard built on it
 refused the transport origin, and forwarded headers sent by the client did not reach `request.url`
-([evidence](research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)). **Not tested:** a
+([evidence](archive/research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)). **Not tested:** a
 real TLS-terminating reverse proxy in front of Node. Behind one, the transport origin is the proxy's plain
 `http://` hop, so set `publicOrigin`; the expected behavior there is unit evidence only.
 
@@ -245,17 +243,17 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 **Published 2026-12-11 as `1.0.0-rc.4`.** The paragraphs below were written before publication and are kept as
 the record; the [RC4 support contract](#rc4-support-contract) is current.
 
-**RC4 candidate (2026-12-10, [record](research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
+**RC4 candidate (2026-12-10, [record](archive/research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
 unpublished) contains every change listed in this section; the tuple below is unchanged and resolved exactly.
 Until it is on npm, `1.0.0-rc.0` remains the only installable RC and its contract below applies.
 
-**RC3 candidate (2026-12-09, [report](research/rc3-final-performance-qualification.md)).** The proposed tuple below is frozen for `1.0.0-rc.3` as resolved
+**RC3 candidate (2026-12-09, [report](archive/research/rc3-final-performance-qualification.md)).** The proposed tuple below is frozen for `1.0.0-rc.3` as resolved
 (`pnpm release:lanes`: the lockfile resolves `tools/release/rc-tuple.json` exactly); no dependency changed. The
 benchmark adds an installed partial-compiled Angular library (`@strata-perf/widgets`, test-only) to every arm.
 
 Not published, and not part of any contract until an RC contains it. `1.0.0-rc.0` and the RC0 contract below are
-unchanged. Reports: [RC1 final product stabilization](research/rc1-final-product-stabilization.md) and
-[RC1 product and runtime excellence](research/rc1-product-runtime-excellence.md).
+unchanged. Reports: [RC1 final product stabilization](archive/research/rc1-final-product-stabilization.md) and
+[RC1 product and runtime excellence](archive/research/rc1-product-runtime-excellence.md).
 
 ### Proposed RC1 framework tuple
 
@@ -331,7 +329,7 @@ from 2.8.1 to 2.9.8, the same line as the platform.
 
 ### Migrating to the next candidate (after the versioned, unpublished `1.0.0-rc.2`)
 
-From the final audit closure ([report](research/final-audit-closure-rc2.md)). These corrections apply only to an
+From the final audit closure ([report](archive/research/final-audit-closure-rc2.md)). These corrections apply only to an
 application that opted in to the `/ssr` failure contract or builds with Analog.
 
 | You see                                                                                   | Why                                                                                                                                                                                                            | What to do                                                                                                                                  |
@@ -345,14 +343,14 @@ application that opted in to the `/ssr` failure contract or builds with Analog.
 **Superseded by the [RC4 support contract](#rc4-support-contract)**, which now carries the capability tables
 (`SC-*`, `EX-*`, `NO-*`). This section keeps what applied to `1.0.0-rc.0`.
 
-Proposed 2026-11-06 and reviewed in #186 ([report](research/rc0-production-qualification.md),
-[SPEC-004](specs/004-first-release-candidate.md)). Revised 2026-11-24 by the
-[pre-RC0 consolidation](research/pre-rc0-consolidation.md): the framework tuple moved, S-1 and S-2 are
+Proposed 2026-11-06 and reviewed in #186 ([report](archive/research/rc0-production-qualification.md),
+[SPEC-004](archive/specs/004-first-release-candidate.md)). Revised 2026-11-24 by the
+[pre-RC0 consolidation](archive/research/pre-rc0-consolidation.md): the framework tuple moved, S-1 and S-2 are
 resolved, and the unpublished RC0 entry was withdrawn. Aligned 2026-11-26 with the deployed evidence of the
-[RC0 requalification](research/rc0-production-requalification.md): S-1 on deployed Cloudflare Pages, and the
+[RC0 requalification](archive/research/rc0-production-requalification.md): S-1 on deployed Cloudflare Pages, and the
 declared Angular range kept apart from the qualified version. Reviewed by the maintainer's merge of #207 for the
 corrected candidate `97d4029`, and published as **`1.0.0-rc.0`** on 2026-11-27 (`next`; `latest` stays on 0.x;
-[record](research/rc0-published-qualification.md#publication-2026-11-27)). This narrows what an RC may
+[record](archive/research/rc0-published-qualification.md#publication-2026-11-27)). This narrows what an RC may
 promise. Ids are stable; cite them instead of a table position.
 
 **Strata tuple.** `@strata-sc/core`, `@strata-sc/analog` and `@strata-sc/server-components`, all at the same
@@ -376,7 +374,7 @@ a promise.
 
 **Development compatibility lane (2026-11-30).** The published `1.0.0-rc.0`, installed from npm and built
 with Angular 22.3.0, passes the full registry consumer, and a real consumer passes its suites on it
-([report](research/real-application-production-readiness.md#angular-2230-compatibility)). That is compatibility
+([report](archive/research/real-application-production-readiness.md#angular-2230-compatibility)). That is compatibility
 evidence for a later decision, not qualification: 22.3.0 has no frozen capture, Extended or deployed run, so it
 stays outside this contract. Run the lane with `STRATA_COMPAT_ANGULAR=<version> pnpm test:full-stack-registry-consumer`.
 
@@ -406,16 +404,16 @@ must handle it, and a custom `report` now receives it.
 
 The recommended form is compiled in the installed consumer on TypeScript 6 and 5.9
 (`tests/full-stack-package-consumer/fixture/src/check/ssr-migration.ts`). Duplicated copies are refused or
-work only where [the matrix](research/rc0-production-qualification.md#ssr-installation-integrity) says so:
+work only where [the matrix](archive/research/rc0-production-qualification.md#ssr-installation-integrity) says so:
 two copies both at 0.16 or older cannot be detected, and an old wrapper beside a new provider that loads a
 second Angular still answers HTTP 200.
 
 ## Frozen baseline (2026-11-25): `e04b7bb1180795f3`
 
 Current. The published 0.x baseline after `@strata-sc/analog` 0.13.0 (S-1, S-2), captured from npm by the
-[RC0 production requalification](research/rc0-production-requalification.md#frozen-baseline) with
+[RC0 production requalification](archive/research/rc0-production-requalification.md#frozen-baseline) with
 `STRATA_CANDIDATE_CAPTURE` and reproduced with `npm ci` (`pnpm test:full-stack-frozen-candidate`). It is the
-`baseline` tuple of [SPEC-004](specs/004-first-release-candidate.md) step 2; its hosted rows are taken on the
+`baseline` tuple of [SPEC-004](archive/specs/004-first-release-candidate.md) step 2; its hosted rows are taken on the
 merge commit of that requalification.
 
 | Field            | Value                                                                                                        |
@@ -434,7 +432,7 @@ merge commit of that requalification.
 packed and registry, on the requalification branch (45698725389, 45699513690), and again for this published
 tuple on `main` at `9a9a943` (registry, 45779695332, deployment `9cf0f7a2.strata-fullstack-qualification.pages.dev`).
 A real TLS-terminating reverse proxy in front of Node is not covered
-([requalification](research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)).
+([requalification](archive/research/rc0-production-requalification.md#s-1-and-s-2-from-installed-packages)).
 
 **Declared Angular peers versus the qualified Angular (reviewed 2026-11-25).** `@strata-sc/server-components`
 0.17.0 declares `@angular/*` `^22.1.7`; only 22.2.7 is qualified, and nothing exercises 22.1.7 any more. The
@@ -443,9 +441,9 @@ another baseline, and widening it would claim untested versions. An installed An
 outside the exact tuple even though npm accepts it. Decided 2026-11-26: the RC keeps `^22.1.7` too, and the
 contract separates the declared range from the qualified version ([above](#rc0-support-contract)). Narrowing
 could not be part of the RC entry anyway: the gate accepts only versioning between the candidate and the
-publishing commit ([requalification](research/rc0-production-requalification.md#angular-peer-range)).
+publishing commit ([requalification](archive/research/rc0-production-requalification.md#angular-peer-range)).
 
-The [pre-RC0 consolidation](research/pre-rc0-consolidation.md) moved the fixtures to this framework tuple but
+The [pre-RC0 consolidation](archive/research/pre-rc0-consolidation.md) moved the fixtures to this framework tuple but
 did not recapture: the 2026-11-24 text here said it had, which was wrong. Between `983f7131e39574e0` and this
 capture the Strata change is analog 0.12.1 → 0.13.0; the framework change is the consolidated tuple. The
 consumer lock shrank from 869 to 832 packages and the TypeScript 5.9 lock grew from 80 to 86, both from the
@@ -458,7 +456,7 @@ Historical since 2026-11-24 and superseded by `e04b7bb1180795f3` on 2026-11-25; 
 `3b497d9`, reproduced with `npm ci`; consumer lock 869 packages (Rollup 4.68.0 is the only transitive change), TS 5.9
 lock 80, framework tuple and toolchain unchanged. Integrities: core `sha512-Xr6bMt7f…`, analog `sha512-0ytlP1rp…`,
 server-components `sha512-SOrJTSac…`. Source-packed work is a separate candidate
-([report](research/rc0-production-qualification.md#update-rc0-release-train-2026-11-07)).
+([report](archive/research/rc0-production-qualification.md#update-rc0-release-train-2026-11-07)).
 
 ## Previous frozen candidate (2026-11-06)
 
@@ -469,13 +467,13 @@ Then current: `893a15145303f585` (core 0.2.2 / analog 0.12.1 / server-components
 
 Then current: `402f33e953f9a04b` (core 0.2.2 / **analog 0.12.1** / server-components 0.14.0), recaptured from
 a passing fresh registry run and reproduced with `npm ci`; consumer lock 869 packages, TS 5.9 lock 80,
-same toolchain as below ([report](research/pre1-runtime-hardening.md)). The previous candidate,
+same toolchain as below ([report](archive/research/pre1-runtime-hardening.md)). The previous candidate,
 kept as history below, used analog 0.12.0.
 
 ### Previous candidate
 
 The exact qualified combination is now a committed, reproducible artifact, `tests/full-stack-candidate`
-(id `318670103337b243`, [report](research/m5-production-qualification.md)): Strata core 0.2.2 / analog 0.12.0 / server-components 0.14.0 with
+(id `318670103337b243`, [report](archive/research/m5-production-qualification.md)): Strata core 0.2.2 / analog 0.12.0 / server-components 0.14.0 with
 their npm integrities, the complete consumer lock (869 packages) and the TypeScript 5.9 declaration lock, the
 resolved framework tuple (as below, plus `@analogjs/vite-plugin-nitro` 2.9.6, Rolldown 1.2.0, workerd
 1.20260918.1) and the toolchain (Node 22, Playwright 1.62.1, Wrangler 4.135.0, compatibility date 2026-09-21,
@@ -487,7 +485,7 @@ fixture, so the evidence does not contradict `^22.1.7`, but it does not qualify 
 
 This section is the current reconciliation; the sections below keep their historical record. It is
 evidence for one exact tuple on synthetic fixtures, **not** a support range
-([stabilization report](research/m3-m4-contract-stabilization.md)).
+([stabilization report](archive/research/m3-m4-contract-stabilization.md)).
 
 **Published versions (npm, 2026-11-05):** `@strata-sc/core` 0.2.2, `@strata-sc/analog` 0.12.0,
 `@strata-sc/server-components` 0.14.0 (`latest` and `next` agree). `@strata-sc/h3` is private and
@@ -552,27 +550,27 @@ kept as recorded._
 The 0.11.0 Server Components candidate introduces per-host browser budgets of 128 owned boundaries
 and 1 MiB aggregate serialized payload UTF-8. They do not alter protocol v1/v2 or server writer
 limits. These candidate limits are not yet qualified across the compatibility matrix; see the
-[hydration budget evidence](research/server-component-hydration-budgets-v011.md).
+[hydration budget evidence](archive/research/server-component-hydration-budgets-v011.md).
 
 The 0.12.0 candidate widens `provideClientReferences` additively: entries may be component types
 (unchanged) or `{ type, expectedSelector }`. Hand-written arrays of types keep working, with the
 runtime checks that need no descriptor (component metadata present, no selector conflict). It uses
 only public Angular `reflectComponentType`; see the
-[reference integrity report](research/server-component-reference-integrity-v012.md).
+[reference integrity report](archive/research/server-component-reference-integrity-v012.md).
 
 The installed-island qualification slice (feature branch) exercises one private, partial-compiled Angular
 library (two versions) installed from npm tarballs on the existing tuple (Angular 22.2.3, Vite 8.3.0, TypeScript
 6.0.3, Nitro Node and local workerd). It qualifies only that package shape (standalone components with public
 inputs from an APF FESM entry with partial declarations, registered explicitly) and adds no peer range. An
-arbitrary npm Angular component is not claimed as supported. See the [installed-island report](research/server-component-installed-island-qualification.md).
+arbitrary npm Angular component is not claimed as supported. See the [installed-island report](archive/research/server-component-installed-island-qualification.md).
 
 The 0.13.0 test-only follow-up (with an empty Changeset and no version bump) exercises one actual browser `reference` refusal (an unregistered
 boundary selector) on Node and local workerd, plus the existing packed consumer. It makes no new
 Angular, Vite, browser or deployment support claim. Descriptor negatives and installed-package
 reference conflicts remain unqualified; see the
-[browser integrity report](research/server-component-browser-integrity-v014.md).
+[browser integrity report](archive/research/server-component-browser-integrity-v014.md).
 
-Upstream constraints and source links are in [RESEARCH](RESEARCH.md). A supported tuple must include
+Upstream constraints and source links are in [RESEARCH](archive/RESEARCH.md). A supported tuple must include
 all these layers together, the Strata candidate digest and the fixture lockfile. Individual compatible
 ranges do not establish that their cross-product is supported.
 
@@ -580,7 +578,7 @@ The Analog 0.10.0 candidate adds `readValidatedForm()` without changing the depe
 runtime peer. Its local Node production, Vite dev and local workerd checks use the locked Analog 2.7.2 /
 Nitro 2.13.4 / H3 1.15.11 tuple and Wrangler 4.135.0. This remains fixture evidence, not a production
 support matrix or a deployed Cloudflare claim; the packed npm consumer passes, while hosted CI is pending
-([report](research/analog-validated-forms-v010.md)).
+([report](archive/research/analog-validated-forms-v010.md)).
 
 Server Component boundary protocol v1 and v2 remain experimental, even when the package manifest
 supports the listed Angular, TypeScript and Vite peer ranges. V1 carries flat primitives; v2 carries
@@ -590,7 +588,7 @@ specific fixture tuples, not a production support matrix or a 1.0 guarantee.
 The 0.10.0 candidate's optional host observation provider adds no peer range. Its event is browser-side
 and uses the application's Angular injector. Qualification remains tied to the lockfile tuple and the
 specific Node, Analog dev, local workerd, and packed-consumer evidence in the
-[observation report](research/server-component-hydration-observability-v010.md); it does not establish
+[observation report](archive/research/server-component-hydration-observability-v010.md); it does not establish
 a broader compatibility matrix.
 
 External Angular package islands add no new peer range. The fixture is intended to use the actual
@@ -598,7 +596,7 @@ locked tuple (core/compiler 22.1.7, common 22.2.3, platform-browser 22.2.3, plat
 router 22.2.2, Analog Router 2.8.1, Vite 8.3.0 and TypeScript 6.0.3, with a 5.9.2 declaration
 check). The independent library partial compile succeeded locally, but the isolated npm install
 failed before AOT linking; package-island support is therefore **not qualified** yet. See the
-[package-island report](research/server-component-package-islands.md).
+[package-island report](archive/research/server-component-package-islands.md).
 
 _Update (2026-10-22):_ the sentence above records the first, failed install attempt. The installed-package
 shape was later qualified by the packed consumer (independently partial-compiled library, AOT linking in the
@@ -609,9 +607,9 @@ Server-only module resolution (0.6 candidate) adds no peer range. It reads Vite'
 `resolve.alias` (Vite >= 8.3.0, the existing peer) and parses the app's tsconfig with the
 `typescript` peer (5.9 or 6.x, `ts.resolveModuleName` in bundler mode); it does not touch Angular
 private APIs. The packed consumer checks the declarations under TypeScript 6.0.3 and 5.9.2 with
-`strict` and `skipLibCheck: false`. See [the report](research/server-component-graph-security-v06.md).
+`strict` and `skipLibCheck: false`. See [the report](archive/research/server-component-graph-security-v06.md).
 The dependency-optimizer firewall (0.9) relies on `optimizeDeps.rolldownOptions.plugins` and Vite's public dev error
-middleware chain, verified on Vite 8.3.0 with Rolldown 1.2.8 ([report](research/server-component-optimized-dependency-firewall-v09.md)).
+middleware chain, verified on Vite 8.3.0 with Rolldown 1.2.8 ([report](archive/research/server-component-optimized-dependency-firewall-v09.md)).
 
 The optional `@strata-sc/server-components/navigation` entry adds no new peer range: it uses the
 public `Router`, `UrlSerializer`, `ActivatedRoute`, `Location` and `DOCUMENT` APIs of the same
@@ -619,23 +617,23 @@ public `Router`, `UrlSerializer`, `ActivatedRoute`, `Location` and `DOCUMENT` AP
 build optimizer; the Vite plugin pre-bundles it for `vite` dev when the app resolves
 `@angular/router`. It assumes a path-based location strategy (a hash strategy cannot render
 Server Components); an absolute `APP_BASE_HREF` on another origin is rejected. See the
-[document-navigation report](research/server-component-document-navigation-v04.md).
+[document-navigation report](archive/research/server-component-document-navigation-v04.md).
 
 The optional `@strata-sc/server-components/ssr` entry adds no new peer range: it imports only
 `@angular/core` (`ErrorHandler`, `inject`) and receives the host's response token from the
 application, so it has no Analog, Nitro or H3 dependency. It is qualified with Analog 2.7.2's buffered
 `render()` on Nitro `node-server` and local workerd (Cloudflare Pages preset); `renderStream` is
-unsupported. See the [SSR failure contract report](research/ssr-failure-contract.md).
+unsupported. See the [SSR failure contract report](archive/research/ssr-failure-contract.md).
 
 ## Current M1 consumer contract: experimental and blocked
 
-[SPEC-001](specs/001-packed-consumer-compilation.md) proves the external package/runtime path,
+[SPEC-001](archive/specs/001-packed-consumer-compilation.md) proves the external package/runtime path,
 not a clean strict type contract. Its TypeScript 6.0.3 / NodeNext / ES2023 consumer, with libs
 `ES2023`, `DOM`, `DOM.Iterable`, `esnext.decorators` and Node types, fails in H3 rc.32 declarations.
 Workspace `skipLibCheck: true` is not the consumer policy; the installed-package gate must check
 all reachable declarations without suppression.
 
-The [current review](research/h3-consumer-type-compatibility.md) verified that H3 npm `latest` is
+The [current review](archive/research/h3-consumer-type-compatibility.md) verified that H3 npm `latest` is
 still rc.32 and no later inspected code change fixes this. TypeScript npm `latest` is 7.0.2, but
 Strata remains on 6.0.3: upgrading the compiler is not an established remedy.
 
@@ -646,7 +644,7 @@ Strata remains on 6.0.3: upgrading the compiler is not an established remedy.
   turn exposes platform adapter types. Neither declaring a peer nor adding a consumer devDependency
   proves that the graph is closed. Do not impose Bun/Workers ambient environments on a Node GET
   consumer to call it qualified.
-- [SPEC-002](specs/002-h3-consumer-type-closure.md) fixes the candidate versions and go/no-go rules.
+- [SPEC-002](archive/specs/002-h3-consumer-type-closure.md) fixes the candidate versions and go/no-go rules.
   It may qualify an explicit temporary consumer recipe; it does not change shipped peer/dependency
   policy. No clean recipe means an upstream reproduction and continued M1 blocking, not M2 work.
 - **SPEC-002 executed: measured no-go.** Declaring `crossws@0.4.12` as an explicit dependency (case C)
@@ -657,8 +655,8 @@ Strata remains on 6.0.3: upgrading the compiler is not an established remedy.
   resolution, not by TypeScript's `types` filtering. Activating those providers (case D-full-providers)
   is disqualified by policy for a Node-only consumer regardless of outcome, and independently produces
   125 diagnostics from `@cloudflare/workers-types` redeclaring DOM/Node globals. See
-  [measured evidence](research/consumer-type-closure.md) and
-  [SPEC-002's implementation result](specs/002-h3-consumer-type-closure.md#implementation-result).
+  [measured evidence](archive/research/consumer-type-closure.md) and
+  [SPEC-002's implementation result](archive/specs/002-h3-consumer-type-closure.md#implementation-result).
 - Pin and report actual consumer transitive versions. SPEC-001's workspace Rolldown value does
   not establish its isolated consumer version. Clean-checkout CI must reach the qualification step.
 
@@ -695,7 +693,7 @@ route without a handler for its method falls through to the next less specific r
 `/<prefix>/**` does not match `<prefix>` itself; and the router does not backtrack out of a static
 branch. The first two are required; the last two are tolerated either way, so a router upgrade must be
 re-qualified rather than assumed. Strata declares no H3 or Nitro type and adds no dependency for this.
-The H3 v2 transition is not qualified for the boundary. See the [qualification report](research/analog-http-routing-v06.md).
+The H3 v2 transition is not qualified for the boundary. See the [qualification report](archive/research/analog-http-routing-v06.md).
 
 ## Request observation assumptions
 
@@ -703,24 +701,24 @@ The H3 v2 transition is not qualified for the boundary. See the [qualification r
 (Node and workerd) and on the existing `streamResponse()` ownership: a stream is reported only when its body
 completes, fails or is cancelled, and the pinned Nitro 2.13.4 / h3 1.15.11 adapters do not deliver client
 disconnect to the body. Cloudflare Workers advance the clock only across I/O. Qualified on the tuple of the
-[report](research/analog-request-observability-v08.md) (Nitro Node, Vite dev, local workerd; not a deployed Pages
+[report](archive/research/analog-request-observability-v08.md) (Nitro Node, Vite dev, local workerd; not a deployed Pages
 project).
 
 ## Request correlation assumptions
 
 `requestCorrelation` uses `globalThis.crypto.randomUUID()`, present on the pinned Node and workerd runtimes, and
 adds no dependency or Nitro/H3 type. It is request-local (no `AsyncLocalStorage`). Qualified on the tuple of the
-[report](research/analog-request-correlation-v012.md) (Nitro Node, Vite dev, local workerd, packed consumer with
+[report](archive/research/analog-request-correlation-v012.md) (Nitro Node, Vite dev, local workerd, packed consumer with
 TypeScript 6.0.3 and 5.9.2); not a deployed Pages project. `serverFn` on workerd stays NO-GO (Angular JIT).
 
 `validateHeaders` (0.9 candidate) reads the same normalized `Headers` on Nitro Node, Vite dev and local workerd: lowercase
 names, duplicates combined with `", "`. Qualified locally on that tuple, not on a deployed Pages project
-([report](research/analog-header-validation-v09.md)).
+([report](archive/research/analog-header-validation-v09.md)).
 
 ## Installed-package server-only contract (Server Components, next minor)
 
 What a browser graph refuses, by how the module is classified
-([report](research/installed-package-graph-hardening.md)):
+([report](archive/research/installed-package-graph-hardening.md)):
 
 | Case                                                                       | Contract                                                                                                                            |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -744,7 +742,7 @@ runtime being bundled into the SSR graph (`ssr.noExternal`, already required). Q
 consumer tuple Angular 22.2.3, Analog 2.7.2, Nitro 2.13.4, Vite 8.3.0, TypeScript 6.0.3, Wrangler 4.135.0
 (Nitro Node and local workerd). Split builds must pass the same value to every part. A deployed Cloudflare
 Pages run and CDN cache semantics are not qualified. See the
-[report](research/server-component-deployment-skew-v08.md).
+[report](archive/research/server-component-deployment-skew-v08.md).
 
 ## Published-registry tuple (2026-11-02)
 
@@ -754,13 +752,13 @@ Nitro plugin 2.9.5 (nitropack 2.13.4), Vite 8.3.0, TypeScript 6.0.3 and 5.9.2 (d
 Node 22: Nitro Node, local workerd and one isolated Cloudflare Pages deployment. This is an
 exact tuple, not a range or support matrix. Other versions are qualified by setting
 `STRATA_REGISTRY_*_VERSION`; an unpublished version is reported NOT AVAILABLE. See the
-[report](research/full-stack-registry-qualification.md).
+[report](archive/research/full-stack-registry-qualification.md).
 
 Version transition (2026-11-02): moving between the published `@strata-sc/server-components` 0.12.0 and 0.13.0
 (with `core` 0.2.2 and `analog` 0.12.0, same Angular/Analog/Nitro/Vite/TypeScript/Wrangler tuple) and back is
 qualified locally on Node and workerd, including documents and scripts of different releases meeting in the
 browser. It is one pair that differs by three files, not a compatibility range, and no real deployment was
-exercised ([report](research/full-stack-registry-upgrade-rollback.md)).
+exercised ([report](archive/research/full-stack-registry-upgrade-rollback.md)).
 
 ## Deployment scope
 
@@ -781,14 +779,10 @@ Before 1.0, experimental breaking changes need a Changeset when package behavior
 explicit migration note and updated fixtures. Mark experimental APIs in documentation. A passing
 spike does not freeze a public contract.
 
-**Stable 1.0 is derived from a qualified RC, never from the workspace**
-([SPEC-005](specs/005-general-availability-readiness.md)). `pnpm release:ga:check` requires the GA candidate
-to be the RC ledger's published tuple (today `1.0.0-rc.0`, frozen `2fc5213b0a046580`), re-runs the RC
-post-publication gate, reads the tuple back from npm (integrity, provenance, exact internal pins), and refuses
-any change to shipped package content since the RC candidate commit. Only versions, `@strata-sc/*` pins,
-`devDependencies` and changelogs may differ. So `1.0.0` would carry the RC's support contract and framework
-tuple unchanged. Anything else needs a new RC, qualified under SPEC-004, and its GA evidence again. The Tailwind
-4.3.5 update in the same change touches only the website and Relay, not this tuple.
+**Stable 1.0 is derived from the last published RC, never from the workspace**
+([SPEC-006](archive/specs/006-stable-artifact-equivalence.md)). Before a stable version is published, Release compares
+its build inputs with the commit of the candidate npm's `next` tag names, and its tarballs with the ones npm serves.
+Only versions, `@strata-sc/*` pins, `devDependencies` and changelogs may differ. Anything else needs a new candidate.
 
 For 1.0, publish tested peer/engine ranges, one minimal qualified tuple per runtime and any tested
 range endpoints. A version outside them is unqualified, not implicitly supported. Run the matrix
@@ -807,7 +801,7 @@ for a structural check; it does not touch Angular or Analog private APIs. The ba
 shares one Angular plugin between concurrently built environments; another Analog version must be re-qualified
 (the packed consumer's adversarial schedule is the control). Node and local workerd are held to the same
 contract; JIT-mode production builds are outside it. See
-[the report](research/server-component-ssr-integrity-v07.md).
+[the report](archive/research/server-component-ssr-integrity-v07.md).
 
 # Analog 0.11.0 route registration candidate
 
@@ -817,4 +811,4 @@ across methods, so `GET /x/:id` and `POST /x/:slug` are ambiguous too. Identical
 static routes beside parameter routes, and unsupported Nitro patterns outside `apiBoundary` remain allowed.
 Native Nitro routes are not discoverable by Strata and remain outside this guarantee; consumers can declare
 native route metadata to `apiBoundary` where its contract applies. See the
-[registration integrity evidence](research/analog-registration-integrity-v011.md).
+[registration integrity evidence](archive/research/analog-registration-integrity-v011.md).

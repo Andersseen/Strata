@@ -9,8 +9,8 @@ import {
 } from "../../server-components/lib/node-deployment.ts";
 
 /**
- * Release operations for a persistent Node deployment (docs/DEPLOYMENT-NODE.md). The same library
- * runs in `pnpm test:persistent-node`; this is the operator's entry point to it.
+ * Release operations for a persistent Node deployment (docs/DEPLOYMENT-NODE.md). The operator's entry
+ * point to tools/server-components/lib/node-deployment.ts.
  *
  *   node --experimental-strip-types tools/deploy/node/release.ts install  --root /srv/app --dist dist/analog --build-id app-2026.12.01
  *   node --experimental-strip-types tools/deploy/node/release.ts activate --root /srv/app --build-id app-2026.12.01

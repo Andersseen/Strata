@@ -24,7 +24,7 @@ import type { RunningServer } from "./lib/package-consumer.ts";
 
 /**
  * `pnpm test:full-stack-multi-isolate`: adversarial LOCAL reproduction of a distributed runtime for
- * the full-stack authorization fixture (F6, docs/research/pre1-runtime-hardening.md).
+ * the full-stack authorization fixture (F6, docs/archive/research/pre1-runtime-hardening.md).
  *
  * Cloudflare runs a deployment in many isolates that share no module state, and consecutive
  * requests of one client may reach different isolates. This harness reproduces that locally with

@@ -32,7 +32,7 @@ import { printFrameworkTuple } from "./lib/security.ts";
 /**
  * `pnpm test:server-component-dev`: Server Component graph regeneration and
  * reload semantics under the REAL Analog/Vite dev server
- * (docs/research/server-component-dev-hmr.md), in Chromium.
+ * (docs/archive/research/server-component-dev-hmr.md), in Chromium.
  *
  *   server-owned change  → regenerate the graph → ONE document reload
  *   client-owned change  → graph unchanged     → the framework's own update path

@@ -4,7 +4,7 @@ import { check } from "./harness.ts";
 
 /**
  * Hydration COMMIT failure through the installed `@strata-sc/server-components` tarball
- * (docs/research/m3-m4-contract-stabilization.md). The packed consumer already proves a
+ * (docs/archive/research/m3-m4-contract-stabilization.md). The packed consumer already proves a
  * preflight refusal (129 boundaries); the commit-phase rollback, sibling-host isolation and the
  * single ErrorHandler report were only proven on the workspace fixture
  * (`pnpm test:server-component-failures`).

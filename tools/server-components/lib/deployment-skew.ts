@@ -22,7 +22,7 @@ import { isolatedEnv } from "./package-consumer.ts";
 
 /**
  * Helpers of `pnpm test:server-component-deployment-skew`
- * (docs/research/server-component-deployment-skew-v08.md): two (or three)
+ * (docs/archive/research/server-component-deployment-skew-v08.md): two (or three)
  * independently built releases of one external consumer, and an "edge" that
  * serves a document from one release and its scripts from another, the way a
  * CDN, a cache or a rolling deployment does. Private to the repo.

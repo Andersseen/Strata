@@ -22,7 +22,7 @@ import { dynamicSpecifiersOf, moduleGraph } from "./module-graph.ts";
 
 /**
  * Server Components + Angular `@defer` / incremental hydration
- * (docs/research/server-component-defer-poc.md), against the Analog
+ * (docs/archive/research/server-component-defer-poc.md), against the Analog
  * fixture's `/server-component-defer` route:
  *
  *   DeferShowcaseServerComponent        server-owned (browser ✗)

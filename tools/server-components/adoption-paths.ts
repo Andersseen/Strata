@@ -52,10 +52,10 @@ const definitions = JSON.parse(readFileSync(join(pathsDir, "paths.json"), "utf8"
   string,
   PathDefinition
 >;
-/** The framework versions under qualification: the same manifest the performance fixture installs. */
+/** The framework versions under qualification: the same manifest the full-stack consumer installs. */
 const tuple = JSON.parse(
   readFileSync(
-    join(repoRoot, "tests", "full-stack-performance", "fixture", "common", "package.json"),
+    join(repoRoot, "tests", "full-stack-package-consumer", "fixture", "package.json"),
     "utf8",
   ),
 ) as Manifest;

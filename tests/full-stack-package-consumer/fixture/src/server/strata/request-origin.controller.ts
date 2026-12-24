@@ -3,7 +3,7 @@ import type { StrataAnalogGuard, StrataAnalogRequest } from "@strata-sc/analog";
 
 /**
  * S-1 request URL integrity from the INSTALLED @strata-sc/analog (0.13.0 and later), on every
- * runtime the full-stack consumer runs on (docs/research/rc0-production-requalification.md).
+ * runtime the full-stack consumer runs on (docs/archive/research/rc0-production-requalification.md).
  *
  * - `/api/request-origin/pinned/*` is registered with `publicOrigin`, the only trusted deployment
  *   origin. Its POST is a consumer-owned same-origin guard, the pattern the package README shows.

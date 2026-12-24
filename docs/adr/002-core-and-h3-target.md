@@ -6,7 +6,7 @@ type: decision
 
 - Status: Accepted — existing package boundary and experimental target, not production support
 - Date: 2026-09-17
-- Evidence: `b899c59`, manifests, lockfile and adapter tests; [research](../RESEARCH.md)
+- Evidence: `b899c59`, manifests, lockfile and adapter tests; [research](../archive/RESEARCH.md)
 
 ## Context
 

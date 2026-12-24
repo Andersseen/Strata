@@ -396,54 +396,24 @@ describe("stable 1.x guard (General Availability is a separate decision)", () =>
     expect(decision.state).toBe("PUBLISH_REQUIRED");
   });
 
-  it("lets a stable version through only with the authorization AND a GA gate GO", async () => {
+  it("lets a stable version through only with the authorization", async () => {
     const decision = await classifyRelease({
       changesets: none,
       packages: [{ name: NAME, version: "1.0.0" }],
       readRegistry: missing,
       stableAuthorized: true,
-      generalAvailability: "GO",
     });
 
     expect(decision.state).toBe("PUBLISH_REQUIRED");
   });
 
-  it.each([undefined, "", "NO-GO", "go", "GO "])(
-    "blocks an authorized stable release whose GA verdict is %j: the variable never bypasses the gate",
-    async (generalAvailability) => {
-      const decision = await classifyRelease({
-        changesets: none,
-        packages: [{ name: NAME, version: "1.0.0" }],
-        readRegistry: missing,
-        stableAuthorized: true,
-        ...(generalAvailability === undefined ? {} : { generalAvailability }),
-      });
-
-      expect(decision.state).toBe("BLOCKED");
-      expect(decision.reason).toMatch(/release:ga:check/);
-    },
-  );
-
-  it("blocks a GA GO without the explicit authorization", async () => {
-    const decision = await classifyRelease({
-      changesets: none,
-      packages: [{ name: NAME, version: "1.0.0" }],
-      readRegistry: missing,
-      generalAvailability: "GO",
-    });
-
-    expect(decision.state).toBe("BLOCKED");
-    expect(decision.reason).toMatch(/STRATA_RELEASE_STABLE_1_0/);
-  });
-
   it.each(["1.0.0-rc.0", "1.0.0-rc.1", "0.17.0"])(
-    "never asks a %s release for the GA gate",
+    "never asks a %s release for the stable authorization",
     async (version) => {
       const decision = await classifyRelease({
         changesets: none,
         packages: [{ name: NAME, version }],
         readRegistry: missing,
-        generalAvailability: "NO-GO",
       });
 
       expect(decision.state).toBe("PUBLISH_REQUIRED");

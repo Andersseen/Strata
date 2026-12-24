@@ -7,9 +7,9 @@ Astra's authoring/review runs do not modify production code in `packages/`, `app
 ## One slice at a time
 
 1. **Inspect.** Astra reads the current branch, diff, recent commits, packages, tests and relevant
-   upstream documentation. Compare the current implementation with STATE; do not treat an earlier
+   upstream documentation. Compare it with the source and tests; do not treat an earlier
    prompt or roadmap as proof that code is absent.
-2. **Reconcile.** Update state, architecture, roadmap and risk dispositions only where new evidence
+2. **Reconcile.** Update architecture, roadmap and risk dispositions only where new evidence
    changes them. Accepted decisions remain traceable through ADRs.
 3. **Specify.** Write one bounded spec with exact scope, constraints, public API effects, observable
    acceptance criteria and required tests. Future milestones remain at capability level.
@@ -18,8 +18,8 @@ Astra's authoring/review runs do not modify production code in `packages/`, `app
    It records blockers and proposes options when a design decision exceeds the spec.
 5. **Review.** Astra compares behavior, public API, package imports, runtime assumptions and evidence
    with the spec and global architecture. Examine the diff and tests, not only the agent summary.
-6. **Record.** Astra marks the spec accepted only after required evidence passes, updates STATE and
-   roadmap gates, and writes/supersedes an ADR if an important decision was established. The
+6. **Record.** Astra marks the spec accepted only after required evidence passes, updates the
+   roadmap, and writes/supersedes an ADR if an important decision was established. The
    implementation agent addresses code changes from review.
 7. **Continue.** Draft the next spec from the resulting repository. Do not prepare detailed later
    specs while their architectural prerequisites are unknown.
@@ -70,6 +70,6 @@ At this baseline only ADR-001 through ADR-003 are accepted. Later mechanisms rem
 ## Maintaining documentation
 
 [docs/README](README.md) maps authority. Update that document when ownership changes; link rather
-than repeat complete checklists or upstream research. STATE is a dated audit, not an eternal support
-claim. Keep risk rows open where evidence is incomplete. Use the spec template in
+than repeat complete checklists or upstream research. Finished specs and dated
+reports go to the [archive](archive/README.md). Keep risk rows open where evidence is incomplete. Use the spec template in
 [specs/README](specs/README.md), including for focused experimental work.

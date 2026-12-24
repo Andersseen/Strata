@@ -199,9 +199,9 @@ function signed(bytes: number): string {
         }
       </dl>
       <p class="demo-footnote">
-        Reproduce with <code>pnpm test:full-stack-performance</code>, then
-        <code>pnpm www:performance-data</code> with the report it prints. The method, its limits and
-        earlier runs are in the repository under <code>docs/research</code>.
+        These figures are a record of that run: the benchmark that produced them has been retired
+        from the repository. Its method, limits and earlier runs are under
+        <code>docs/archive/research</code>.
       </p>
     </section>
   </main>`,

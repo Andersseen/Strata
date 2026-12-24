@@ -27,7 +27,7 @@ const passThroughInterceptor: StrataAnalogInterceptor = async (_context, next) =
 export default defineNitroPlugin((nitroApp) => {
   // Default lifecycle: a new controller instance per request.
   //
-  // `/api` is an explicitly owned API namespace (docs/research/analog-http-routing-v06.md):
+  // `/api` is an explicitly owned API namespace (docs/archive/research/analog-http-routing-v06.md):
   // an unknown `/api/*` path answers a JSON 404 instead of the Analog HTML shell, and a
   // known path with an unsupported method answers 405 with `Allow`. The native
   // `GET /api/health` route (`routes/api/health.get.ts`) is declared so its wrong-method
