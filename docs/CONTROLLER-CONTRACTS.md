@@ -5,7 +5,7 @@ type: guide
 # Controller contracts
 
 What `registerControllers()` guarantees, what it leaves to your application, and what it cannot do. It
-describes the published `1.0.0-rc.4`; [Compatibility](COMPATIBILITY.md) stays authoritative. The runnable
+describes the published `1.0.0-rc.5`; [Compatibility](COMPATIBILITY.md) stays authoritative. The runnable
 application is the one in [Getting started](GETTING-STARTED.md).
 
 ## Standard decorators and type-checking
