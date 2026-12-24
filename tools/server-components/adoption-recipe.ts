@@ -17,6 +17,7 @@ import { chromium } from "playwright";
 import { listFiles } from "../analog/lib/scan.ts";
 import { run } from "../consumer/lib/exec.ts";
 
+import { failingRoute } from "./lib/failing-route.ts";
 import { check, dirGraph, finish, repoRoot, section } from "./lib/harness.ts";
 import {
   captureResponse,
@@ -98,41 +99,8 @@ function resetSources(): void {
   }
 }
 
-/** A Server Component that writes unsafe headers and then fails, behind `/boom`. */
 function addFailingRoute(): void {
-  write(
-    "src/app/products/boom.server-component.ts",
-    `import { RESPONSE } from "@analogjs/router/tokens";
-import { Component, inject } from "@angular/core";
-import { ServerComponent } from "@strata-sc/server-components";
-
-@ServerComponent()
-@Component({ selector: "boom-details", template: "<p>never rendered</p>" })
-export class BoomServerComponent {
-  constructor() {
-    const response = inject(RESPONSE, { optional: true });
-    response?.setHeader("cache-control", "public, max-age=3600");
-    response?.setHeader("set-cookie", "tenant=${PRIVATE_ERROR}");
-    response?.setHeader("x-tenant", "${PRIVATE_ERROR}");
-    throw new TypeError("${PRIVATE_ERROR}");
-  }
-}
-`,
-  );
-  write(
-    "src/app/pages/boom.page.ts",
-    `import { Component } from "@angular/core";
-
-import { BoomServerComponent } from "../products/boom.server-component";
-
-@Component({
-  selector: "app-boom-page",
-  imports: [BoomServerComponent],
-  template: "<h1>PARTIAL_DOCUMENT_MARKER</h1><boom-details />",
-})
-export default class BoomPage {}
-`,
-  );
+  for (const [path, content] of Object.entries(failingRoute(PRIVATE_ERROR))) write(path, content);
 }
 
 const browserGraph = (label: string) =>
@@ -164,6 +132,19 @@ function expectHealthy(label: string, response: CapturedResponse): void {
       response.body.includes("Check availability"),
     `${response.status} ${response.body.slice(0, 400)}`,
   );
+}
+
+/** A URL no page claims is a missing page, not a failed render. */
+async function expectNotFound(label: string, base: string): Promise<void> {
+  for (const path of ["/noexiste", "/noexiste/anidado"]) {
+    const response = await captureResponse(`${base}${path}`);
+
+    check(
+      `${label}: ${path} answers 404 with the application's own page`,
+      response.status === 404 && response.body.includes("Page not found"),
+      `${response.status} ${response.body.slice(0, 300)}`,
+    );
+  }
 }
 
 async function httpContract(base: string): Promise<CapturedResponse[]> {
@@ -254,6 +235,7 @@ async function cachingProxy(upstream: string) {
 }
 
 async function ssrFailureContract(server: RunningServer, runtime: string): Promise<void> {
+  await expectNotFound(runtime, server.baseUrl);
   const mark = server.mark();
 
   expectFailure(`${runtime} failed render`, await captureResponse(`${server.baseUrl}/boom`));

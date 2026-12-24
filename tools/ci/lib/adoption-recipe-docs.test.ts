@@ -26,6 +26,7 @@ describe("the documented application is the tested application", () => {
         "src/app/products/product-details.server-component.ts",
         "src/app/app.config.server.ts",
         "src/main.server.ts",
+        "src/app/pages/[...not-found].page.ts",
       ]),
     );
   });

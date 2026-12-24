@@ -78,6 +78,7 @@ island is a build error instead of a guess.
 | Build error `[strata] … server-only`                  | Browser code imports a marked module. Follow the import chain in the message.                                     |
 | Every request answers 500 `StrataSsrIntegrationError` | One half of the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr) is missing, or two package copies exist.      |
 | Failed render answers HTTP 200                        | Neither half of the `/ssr` contract is installed. That is Angular's native behaviour.                             |
+| An unknown URL answers 500 instead of 404             | Add a `[...not-found].page.ts` that sets status 404. The router reports an unmatched URL as a render error.       |
 | Build warns that nothing imports `/ssr`               | Opt in to the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr), or set `ssrFailureContract: "ignore"`.         |
 | `build-mismatch` in the console after a deployment    | The document and scripts come from different releases. See [Deployment compatibility](#deployment-compatibility). |
 
