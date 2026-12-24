@@ -74,7 +74,7 @@ const repoRoot = join(__dirname, "..", "..");
 const fixtureDir = join(repoRoot, "apps", "analog-fixture");
 const analogDir = join(repoRoot, "packages", "analog");
 const distDir = join(fixtureDir, "dist");
-const reportPath = join(repoRoot, "docs", "research", "analog-integration-baseline.md");
+const reportPath = join(repoRoot, "docs", "archive", "research", "analog-integration-baseline.md");
 const previewArgs = ["dist/analog/server/index.mjs"];
 
 const PROBE_TSCONFIG_ENV = "STRATA_ANALOG_PROBE_TSCONFIG";
