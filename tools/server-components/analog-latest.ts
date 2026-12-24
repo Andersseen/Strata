@@ -15,6 +15,7 @@ import { chromium } from "playwright";
 import { run } from "../consumer/lib/exec.ts";
 import { REGISTRY_PACKAGES } from "../release/lib/packages.ts";
 
+import { failingRoute } from "./lib/failing-route.ts";
 import { check, dirGraph, finish, repoRoot, section } from "./lib/harness.ts";
 import {
   captureResponse,
@@ -46,10 +47,12 @@ const SECRET: Canary = {
   value: "STRATA_RECIPE_SECRET_CANARY_7D1A9C44E2B0",
   family: "STRATA_RECIPE_SECRET_CANARY",
 };
+const PRIVATE_ERROR = "RECIPE_PRIVATE_ERROR_5c1e";
 /** What the recipe adds to a generated application. */
 const RECIPE_SOURCES = [
   "src/app/products",
   "src/app/pages/products.[id].page.ts",
+  "src/app/pages/[...not-found].page.ts",
   "src/app/app.config.server.ts",
   "src/main.server.ts",
   "src/server/products",
@@ -154,6 +157,8 @@ try {
 
   for (const source of RECIPE_SOURCES)
     cpSync(join(recipeDir, source), join(appDir, source), { recursive: true });
+  for (const [path, content] of Object.entries(failingRoute(PRIVATE_ERROR)))
+    writeFileSync(join(appDir, path), content);
   edit(
     "vite.config.ts",
     "import { defineConfig } from 'vite';",
@@ -218,6 +223,18 @@ import { strataServerComponents } from '@strata-sc/server-components/vite';`,
     body: '{"quantity":0}',
   });
   check("a controller validates its body", reserve.status === 400, String(reserve.status));
+  const missing = await captureResponse(`${node.baseUrl}/noexiste`);
+  check(
+    "an unknown URL answers 404 with the application's own page",
+    missing.status === 404 && missing.body.includes("Page not found"),
+    `${missing.status} ${missing.body.slice(0, 400)}`,
+  );
+  const failed = await captureResponse(`${node.baseUrl}/boom`);
+  check(
+    "a failed render still answers a generic 500",
+    failed.status === 500 && !JSON.stringify(failed).includes(PRIVATE_ERROR),
+    `${failed.status} ${failed.body.slice(0, 400)}`,
+  );
   await browser(node.baseUrl);
   await node.stop();
 

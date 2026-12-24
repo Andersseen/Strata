@@ -380,6 +380,33 @@ An unexpected render failure now answers a generic `500` with `Cache-Control: no
 document or the headers the failed render wrote. It is opt-in and covers buffered SSR only. Errors your own
 code handles are untouched. Do not add a second application `ErrorHandler`.
 
+**Add a not-found page with it.** Angular's router reports an unknown URL as an error, so without a page that
+claims it the contract answers `500`, for `/favicon.ico` too. This page answers `404`:
+
+```ts
+// src/app/pages/[...not-found].page.ts
+import { RESPONSE } from "@analogjs/router/tokens";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+
+// Every URL no other page claims, `/favicon.ico` included. Without this page the router throws
+// for them, and the SSR failure contract answers 500 as for any other failed render.
+@Component({
+  selector: "app-not-found-page",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<main>
+    <h1>Page not found</h1>
+    <a href="/">Home</a>
+  </main>`,
+})
+export default class NotFoundPage {
+  constructor() {
+    const response = inject(RESPONSE, { optional: true });
+
+    if (response) response.statusCode = 404;
+  }
+}
+```
+
 ### 9. Document navigation
 
 Server-owned routes are reached with a real document request: a plain `href`, and for Angular Router links the
