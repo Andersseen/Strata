@@ -8,7 +8,7 @@ order: 21
 <!-- Generated from docs/CONTROLLER-CONTRACTS.md by apps/www/scripts/public-docs.ts. Do not edit. -->
 
 What `registerControllers()` guarantees, what it leaves to your application, and what it cannot do. It
-describes the published `1.0.0-rc.4`; [Compatibility](/docs/compatibility) stays authoritative. The runnable
+describes the published `1.0.0-rc.5`; [Compatibility](/docs/compatibility) stays authoritative. The runnable
 application is the one in [Getting started](/docs/getting-started).
 
 ## Standard decorators and type-checking

@@ -71,7 +71,7 @@ packing jobs hold neither. Actions are pinned to commit SHAs.
 
 The `Release` workflow publishes npm packages from `main` through Changesets and creates their tags and GitHub
 Releases ([ADR-005](adr/005-npm-dist-tag-channels.md)). Do not hand-create release tags. The repository is in
-prerelease mode (`rc`); a stable version also needs the conditions of the [roadmap](ROADMAP.md#3-100).
+prerelease mode (`rc`); a stable version also needs the conditions of the [roadmap](ROADMAP.md#2-100).
 
 npm accepts the publication through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so there is no
 npm token to store or renew. In the settings of each public package on npmjs.com, the trusted publisher is GitHub

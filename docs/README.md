@@ -24,7 +24,7 @@ Documentation is in English to follow the existing OSS repository conventions.
 | What remains uncertain?                      | [Open risks](RISKS.md)                                |
 | What evidence must tests produce?            | [Testing strategy](TESTING.md)                        |
 | How do Astra and implementation agents work? | [SDD workflow](SDD.md)                                |
-| When may we release 1.0?                     | [Roadmap](ROADMAP.md#3-100)                           |
+| When may we release 1.0?                     | [Roadmap](ROADMAP.md#2-100)                           |
 | How is the public repository configured?     | [Repository operations](REPOSITORY.md)                |
 | Why was a consequential decision made?       | Accepted records in [adr/](adr/)                      |
 | Is there an active spec?                     | [specs/](specs/README.md)                             |

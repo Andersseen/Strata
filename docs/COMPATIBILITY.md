@@ -69,12 +69,12 @@ qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
 already-committed responses are not covered.
 
-## RC4 support contract
+## RC5 support contract
 
-`1.0.0-rc.4` was published on 2026-12-11 (`next` and `rc`; `latest` stays on 0.x) from the candidate
-`d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733`, and this contract was reviewed by the maintainer's merge of #237
-([record](archive/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
-with the corrections listed under [changes since RC0](#rc1-candidate-released-as-rc4), and claims nothing new.
+`1.0.0-rc.5` was published on 2026-12-24 (`next` and `rc`; `latest` stays on 0.x). It keeps the contract reviewed for
+`1.0.0-rc.4` and changes what the package changelogs list: Server Components build with Analog 3, body readers decode
+split characters correctly and stop at 1 MiB by default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no
+route matches.
 Ids are stable; cite them instead of a table position.
 
 ### Packages and npm channels
@@ -91,7 +91,7 @@ The public packages are released together ([ADR-005](adr/005-npm-dist-tag-channe
 | Channel      | Versions                                                  | Use it for                           |
 | ------------ | --------------------------------------------------------- | ------------------------------------ |
 | `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
-| `next`, `rc` | all three at `1.0.0-rc.4`                                 | evaluating the 1.0 release candidate |
+| `next`, `rc` | all three at `1.0.0-rc.5`                                 | evaluating the 1.0 release candidate |
 
 Install exact versions (`pnpm add -E`) and commit the lockfile. The contract covers all three packages at the same
 `1.0.0-rc.N`; `@next` moves with every candidate, so a later install would mix or replace versions. A mix with any
@@ -112,12 +112,13 @@ One exact combination, not a range. The recipe of [Getting started](GETTING-STAR
 | Cloudflare | Wrangler 4.171.0, compatibility date `2026-09-21`, no compatibility flags |
 
 The declared peer ranges (`@angular/*` `^22.1.7`, TypeScript `^5.9.0 || ^6.0.0`, Vite `>=8.3.0 <9`) are what npm
-accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** does not build with
-`1.0.0-rc.4`; support for it is on `main` and will be in the next candidate.
+accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** builds and
+serves since `1.0.0-rc.5`, checked on every change with a new `create-analog@latest` application, but it is outside
+this exact combination.
 
 ### Contract
 
-| Term                      | RC4 contract                                                                                                                                                                                             | Ids                                 |
+| Term                      | RC5 contract                                                                                                                                                                                             | Ids                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                         | `SC-API`                            |
 | Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                         | `SC-AUTHORIZATION`                  |
@@ -241,7 +242,7 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 ## RC1 candidate (released as RC4)
 
 **Published 2026-12-11 as `1.0.0-rc.4`.** The paragraphs below were written before publication and are kept as
-the record; the [RC4 support contract](#rc4-support-contract) is current.
+the record; the [RC5 support contract](#rc5-support-contract) is current.
 
 **RC4 candidate (2026-12-10, [record](archive/research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
 unpublished) contains every change listed in this section; the tuple below is unchanged and resolved exactly.
@@ -340,7 +341,7 @@ application that opted in to the `/ssr` failure contract or builds with Analog.
 
 ## RC0 support contract
 
-**Superseded by the [RC4 support contract](#rc4-support-contract)**, which now carries the capability tables
+**Superseded by the [RC5 support contract](#rc5-support-contract)**, which now carries the capability tables
 (`SC-*`, `EX-*`, `NO-*`). This section keeps what applied to `1.0.0-rc.0`.
 
 Proposed 2026-11-06 and reviewed in #186 ([report](archive/research/rc0-production-qualification.md),

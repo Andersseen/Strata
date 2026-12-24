@@ -3,25 +3,12 @@
 What comes next, in order. What already works is in [Compatibility](COMPATIBILITY.md); how it got here is in the
 [archive](archive/README.md).
 
-## 1. Next release candidate
+## 1. Try the release candidate
 
-Publishes what the December 2026 audit fixed, which `1.0.0-rc.4` does not have:
+`1.0.0-rc.5` holds what the December 2026 audit fixed and the changes that would be breaking after 1.0. If using it
+shows a problem, another candidate follows.
 
-- Server Components build with Analog 3.
-- The readers that take no schema decode split accents and emoji correctly.
-- Unknown URLs answer 404 in the recipe and in Relay.
-
-## 2. Last release candidate
-
-Holds the changes that would be breaking after 1.0. They are written; they need a candidate that people can try:
-
-- A 1 MiB default limit on request bodies, adjustable per application and per read.
-- The detail of a rejected input, on the server only.
-- The `/ssr` contract answers 404 when no route matches.
-
-Both steps can be one candidate.
-
-## 3. 1.0.0
+## 2. 1.0.0
 
 Three conditions:
 
@@ -32,7 +19,7 @@ Three conditions:
 
 Release also refuses a 1.0.0 whose build inputs or package contents differ from the last candidate's.
 
-## 4. After 1.0
+## 3. After 1.0
 
 - A build warning for server modules that are not marked `server-only`, if it can be done without false positives.
 - Move the website and Relay from Analog 2 to Analog 3.

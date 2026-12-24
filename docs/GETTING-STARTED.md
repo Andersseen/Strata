@@ -7,12 +7,12 @@ type: guide
 In about ten minutes: run a complete Strata application, see what each part does, and add the same parts to your
 own Analog app. You need Node.js 22.
 
-Strata is **experimental**. This guide installs `1.0.0-rc.4`, a release candidate for evaluation, not a stable
+Strata is **experimental**. This guide installs `1.0.0-rc.5`, a release candidate for evaluation, not a stable
 release. [Compatibility](COMPATIBILITY.md) has the exact supported versions, the npm channels, the limits and the
 full troubleshooting list.
 
-> `1.0.0-rc.4` needs **Analog 2**. An app created today with `create-analog@latest` uses Analog 3, which only the
-> next release candidate will support.
+> The configuration below is for **Analog 2**. An app created today with `create-analog@latest` uses Analog 3, which
+> needs two more Vite plugins: see [Analog 3](../packages/server-components/README.md#consumer-setup).
 
 ## 1. Run it
 
@@ -37,7 +37,7 @@ The code below is that application's, file by file. A test keeps the two identic
 In an existing Analog 2 app, install the package with an exact version:
 
 ```bash
-pnpm add -E @strata-sc/server-components@1.0.0-rc.4
+pnpm add -E @strata-sc/server-components@1.0.0-rc.5
 ```
 
 **Put the plugin before `analog()`:**
@@ -306,7 +306,7 @@ export default class NotFoundPage {
 Controllers are separate packages. Skip them if native Nitro routes are enough for you.
 
 ```bash
-pnpm add -E @strata-sc/core@1.0.0-rc.4 @strata-sc/analog@1.0.0-rc.4
+pnpm add -E @strata-sc/core@1.0.0-rc.5 @strata-sc/analog@1.0.0-rc.5
 ```
 
 ```ts
