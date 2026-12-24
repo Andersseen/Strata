@@ -200,8 +200,12 @@ jobs:
         with:
           build: "false"
 
+      # Right after a release nothing is pending and every version is on npm, so there would be nothing
+      # to pack: this changeset gives the tuple a version that is not published.
       - name: Version the tuple in place (never committed)
-        run: pnpm changeset version
+        run: |
+          printf -- '---\n"@strata-sc/core": patch\n"@strata-sc/analog": patch\n"@strata-sc/server-components": patch\n---\n\nRehearsal.\n' > .changeset/transfer-rehearsal.md
+          pnpm changeset version
 
       - name: Build
         run: pnpm exec turbo run build --filter='./packages/*'
