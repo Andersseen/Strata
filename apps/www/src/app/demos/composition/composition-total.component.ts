@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from "@angular/core";
 
+import { LiveOutputDirective } from "../live-output.directive";
+
 import { CompositionStepperComponent } from "./composition-stepper.component";
 
 /**
@@ -8,13 +10,13 @@ import { CompositionStepperComponent } from "./composition-stepper.component";
  */
 @Component({
   selector: "strata-composition-total",
-  imports: [CompositionStepperComponent],
+  imports: [LiveOutputDirective, CompositionStepperComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="composition-island" data-island="total">
     @for (step of steps(); track step) {
       <strata-composition-stepper [by]="step" (stepped)="add($event)" />
     }
-    <output aria-live="polite">Total: {{ total() }}</output>
+    <output strataLiveOutput>Total: {{ total() }}</output>
   </span>`,
 })
 export class CompositionTotalComponent {

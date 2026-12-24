@@ -8,7 +8,7 @@
   --page: #090b10;
   --ink: #f4f7fc;
   --strata-muted: #a8b0c0;
-  --faint: #717b8f;
+  --faint: #8791a5;
   --line: rgb(255 255 255 / 10%);
   --card: #11151d;
   --card-strong: #171c26;
@@ -25,12 +25,12 @@
   --page: #f6f6f1;
   --ink: #161915;
   --strata-muted: #62695f;
-  --faint: #838a80;
+  --faint: #666c64;
   --line: rgb(22 25 21 / 12%);
   --card: #fffefa;
   --card-strong: #f0f1e9;
-  --strata-accent: #769d25;
-  --strata-accent-deep: #5c7b1c;
+  --strata-accent: #55711b;
+  --strata-accent-deep: #4a6217;
   --strata-accent-ink: #fff;
   --nav: rgb(246 246 241 / 82%);
   --code: #192018;
@@ -196,7 +196,12 @@ main:focus {
   flex: none;
 }
 .nav-links {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
 }
 .nav-links a {
   background: transparent;
@@ -205,10 +210,10 @@ main:focus {
   font-weight: 660;
 }
 .nav-links a:hover,
-.nav-links a[data-active] {
+.nav-links a[aria-current] {
   color: var(--ink);
 }
-.nav-links a[data-active] {
+.nav-links a[aria-current] {
   box-shadow: inset 0 -2px 0 var(--strata-accent);
 }
 .nav-links .nav-external {
@@ -1052,7 +1057,7 @@ h2 {
   color: #caff62;
 }
 .tok-comment {
-  color: #6c7689;
+  color: #8791a5;
   font-style: italic;
 }
 .tok-decorator {
@@ -1479,24 +1484,18 @@ h2 {
 .menu-close {
   color: var(--ink);
 }
-.mobile-menu-links,
-.mobile-menu-links volt-navigation-menu-list,
-.mobile-menu-links volt-navigation-menu-item {
+.mobile-menu-links {
   display: grid;
-  flex: none;
-  justify-content: stretch;
-  align-items: start;
   gap: 4px;
-  width: 100%;
-  max-width: none;
-}
-.mobile-menu-links a {
-  justify-content: flex-start;
-  width: 100%;
-  height: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .mobile-menu-links a {
   display: block;
+  width: 100%;
+  height: auto;
+  text-align: start;
   padding: 13px 12px;
   border-radius: 9px;
   color: var(--strata-muted);
@@ -1505,11 +1504,11 @@ h2 {
   letter-spacing: -0.02em;
 }
 .mobile-menu-links a:hover,
-.mobile-menu-links a[data-active] {
+.mobile-menu-links a[aria-current] {
   background: var(--card);
   color: var(--ink);
 }
-.mobile-menu-links a[data-active] {
+.mobile-menu-links a[aria-current] {
   box-shadow: inset 2px 0 0 var(--strata-accent);
 }
 .mobile-menu-foot {
@@ -1687,6 +1686,15 @@ h2 {
   html {
     scroll-behavior: auto;
   }
+  /*
+   * Doqs shortens every transition to .01ms, which gives one to elements that had none. The page is
+   * revealed through `visibility`, so each nested element would then appear a frame after its parent.
+   */
+  .doq-root *,
+  .doq-index *,
+  .doq-shell * {
+    transition: none !important;
+  }
 }
 
 /* Demonstration area (/demos). Reuses the landing's cards, pills and code windows. */
@@ -1734,7 +1742,7 @@ h2 {
   margin: 28px 0 0;
   font-size: 0.86rem;
 }
-.demo-page code {
+.demo-page :not(pre) > code {
   color: var(--ink);
   font:
     600 0.84em ui-monospace,

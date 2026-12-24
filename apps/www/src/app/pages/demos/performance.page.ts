@@ -75,7 +75,12 @@ function signed(bytes: number): string {
         JavaScript for the first paint of the product page: the entry script and everything it
         imports statically, gzip level 9. {{ data.islandCount }} interactive island per variant.
       </p>
-      <div class="demo-table-wrap">
+      <div
+        class="demo-table-wrap"
+        tabindex="0"
+        role="group"
+        aria-label="Browser JavaScript by variant, scrollable"
+      >
         <volt-table aria-label="Browser JavaScript by variant">
           <volt-table-header>
             <volt-table-row>
@@ -106,7 +111,12 @@ function signed(bytes: number): string {
         {{ data.policy.requests }} sequential requests, after {{ data.policy.warmup }} warm-up
         requests. The API route returns one product; the page renders it.
       </p>
-      <div class="demo-table-wrap">
+      <div
+        class="demo-table-wrap"
+        tabindex="0"
+        role="group"
+        aria-label="Server latency by variant, scrollable"
+      >
         <volt-table aria-label="Server latency by variant">
           <volt-table-header>
             <volt-table-row>
@@ -136,7 +146,12 @@ function signed(bytes: number): string {
 
     <section class="demo-section" aria-labelledby="performance-bundle-title">
       <h2 id="performance-bundle-title">What the server carries</h2>
-      <div class="demo-table-wrap">
+      <div
+        class="demo-table-wrap"
+        tabindex="0"
+        role="group"
+        aria-label="Server bundle by variant, scrollable"
+      >
         <volt-table aria-label="Server bundle by variant">
           <volt-table-header>
             <volt-table-row>

@@ -17,11 +17,11 @@ import { SITE_LINKS } from "../links";
     VoltNativeButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<section class="cta-section section-wrap">
+  template: `<section class="cta-section section-wrap" aria-labelledby="cta-title">
       <volt-card [moveInView]="{ opacity: [0, 1], y: [22, 0] }" moveInViewOnce="true"
         ><volt-card-content>
           <p class="eyebrow">EARLY, OPEN, AND DELIBERATE</p>
-          <h2>Build the next layer with us.</h2>
+          <h2 id="cta-title">Build the next layer with us.</h2>
           <p>
             Strata is experimental today: 1.0 is a release candidate, not a stable release. Server
             Components are dogfooded on this site. The design work is public and contributions are

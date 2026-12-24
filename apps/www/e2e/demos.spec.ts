@@ -46,12 +46,12 @@ test("the demonstration index links every demonstration, and the header marks th
   const desktopLink = page.locator('.nav-links a[href="/demos"]');
 
   if (await desktopLink.isVisible()) {
-    await expect(desktopLink).toHaveAttribute("data-active", /.*/);
+    await expect(desktopLink).toHaveAttribute("aria-current", "page");
   } else {
     await page.getByRole("button", { name: "Open menu" }).click();
     await expect(page.locator('.mobile-menu a[href="/demos"]')).toHaveAttribute(
-      "data-active",
-      /.*/,
+      "aria-current",
+      "page",
     );
   }
 
@@ -404,7 +404,7 @@ test("the showcase keeps the server's DOM nodes and the server's render time", a
   });
 
   expect(independent).toEqual({ early: marked, same: marked });
-  await expect(page.locator("[data-reuse-state] output")).toHaveText(
+  await expect(page.locator("[data-reuse-state] .island-count")).toHaveText(
     `${String(marked)} of ${String(marked)} marked nodes are the server's own`,
   );
 

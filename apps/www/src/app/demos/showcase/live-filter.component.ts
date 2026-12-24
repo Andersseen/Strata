@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from "@angular/core";
 import { VoltButton, VoltSwitch } from "@voltui/components";
 
+import { LiveOutputDirective } from "../live-output.directive";
+
 import type { ShowcaseArea, ShowcaseTask } from "./showcase.repository";
 
 type AreaFilter = ShowcaseArea | "all";
@@ -11,7 +13,7 @@ type AreaFilter = ShowcaseArea | "all";
  */
 @Component({
   selector: "strata-showcase-filter",
-  imports: [VoltButton, VoltSwitch],
+  imports: [LiveOutputDirective, VoltButton, VoltSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "data-reuse-probe": "island" },
   template: `<div class="island-card showcase-island showcase-filter">
@@ -32,7 +34,7 @@ type AreaFilter = ShowcaseArea | "all";
         <span>Open only</span>
       </label>
     </div>
-    <output class="island-count" aria-live="polite"
+    <output class="island-count" strataLiveOutput
       >{{ visible().length }} of {{ tasks().length }} tasks</output
     >
     <ul class="showcase-tasks">

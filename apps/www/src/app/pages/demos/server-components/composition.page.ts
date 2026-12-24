@@ -40,7 +40,12 @@ import { DemoHeadingComponent } from "../../../demos/demo-heading.component";
 
     <section class="demo-section" aria-labelledby="composition-matrix-title">
       <h2 id="composition-matrix-title">The composition matrix</h2>
-      <div class="demo-table-wrap">
+      <div
+        class="demo-table-wrap"
+        tabindex="0"
+        role="group"
+        aria-label="Composition matrix, scrollable"
+      >
         <volt-table aria-label="Composition matrix">
           <volt-table-header>
             <volt-table-row>

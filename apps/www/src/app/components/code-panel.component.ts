@@ -30,6 +30,9 @@ import type { CodeLanguage } from "../highlight";
       >
     </div>
     <pre
+      tabindex="0"
+      role="group"
+      [attr.aria-label]="filename()"
       [attr.data-language]="language()"
     ><code>@for (token of tokens(); track $index) {<span [class]="'tok-' + token.kind">{{ token.text }}</span>}</code></pre>
   </div>`,

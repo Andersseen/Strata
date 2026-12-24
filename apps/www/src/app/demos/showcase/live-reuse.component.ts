@@ -25,7 +25,7 @@ import { reuseOf } from "./reuse-probe";
       {{ scope() }} marks server-owned elements and island hosts. Before Angular starts, the page
       remembers those element objects; this island then looks for them in the live document.
     </p>
-    <output class="island-count" aria-live="polite">
+    <p class="island-count">
       @switch (state()) {
         @case ("pending") {
           Waiting for hydration
@@ -37,7 +37,7 @@ import { reuseOf } from "./reuse-probe";
           {{ result().reused }} of {{ result().total }} marked nodes survived: some were recreated
         }
       }
-    </output>
+    </p>
   </div>`,
 })
 export class ShowcaseReuseComponent {

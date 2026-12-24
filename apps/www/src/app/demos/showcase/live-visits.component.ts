@@ -16,13 +16,13 @@ const VISITS_KEY = "strata.showcase.documents";
       This is the <code>{{ page() }}</code> document. Moving between the two showcase pages loads a
       new document: island state starts again, and the server renders again.
     </p>
-    <output class="island-count" aria-live="polite">
+    <p class="island-count">
       @if (documents(); as count) {
         Showcase documents loaded in this tab: {{ count }} · this one by {{ type() }}
       } @else {
         Waiting for hydration
       }
-    </output>
+    </p>
   </div>`,
 })
 export class ShowcaseVisitsComponent {

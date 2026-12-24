@@ -7,6 +7,7 @@ import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 
+import { sitemap } from "./scripts/sitemap";
 import { doqPaths } from "./src/doq.paths";
 
 // Pages deploys one directory. Analog normally keeps the server and public
@@ -57,6 +58,17 @@ function strataControllerDecorators(): Plugin {
   };
 }
 
+/** Written by the build, from the same lists as the pages, so it cannot miss one. */
+function sitemapFile(): Plugin {
+  return {
+    name: "www:sitemap",
+    applyToEnvironment: (environment) => environment.name === "client",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap() });
+    },
+  };
+}
+
 export default defineConfig(() => ({
   build: {
     target: ["es2022"],
@@ -84,6 +96,7 @@ export default defineConfig(() => ({
       ...cloudflareOutput,
     }),
     doqDeterministicMarkdown(),
+    sitemapFile(),
   ],
   test: {
     environment: "jsdom",

@@ -1,7 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { createRequire } from "node:module";
 
-// Focused checks, not a WCAG audit: names, landmarks, keyboard reach, direct documentation URLs,
-// history navigation, theme and horizontal overflow.
+import { expect, test } from "@playwright/test";
+import type { AxeResults } from "axe-core";
+
+// Focused checks, not a WCAG audit: axe's automatic rules, names, landmarks, keyboard reach, direct
+// documentation URLs, history navigation, theme and horizontal overflow.
+
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 for (const path of [
   "/",
@@ -51,6 +56,86 @@ for (const path of [
     });
   }
 }
+
+for (const width of [1280, 390]) {
+  for (const theme of ["light", "dark"]) {
+    test(`axe finds nothing at ${width}px in the ${theme} theme`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.addInitScript((value) => localStorage.setItem("strata-theme", value), theme);
+
+      const found: string[] = [];
+
+      for (const path of [
+        "/",
+        "/docs",
+        "/docs/getting-started",
+        "/docs/compatibility",
+        "/demos",
+        "/demos/controllers",
+        "/demos/server-components",
+        "/demos/server-components/ownership",
+        "/demos/server-components/composition",
+        "/demos/security",
+        "/demos/recovery",
+        "/demos/performance",
+        "/noexiste",
+      ]) {
+        await page.goto(path);
+        await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+        // The loading screen fades out over the page.
+        await expect(page.locator("#app-preload")).toBeHidden();
+        await page.addScriptTag({ path: axePath });
+        const { violations } = await page.evaluate(() =>
+          (globalThis as unknown as { axe: { run(): Promise<AxeResults> } }).axe.run(),
+        );
+
+        for (const { id, nodes } of violations) {
+          found.push(`${path} ${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`);
+        }
+      }
+
+      expect(found).toEqual([]);
+    });
+  }
+}
+
+test("the skip link reaches the content, documentation included", async ({ page }) => {
+  for (const path of ["/", "/docs/getting-started", "/demos/server-components"]) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    await page.locator(".skip-link").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+  }
+});
+
+test("counters are not announced on load, only once the reader uses the page", async ({
+  page,
+  request,
+}) => {
+  const path = "/demos/server-components";
+
+  // An `output` is a live region unless it says otherwise.
+  const served = (await (await request.get(path)).text()).match(/<output[^>]*>/g) ?? [];
+
+  expect(served.length).toBeGreaterThan(0);
+  for (const output of served) expect(output).toContain('aria-live="off"');
+
+  await page.goto(path);
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+  const outputs = page.locator("output");
+
+  for (const output of await outputs.all()) {
+    await expect(output).toHaveAttribute("aria-live", "off");
+  }
+  await page.getByRole("button", { name: "Increase Approvals" }).focus();
+  await expect(page.locator('[data-counter="Approvals"] output')).toHaveAttribute(
+    "aria-live",
+    "polite",
+  );
+});
 
 test("keyboard focus reaches a visible control and shows an indicator", async ({
   page,
