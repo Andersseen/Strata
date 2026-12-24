@@ -130,7 +130,12 @@ const NOTES: Readonly<Record<string, string>> = {
         {{ evidence.hydration.mismatch.tamper }} Strata checks a host's boundaries before it creates
         any island in it.
       </p>
-      <div class="demo-table-wrap">
+      <div
+        class="demo-table-wrap"
+        tabindex="0"
+        role="group"
+        aria-label="Hydration result per host, scrollable"
+      >
         <volt-table aria-label="Hydration result per host">
           <volt-table-header>
             <volt-table-row>

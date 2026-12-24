@@ -21,10 +21,6 @@ import {
   VoltDrawerOverlay,
   VoltDrawerTitle,
   VoltNativeButton,
-  VoltNavigationMenu,
-  VoltNavigationMenuItem,
-  VoltNavigationMenuLink,
-  VoltNavigationMenuList,
 } from "@voltui/components";
 import { MOVEMENT_DIRECTIVES } from "angular-movement";
 import { LmnArrowUpRightIcon } from "lumen-icons/arrow-up-right";
@@ -54,10 +50,6 @@ const SECTION_LINE = 0.35;
     VoltDrawerOverlay,
     VoltDrawerTitle,
     VoltNativeButton,
-    VoltNavigationMenu,
-    VoltNavigationMenuItem,
-    VoltNavigationMenuLink,
-    VoltNavigationMenuList,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<header class="site-header" [class.is-scrolled]="scrolled()">
@@ -68,30 +60,40 @@ const SECTION_LINE = 0.35;
             >strata</span
           ></a
         >
-        <volt-navigation-menu class="nav-links" aria-label="Strata sections">
-          <volt-navigation-menu-list>
-            @for (link of sections; track link.id) {
-              <volt-navigation-menu-item
-                ><a
-                  voltNavigationMenuLink
-                  [href]="'/#' + link.id"
-                  [active]="active() === link.id"
-                  >{{ link.label }}</a
-                ></volt-navigation-menu-item
+        <ul class="nav-links">
+          @for (link of sections; track link.id) {
+            <li>
+              <a
+                voltButton
+                variant="ghost"
+                size="sm"
+                [href]="'/#' + link.id"
+                [attr.aria-current]="active() === link.id ? 'location' : null"
+                >{{ link.label }}</a
               >
-            }
-            <volt-navigation-menu-item
-              ><a voltNavigationMenuLink [href]="links.demos" [active]="onDemos()"
-                >Demos</a
-              ></volt-navigation-menu-item
+            </li>
+          }
+          <li>
+            <a
+              voltButton
+              variant="ghost"
+              size="sm"
+              [href]="links.demos"
+              [attr.aria-current]="onDemos() ? 'page' : null"
+              >Demos</a
             >
-            <volt-navigation-menu-item
-              ><a voltNavigationMenuLink [href]="links.docs" [active]="onDocs()"
-                >Docs</a
-              ></volt-navigation-menu-item
+          </li>
+          <li>
+            <a
+              voltButton
+              variant="ghost"
+              size="sm"
+              [href]="links.docs"
+              [attr.aria-current]="onDocs() ? 'page' : null"
+              >Docs</a
             >
-          </volt-navigation-menu-list>
-        </volt-navigation-menu>
+          </li>
+        </ul>
         <div class="nav-actions">
           <a
             voltButton
@@ -140,35 +142,45 @@ const SECTION_LINE = 0.35;
             ><lmn-x-mark [size]="20"
           /></volt-drawer-close>
         </div>
-        <volt-navigation-menu
-          class="mobile-menu-links"
-          orientation="vertical"
-          aria-label="Strata sections"
-        >
-          <volt-navigation-menu-list moveStagger moveStaggerStep="50ms">
+        <nav aria-label="Strata sections">
+          <ul class="mobile-menu-links" moveStagger moveStaggerStep="50ms">
             @for (link of sections; track link.id) {
-              <volt-navigation-menu-item move="fade-left"
-                ><a
-                  voltNavigationMenuLink
+              <li move="fade-left">
+                <a
+                  voltButton
+                  variant="ghost"
+                  size="sm"
                   [href]="'/#' + link.id"
-                  [active]="active() === link.id"
+                  [attr.aria-current]="active() === link.id ? 'location' : null"
                   (click)="close()"
                   >{{ link.label }}</a
-                ></volt-navigation-menu-item
-              >
+                >
+              </li>
             }
-            <volt-navigation-menu-item move="fade-left"
-              ><a voltNavigationMenuLink [href]="links.demos" [active]="onDemos()" (click)="close()"
+            <li move="fade-left">
+              <a
+                voltButton
+                variant="ghost"
+                size="sm"
+                [href]="links.demos"
+                [attr.aria-current]="onDemos() ? 'page' : null"
+                (click)="close()"
                 >Demos</a
-              ></volt-navigation-menu-item
-            >
-            <volt-navigation-menu-item move="fade-left"
-              ><a voltNavigationMenuLink [href]="links.docs" [active]="onDocs()" (click)="close()"
+              >
+            </li>
+            <li move="fade-left">
+              <a
+                voltButton
+                variant="ghost"
+                size="sm"
+                [href]="links.docs"
+                [attr.aria-current]="onDocs() ? 'page' : null"
+                (click)="close()"
                 >Docs</a
-              ></volt-navigation-menu-item
-            >
-          </volt-navigation-menu-list>
-        </volt-navigation-menu>
+              >
+            </li>
+          </ul>
+        </nav>
         <div class="mobile-menu-foot">
           <a voltButton class="primary-action" [href]="links.gettingStarted" moveWhileTap="press"
             >Read the docs <lmn-arrow-up-right [size]="16"

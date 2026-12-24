@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from "@angular/core";
 import { VoltButton } from "@voltui/components";
 
+import { LiveOutputDirective } from "../live-output.directive";
+
 /**
  * A client island used more than once on the page. Each instance receives its own props from the
  * server and keeps its own signals: changing one never touches another.
  */
 @Component({
   selector: "strata-showcase-counter",
-  imports: [VoltButton],
+  imports: [LiveOutputDirective, VoltButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "data-reuse-probe": "island" },
   template: `<div class="island-card showcase-island" [attr.data-counter]="label()">
@@ -21,12 +23,16 @@ import { VoltButton } from "@voltui/components";
         variant="outline"
         size="sm"
         type="button"
-        [aria-label]="'Decrease ' + label()"
+        [aria-label]="'Decrease ' + label() + ': −' + step()"
         (click)="change(-1)"
         >−{{ step() }}</volt-button
       >
-      <output class="island-count" aria-live="polite">{{ count() }} · {{ parity() }}</output>
-      <volt-button size="sm" type="button" [aria-label]="'Increase ' + label()" (click)="change(1)"
+      <output class="island-count" strataLiveOutput>{{ count() }} · {{ parity() }}</output>
+      <volt-button
+        size="sm"
+        type="button"
+        [aria-label]="'Increase ' + label() + ': +' + step()"
+        (click)="change(1)"
         >+{{ step() }}</volt-button
       >
     </div>
