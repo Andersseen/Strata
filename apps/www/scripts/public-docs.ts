@@ -50,7 +50,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     description: "What Strata supports today, and the versioning rules before 1.0.",
     group: "Start here",
     order: 2,
-    sections: ["RC4 support contract", "Versioning, deprecation and migration policy (pre-1.0)"],
+    sections: ["RC5 support contract", "Versioning, deprecation and migration policy (pre-1.0)"],
   },
   {
     source: "packages/server-components/README.md",

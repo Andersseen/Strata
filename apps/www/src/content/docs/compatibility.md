@@ -7,12 +7,12 @@ order: 2
 
 <!-- Generated from docs/COMPATIBILITY.md by apps/www/scripts/public-docs.ts. Do not edit. -->
 
-## RC4 support contract
+## RC5 support contract
 
-`1.0.0-rc.4` was published on 2026-12-11 (`next` and `rc`; `latest` stays on 0.x) from the candidate
-`d71f62ae1f2fa0c6717e1cfc5e126b6898ce4733`, and this contract was reviewed by the maintainer's merge of #237
-([record](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/rc4-final-authorization.md)). It keeps what the [RC0 contract](#rc0-support-contract) promised,
-with the corrections listed under [changes since RC0](#rc1-candidate-released-as-rc4), and claims nothing new.
+`1.0.0-rc.5` was published on 2026-12-24 (`next` and `rc`; `latest` stays on 0.x). It keeps the contract reviewed for
+`1.0.0-rc.4` and changes what the package changelogs list: Server Components build with Analog 3, body readers decode
+split characters correctly and stop at 1 MiB by default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no
+route matches.
 Ids are stable; cite them instead of a table position.
 
 ### Packages and npm channels
@@ -29,7 +29,7 @@ The public packages are released together ([ADR-005](https://github.com/Andersse
 | Channel      | Versions                                                  | Use it for                           |
 | ------------ | --------------------------------------------------------- | ------------------------------------ |
 | `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
-| `next`, `rc` | all three at `1.0.0-rc.4`                                 | evaluating the 1.0 release candidate |
+| `next`, `rc` | all three at `1.0.0-rc.5`                                 | evaluating the 1.0 release candidate |
 
 Install exact versions (`pnpm add -E`) and commit the lockfile. The contract covers all three packages at the same
 `1.0.0-rc.N`; `@next` moves with every candidate, so a later install would mix or replace versions. A mix with any
@@ -50,12 +50,13 @@ One exact combination, not a range. The recipe of [Getting started](/docs/gettin
 | Cloudflare | Wrangler 4.171.0, compatibility date `2026-09-21`, no compatibility flags |
 
 The declared peer ranges (`@angular/*` `^22.1.7`, TypeScript `^5.9.0 || ^6.0.0`, Vite `>=8.3.0 <9`) are what npm
-accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** does not build with
-`1.0.0-rc.4`; support for it is on `main` and will be in the next candidate.
+accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** builds and
+serves since `1.0.0-rc.5`, checked on every change with a new `create-analog@latest` application, but it is outside
+this exact combination.
 
 ### Contract
 
-| Term                      | RC4 contract                                                                                                                                                                                             | Ids                                 |
+| Term                      | RC5 contract                                                                                                                                                                                             | Ids                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                         | `SC-API`                            |
 | Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                         | `SC-AUTHORIZATION`                  |
