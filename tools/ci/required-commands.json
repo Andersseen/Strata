@@ -145,6 +145,11 @@
       "run": "pnpm test:full-stack-multi-isolate",
       "baselineJob": null,
       "added": "F6 multi-isolate reproduction (docs/research/pre1-runtime-hardening.md)"
+    },
+    {
+      "run": "pnpm test:analog-latest",
+      "baselineJob": null,
+      "added": "Analog 3 support, on the application create-analog@latest generates"
     }
   ]
 }

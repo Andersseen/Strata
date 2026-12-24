@@ -1,4 +1,4 @@
-import { defineRouteMeta } from "@analogjs/router";
+import type { RouteMeta } from "@analogjs/router";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import {
   strataDocumentNavigationGuard,
@@ -11,9 +11,9 @@ import { ReleaseGateServerComponent } from "../server-components/release/release
 
 // Server-owned routes are reached by document navigation; the guard cancels any
 // Angular Router activation before it can render an empty Server Component.
-export const routeMeta = defineRouteMeta({
+export const routeMeta: RouteMeta = {
   canActivate: [strataDocumentNavigationGuard],
-});
+};
 
 @Component({
   selector: "relay-release-page",

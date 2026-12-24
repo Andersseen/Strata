@@ -1,5 +1,5 @@
 // src/app/pages/products.[id].page.ts
-import { defineRouteMeta } from "@analogjs/router";
+import type { RouteMeta } from "@analogjs/router";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { strataDocumentNavigationGuard } from "@strata-sc/server-components/navigation";
@@ -7,9 +7,9 @@ import { strataDocumentNavigationGuard } from "@strata-sc/server-components/navi
 import { ProductDetailsServerComponent } from "../products/product-details.server-component";
 
 // A later Angular Router activation of this route becomes a real document request.
-export const routeMeta = defineRouteMeta({
+export const routeMeta: RouteMeta = {
   canActivate: [strataDocumentNavigationGuard],
-});
+};
 
 @Component({
   selector: "app-product-page",

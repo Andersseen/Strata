@@ -10,6 +10,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
+import { build } from "vite";
+import type { Plugin } from "vite";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { strataServerComponents } from "./plugin.js";
@@ -731,14 +733,67 @@ function integrity(
   code: string,
   id: string,
 ) {
-  const handler = (instance.transform as unknown as { handler: Hook }).handler;
-
-  return handler.call(hookContext(environment), code, id);
+  return (instance.moduleParsed as Hook).call(hookContext(environment), {
+    id,
+    code,
+    importedIds: [],
+    dynamicallyImportedIds: [],
+  });
 }
 
 describe("production compilation contract", () => {
-  it("runs after every other transform", () => {
-    expect((plugin().transform as unknown as { order: string }).order).toBe("post");
+  /**
+   * A real Vite build of one library module that needs the Angular linker, with a stand-in for
+   * Analog's linker placed as each major places it: no `enforce`, after Strata in the plugin list.
+   */
+  async function buildLibrary(linker: Plugin | undefined): Promise<void> {
+    const dir = mkdtempSync(join(tmpdir(), "strata-aot-integrity-"));
+
+    try {
+      mkdirSync(join(dir, "src", "app"), { recursive: true });
+      writeFileSync(join(dir, "library.js"), PARTIAL_LIBRARY);
+      await build({
+        root: dir,
+        configFile: false,
+        logLevel: "silent",
+        build: { write: false, lib: { entry: join(dir, "library.js"), formats: ["es"] } },
+        plugins: [
+          strataServerComponents({
+            root: dir,
+            sourceDir: "src/app",
+            generatedDir: "src/generated",
+          }),
+          linker,
+        ],
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  const PARTIAL_LIBRARY = `const i0 = { ɵɵngDeclareComponent: (value) => value };
+export const cmp = i0.ɵɵngDeclareComponent({ minVersion: "14.0.0" });`;
+  const link = (code: string) => code.replaceAll("ɵɵngDeclareComponent", "ɵɵdefineComponent");
+
+  it("accepts a library linked by a default-order transform (Analog 2)", async () => {
+    await expect(
+      buildLibrary({ name: "linker", transform: (code) => ({ code: link(code), map: null }) }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('accepts a library linked by an `order: "post"` transform (Analog 3)', async () => {
+    await expect(
+      buildLibrary({
+        name: "linker",
+        transform: { order: "post", handler: (code) => ({ code: link(code), map: null }) },
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("fails the build of a library no transform linked", async () => {
+    await expect(buildLibrary(undefined)).rejects.toThrow(
+      /AOT integrity: "library\.js" .* 1 Angular partial declaration/s,
+    );
   });
 
   it("fails a source-owned module whose Angular decorator was never compiled, naming it", () => {
@@ -759,8 +814,8 @@ describe("production compilation contract", () => {
   });
 
   it("accepts compiled output and non-Angular modules", () => {
-    expect(integrity(plugin(), "ssr", COMPILED_PAGE, ownedFile("page.ts"))).toBeNull();
-    expect(integrity(plugin(), "ssr", "export const a = 1;", ownedFile("a.ts"))).toBeNull();
+    expect(integrity(plugin(), "ssr", COMPILED_PAGE, ownedFile("page.ts"))).toBeUndefined();
+    expect(integrity(plugin(), "ssr", "export const a = 1;", ownedFile("a.ts"))).toBeUndefined();
   });
 
   it("fails a dependency that still holds partial declarations, but ignores its decorators", () => {
@@ -769,7 +824,7 @@ describe("production compilation contract", () => {
     expect(() =>
       integrity(plugin(), "ssr", `i0.ɵɵngDeclareComponent({ minVersion: "14.0.0" });`, dependency),
     ).toThrow(/Angular linker did not process this package/);
-    expect(integrity(plugin(), "ssr", LOWERED_PAGE, dependency)).toBeNull();
+    expect(integrity(plugin(), "ssr", LOWERED_PAGE, dependency)).toBeUndefined();
   });
 
   it("applies to builds only", () => {
@@ -781,7 +836,7 @@ describe("production compilation contract", () => {
 
     (instance.config as Hook).call({}, {}, { command: "serve", mode: "development" });
 
-    expect(integrity(instance, "ssr", LOWERED_PAGE, ownedFile("page.ts"))).toBeNull();
+    expect(integrity(instance, "ssr", LOWERED_PAGE, ownedFile("page.ts"))).toBeUndefined();
   });
 });
 
