@@ -2,6 +2,7 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogInputError } from "./input-error.js";
+import type { StrataAnalogInputIssue } from "./input-error.js";
 
 export async function validateSchema<Schema extends StandardSchemaV1>(
   schema: Schema,
@@ -42,6 +43,7 @@ export async function validateSchema<Schema extends StandardSchemaV1>(
     );
   }
   let issues: unknown;
+  let details: readonly StrataAnalogInputIssue[] = [];
   let hasValue: boolean;
   let output: unknown;
   try {
@@ -62,17 +64,36 @@ export async function validateSchema<Schema extends StandardSchemaV1>(
         "A Standard Schema validator returned malformed issues.",
       );
     }
+    if (issues) details = (issues as readonly object[]).map(issueDetail);
   } catch (error) {
     if (error instanceof StrataAnalogConfigurationError) throw error;
     throw new StrataAnalogConfigurationError(
       "Reading a Standard Schema result threw; validation results must be readable.",
     );
   }
-  if (issues) throw new StrataAnalogInputError(source, 400);
+  if (issues) throw new StrataAnalogInputError(source, 400, Object.freeze(details));
   if (!hasValue) {
     throw new StrataAnalogConfigurationError(
       "A Standard Schema validator returned a malformed result.",
     );
   }
   return output;
+}
+
+/** The path and message of one issue, detached from the validator's object, which may hold the value. */
+function issueDetail(issue: object): StrataAnalogInputIssue {
+  const path: unknown = Reflect.get(issue, "path");
+
+  return Object.freeze({
+    path: Object.freeze(Array.isArray(path) ? path.map(pathSegment) : []),
+    message: Reflect.get(issue, "message") as string,
+  });
+}
+
+/** Standard Schema allows a key, or an object holding one. */
+function pathSegment(segment: unknown): string | number {
+  const key: unknown =
+    segment !== null && typeof segment === "object" ? Reflect.get(segment, "key") : segment;
+
+  return typeof key === "number" ? key : String(key);
 }

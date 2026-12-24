@@ -1,4 +1,5 @@
-// Request body readers: raw, and bounded UTF-8 / form readers for the validated APIs. Internal.
+// Bounded request body readers, and the media type and form rules of the validated APIs. Internal.
+import { StrataAnalogConfigurationError } from "./errors.js";
 import { StrataAnalogInputError } from "./input-error.js";
 import type { NitroEvent } from "./nitro-event.js";
 import { describeValue, parseQuery } from "./records.js";
@@ -24,40 +25,8 @@ function isNodeReadable(request: object): request is NodeReadableRequest {
   );
 }
 
-export async function readEventText(event: NitroEvent): Promise<string> {
-  const request = event.web?.request;
-
-  if (request) {
-    return request.clone().text();
-  }
-
-  const requestBody = event.node?.req;
-
-  if (!requestBody) {
-    return "";
-  }
-
-  const attached = requestBody.rawBody ?? requestBody.body;
-
-  if (attached !== undefined && attached !== null) {
-    return readAttachedBody(attached);
-  }
-
-  // One decoder for the whole body: a character may be split between two chunks.
-  const decoder = new TextDecoder();
-  let text = "";
-
-  for await (const chunk of requestBody) {
-    text +=
-      typeof chunk === "string"
-        ? decoder.decode() + chunk
-        : decoder.decode(chunk, { stream: true });
-  }
-
-  return text + decoder.decode();
-}
-
-export const MAX_VALIDATED_JSON_BYTES = 1024 * 1024;
+/** The body limit of a registration that sets no `maxBodyBytes`: 1 MiB. */
+export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 const MAX_VALIDATED_FORM_FIELDS = 10_000;
 
 export function isJsonMediaType(contentType: string): boolean {
@@ -132,34 +101,69 @@ export function hasUnsupportedCharset(contentType: string): boolean {
   return value !== undefined && value !== "utf-8" && value !== "utf8";
 }
 
-export async function readEventTextBounded(event: NitroEvent, limit: number): Promise<string> {
+/**
+ * The request body as text, refused with a 413 past `limit` bytes. `strict` answers 400 for invalid
+ * UTF-8 (the validated readers); without it, invalid sequences become U+FFFD, as `Request.text()` does.
+ */
+export async function readEventText(
+  event: NitroEvent,
+  limit: number,
+  { strict }: { readonly strict: boolean },
+): Promise<string> {
+  const body = await readEventBody(event, limit);
+
+  // The runtime already decoded it. Re-encoding a well-formed string changes nothing.
+  if (typeof body === "string" && !strict) return body;
+
+  return decodeBytes(typeof body === "string" ? new TextEncoder().encode(body) : body, strict);
+}
+
+async function readEventBody(event: NitroEvent, limit: number): Promise<Uint8Array | string> {
   const request = event.web?.request;
-  if (request) return decodeBytes(await readStreamBounded(request.clone().body, limit));
+  if (request) return readStreamBounded(request.clone().body, limit);
   const nodeRequest = event.node?.req;
   if (!nodeRequest) return "";
   const attached = nodeRequest.rawBody ?? nodeRequest.body;
   if (attached !== undefined && attached !== null) {
     if (typeof attached === "string") {
-      if (attached.length > limit) throw new StrataAnalogInputError("body", 413);
-      return decodeBytes(new TextEncoder().encode(attached), limit);
+      assertWithinLimit(attached.length, limit);
+      assertWithinLimit(utf8Length(attached), limit);
+      return attached;
     }
-    if (attached instanceof Uint8Array) return decodeBytes(attached, limit);
-    if (attached instanceof ReadableStream)
-      return decodeBytes(await readStreamBounded(attached, limit));
-    throw new TypeError("Unsupported request body representation.");
+    // Includes Node's Buffer.
+    if (attached instanceof Uint8Array) {
+      assertWithinLimit(attached.byteLength, limit);
+      return attached;
+    }
+    if (attached instanceof ReadableStream) return readStreamBounded(attached, limit);
+    throw new TypeError(`Unsupported request body: ${describeValue(attached)}.`);
   }
-  if (isNodeReadable(nodeRequest)) {
-    return decodeBytes(await readNodeRequestBounded(nodeRequest, limit));
-  }
+  if (isNodeReadable(nodeRequest)) return readNodeRequestBounded(nodeRequest, limit);
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of nodeRequest) {
     const bytes = typeof chunk === "string" ? new TextEncoder().encode(chunk) : chunk;
     size += bytes.byteLength;
-    if (size > limit) throw new StrataAnalogInputError("body", 413);
+    assertWithinLimit(size, limit);
     chunks.push(bytes);
   }
-  return decodeBytes(concatenate(chunks, size));
+  return concatenate(chunks, size);
+}
+
+/** A limit that is not a positive whole number would be a silently absent one, so it is an error. */
+export function parseByteLimit(value: unknown, name: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new StrataAnalogConfigurationError(`${name} must be a positive whole number of bytes.`);
+  }
+  return value;
+}
+
+export function utf8Length(text: string): number {
+  return new TextEncoder().encode(text).byteLength;
+}
+
+export function assertWithinLimit(size: number, limit: number): void {
+  if (size > limit) throw new StrataAnalogInputError("body", 413);
 }
 
 /**
@@ -262,29 +266,10 @@ async function readStreamBounded(
   return bytes;
 }
 
-function decodeBytes(bytes: Uint8Array, limit?: number): string {
-  if (limit !== undefined && bytes.byteLength > limit)
-    throw new StrataAnalogInputError("body", 413);
+function decodeBytes(bytes: Uint8Array, strict: boolean): string {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: strict }).decode(bytes);
   } catch {
     throw new StrataAnalogInputError("body", 400);
   }
-}
-
-async function readAttachedBody(body: unknown): Promise<string> {
-  if (typeof body === "string") {
-    return body;
-  }
-
-  // Includes Node's Buffer.
-  if (body instanceof Uint8Array) {
-    return new TextDecoder().decode(body);
-  }
-
-  if (body instanceof ReadableStream) {
-    return new Response(body).text();
-  }
-
-  throw new TypeError(`Unsupported request body: ${describeValue(body)}.`);
 }

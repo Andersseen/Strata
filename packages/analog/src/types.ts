@@ -3,6 +3,7 @@ import type { HttpMethod } from "@strata-sc/core";
 
 import type { StrataAnalogApiBoundaryOptions } from "./api-boundary.js";
 import type { StrataAnalogCleanup } from "./cleanup-scope.js";
+import type { StrataAnalogInputRejectionHandler } from "./input-error.js";
 import type { NitroEvent } from "./nitro-event.js";
 import type { StrataAnalogRequestObserver } from "./request-observation.js";
 
@@ -21,6 +22,12 @@ export type StrataAnalogHeaders = Readonly<Record<string, string>>;
 
 export type StrataAnalogContext = Readonly<Record<string, unknown>>;
 
+/** Options of the body readers that take no schema. */
+export interface StrataAnalogBodyOptions {
+  /** The most bytes this call accepts, instead of the registration's `maxBodyBytes`. */
+  readonly maxBytes?: number;
+}
+
 export interface StrataAnalogRequest {
   readonly method: string;
   readonly path: string;
@@ -36,9 +43,9 @@ export interface StrataAnalogRequest {
    * or authorization value, and never derived from request data.
    */
   readonly correlationId?: string;
-  readBody: () => Promise<unknown>;
-  readText: () => Promise<string>;
-  readJson: <T = unknown>() => Promise<T>;
+  readBody: (options?: StrataAnalogBodyOptions) => Promise<unknown>;
+  readText: (options?: StrataAnalogBodyOptions) => Promise<string>;
+  readJson: <T = unknown>(options?: StrataAnalogBodyOptions) => Promise<T>;
   validateParams: <Schema extends StandardSchemaV1>(
     schema: Schema,
   ) => Promise<StandardSchemaV1.InferOutput<Schema>>;
@@ -217,6 +224,18 @@ export interface RegisterControllersOptions<
    * response, and no incoming value is ever used as the identifier.
    */
   readonly requestCorrelation?: boolean;
+  /**
+   * The most bytes any body reader accepts, validated or not; a longer body answers 413 without
+   * being buffered. Defaults to 1 MiB. `readText()`, `readJson()` and `readBody()` take a `maxBytes`
+   * of their own for a route that needs another limit.
+   */
+  readonly maxBodyBytes?: number;
+  /**
+   * Opt-in: receives the detail of each input Strata refuses with 400, 413 or 415, to log it or to
+   * answer it. Without it the detail is discarded and the response stays generic. It runs after the
+   * invocation's cleanups and is awaited; if it throws, the generic response is sent.
+   */
+  readonly onInputRejected?: StrataAnalogInputRejectionHandler;
 }
 
 /** Nitro 2's lowercase router method names. */
