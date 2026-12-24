@@ -236,7 +236,7 @@ reading it. Registering a directive or a non-component fails the build where Ang
 selector, a plain class, two components on one selector); a registered directive builds and is refused when the
 browser reflects it. After upgrading an installed package, rebuild; in dev, restart Vite (clean the cache or run
 `vite --force` if you edited an installed file in place). See the
-[installed-island qualification](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-installed-island-qualification.md).
+[installed-island qualification](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-installed-island-qualification.md).
 
 This package-reference path is experimental and qualified only for the dependency tuple and package
 shape listed under [Compatibility](#compatibility). It does not promise support for arbitrary Angular
@@ -280,7 +280,7 @@ The repository's gates run production builds on Nitro `node-server` and local wo
 in Chromium, covering the graph split, hydration, navigation, failure and rollback, deployment
 skew, `@defer` in islands, the server-only firewall, data confidentiality with positive controls,
 the dev server, and a packed tarball installed outside the workspace. Reports are in the
-repository under `docs/research/`. Nothing here claims Safari, assistive technology or a particular
+repository under `docs/archive/research/`. Nothing here claims Safari, assistive technology or a particular
 hosted deployment.
 
 ## Entries
@@ -506,7 +506,7 @@ turn it into an error response, so the failure is stopped at build time instead:
 The gate covers modules that pass through Vite. Third-party Angular packages that Nitro traces into its server
 output without Vite bundling them are not checked (they are not evaluated unless imported), and a production build
 with Analog's `jit: true` option is outside this contract. See
-[the evidence](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-ssr-integrity-v07.md).
+[the evidence](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-ssr-integrity-v07.md).
 
 ## Client boundary protocol
 
@@ -779,7 +779,7 @@ environments: { ssr: { define: { ngServerMode: "true" } } },
 ```
 
 Without it, SSR renders the placeholder and runs `on viewport` on the server. Details, the measured
-unsupported shapes and limitations: `docs/research/server-component-defer-poc.md`.
+unsupported shapes and limitations: `docs/archive/research/server-component-defer-poc.md`.
 
 ## Server-only modules
 
@@ -914,8 +914,8 @@ as its message only: no code frame, source or stack. The optimizer cache is keye
 by package contents. Editing `node_modules` in place is not a supported workflow: an entry the app
 imports directly is re-read and refused, but a module behind an ordinary import stays in the stale
 chunk until `vite --force` or a cold cache. Packages that leak without asserting remain undetected
-([optimizer report](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-optimized-dependency-firewall-v09.md),
-[package graph report](https://github.com/Andersseen/Strata/blob/main/docs/research/installed-package-graph-hardening.md)).
+([optimizer report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-optimized-dependency-firewall-v09.md),
+[package graph report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/installed-package-graph-hardening.md)).
 
 Recipe (server-only repository → Server Component → public DTO → island): see
 [Server-only recipe](#server-only-recipe).
@@ -1056,15 +1056,15 @@ component modules from being re-evaluated in the SSR module runner for any compo
 without Strata: Server Component dev is qualified with the default only; the `liveReload: true`
 run in the gate covers client-island HMR coexistence. The graph refresh costs a few milliseconds
 (median 7 ms on the Analog fixture, 4 ms on Relay, 2 ms on the website), a full scan with no
-incremental state. Report: `docs/research/server-component-dev-hmr.md`.
+incremental state. Report: `docs/archive/research/server-component-dev-hmr.md`.
 
 ## Failure and recovery
 
 Qualified for **buffered SSR + document navigation + `[strataClient]` hydration**, on Nitro `node-server`
 and local workerd (`pnpm test:server-component-failures`,
-[report](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-failure-recovery.md)). The separate
+[report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-failure-recovery.md)). The separate
 `pnpm test:server-component-ssr-response` gate qualifies one consumer-owned expected-service
-recovery pattern on the same runtimes ([report](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-ssr-response.md)).
+recovery pattern on the same runtimes ([report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-ssr-response.md)).
 The cases below describe the package contract and its failure boundaries:
 
 | Case                          | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -1088,7 +1088,7 @@ The 0.13.0 browser qualification adds a real unknown-reference refusal through t
 on Chromium with Nitro Node and local workerd. It confirms one `reference` error and observer event,
 no island creation, preserved SSR nodes and interactive sibling hosts. This is fixture evidence for
 that negative case, not a browser compatibility guarantee or a completed M4 qualification; details
-and remaining gaps are in the [browser integrity report](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-browser-integrity-v014.md).
+and remaining gaps are in the [browser integrity report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-browser-integrity-v014.md).
 
 **Optional host observations.** An application can observe the terminal result of each host transaction
 without replacing `ErrorHandler`:
@@ -1141,7 +1141,7 @@ without the opt-in contract below, unexpected Angular render errors remain the H
 
 ### Opt-in SSR failure contract (`/ssr`)
 
-Experimental, **opt-in**, buffered SSR only ([report](https://github.com/Andersseen/Strata/blob/main/docs/research/ssr-failure-contract.md)).
+Experimental, **opt-in**, buffered SSR only ([report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/ssr-failure-contract.md)).
 Angular buffers a server render: the whole document exists before Analog writes a byte. The `/ssr`
 entry uses that window. Two public seams, both required:
 
@@ -1344,7 +1344,7 @@ user's own document per window, no different from the user pressing reload.
 Qualification: `pnpm test:server-component-deployment-skew` builds releases A and B (and a no-identity
 release) of an external consumer from the packed tarball, serves a document of one with the script of
 another, and runs the matrix on Nitro Node and local workerd (not a deployed Pages project). Report:
-[docs/research/server-component-deployment-skew-v08.md](https://github.com/Andersseen/Strata/blob/main/docs/research/server-component-deployment-skew-v08.md).
+[docs/archive/research/server-component-deployment-skew-v08.md](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/server-component-deployment-skew-v08.md).
 
 ## Security
 
@@ -1390,10 +1390,10 @@ original error, because that is the operator's surface; redact it in your loggin
 Not covered, and not claimed: production authentication, sessions, authorization APIs, tenant or
 cache isolation, origin/CSRF rules, or a general request-scoped data API. A fixture-only synthetic
 authorization qualification now exists at
-`docs/research/server-component-authorization-isolation.md` and is exercised by
+`docs/archive/research/server-component-authorization-isolation.md` and is exercised by
 `pnpm test:server-component-authorization`; it does not add a package API or change these limits.
 The synthetic `REQUEST_CONTEXT` and service-isolation evidence is recorded in
-`docs/research/server-component-request-isolation.md`. The dev server's confidentiality beyond the
+`docs/archive/research/server-component-request-isolation.md`. The dev server's confidentiality beyond the
 live firewall (see [Dev server](#dev-server-vite)), a real deployment, and secrets in logs or
 third-party error reporters remain open. This is not a claim of complete application security.
 Module-level state shared between Angular SSR and Nitro (`processSingleton` in Relay) is a

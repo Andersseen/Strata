@@ -25,7 +25,7 @@ import { check, finish, section } from "./lib/harness.ts";
  * `pnpm test:server-component-optimized-deps`: the server-only firewall
  * against the dependency optimizer of Vite's dev server and against
  * production builds, with REAL installed packages
- * (docs/research/server-component-optimized-dependency-firewall-v09.md).
+ * (docs/archive/research/server-component-optimized-dependency-firewall-v09.md).
  *
  * `@acme/server-kit` (tests/server-component-optimized-deps/kit) and the
  * plugin package are packed and installed with npm into a directory OUTSIDE
@@ -39,7 +39,7 @@ import { check, finish, section } from "./lib/harness.ts";
  * markers exist and are served when the firewall is off.
  *
  * It also qualifies the package graph itself
- * (docs/research/installed-package-graph-hardening.md): re-export forms, cycles,
+ * (docs/archive/research/installed-package-graph-hardening.md): re-export forms, cycles,
  * an Angular Package Format layout, and the access that never parses a module
  * (`?raw`, `?url`, workers, `new URL`), each with its firewall-off exposure.
  */

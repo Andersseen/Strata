@@ -17,7 +17,7 @@ import { defineConfig } from "vite";
 // `tslib`'s `__decorate` (`importHelpers`), and Nitro's trace of `tslib` ships
 // only `tslib.es6.mjs` while Node resolves `modules/index.js`, so SSR of that
 // page fails at runtime unless `tslib` is bundled into the SSR output.
-// See docs/research/server-component-graph-poc.md.
+// See docs/archive/research/server-component-graph-poc.md.
 export default defineConfig(() => ({
   build: {
     target: ["es2020"],
@@ -39,7 +39,7 @@ export default defineConfig(() => ({
   // `core.mjs`; Angular 22 keeps the defer runtime in `_debug_node-chunk.mjs`.
   // Without this, SSR treats hydrate triggers as browser triggers: it renders
   // every `@defer (hydrate …)` placeholder and runs `on viewport` on the
-  // server. See docs/research/server-component-defer-poc.md.
+  // server. See docs/archive/research/server-component-defer-poc.md.
   environments: { ssr: { define: { ngServerMode: "true" } } },
   plugins: [
     strataServerComponents({
@@ -58,7 +58,7 @@ export default defineConfig(() => ({
         timing: false,
         // A zoneless app has no `zone.js`, but the generated server-function module imports
         // `zone.js/node`; Node leaves it external and tree-shakes it, the Cloudflare preset
-        // cannot. See docs/research/analog-stream-lifecycle-v07.md.
+        // cannot. See docs/archive/research/analog-stream-lifecycle-v07.md.
         ...(process.env["BUILD_PRESET"] === "cloudflare-pages"
           ? {
               alias: {

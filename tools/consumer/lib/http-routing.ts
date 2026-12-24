@@ -1,6 +1,6 @@
 /**
  * Shared, dependency-free HTTP assertions for the routing and API boundary contract
- * (docs/research/analog-http-routing-v06.md). Every `expect*` returns `undefined`
+ * (docs/archive/research/analog-http-routing-v06.md). Every `expect*` returns `undefined`
  * when satisfied, otherwise the reason it is not, so a negative control can prove
  * each one fails for its own reason.
  */

@@ -6,7 +6,7 @@ import { DevRootServerComponent } from "../server-component-dev/dev-root.server-
 
 /**
  * The page of `pnpm test:server-component-dev`: the dev server's graph
- * regeneration and reload semantics (docs/research/server-component-dev-hmr.md).
+ * regeneration and reload semantics (docs/archive/research/server-component-dev-hmr.md).
  * The gate edits the files under `server-component-dev/` while `vite` runs and
  * restores them byte for byte.
  */

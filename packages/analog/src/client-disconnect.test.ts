@@ -22,7 +22,7 @@ import type { StrataAnalogGuard, StrataAnalogRequest } from "./types.js";
  *   repeat anything. Every stage runs to completion, cleanups run exactly once and last registered
  *   first, Strata leaves no listener behind, and the server keeps answering. The one thing a
  *   disconnect ends is a `streamResponse()` body, whose producer stops at its next `yield`;
- * - the evidence behind it (docs/research/rc1-final-product-stabilization.md): of the events Node
+ * - the evidence behind it (docs/archive/research/rc1-final-product-stabilization.md): of the events Node
  *   offers, only `res` closing before it finished identifies a disconnect. The request's own
  *   `close` also fires when a body was simply read to its end, so it cannot be the signal.
  */

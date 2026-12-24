@@ -31,7 +31,7 @@ export interface DirectLoadResult {
   readonly browser: BrowserObservation;
 }
 
-/** A complete fixture document (docs/research/server-component-ssr-integrity-v07.md). */
+/** A complete fixture document (docs/archive/research/server-component-ssr-integrity-v07.md). */
 const FIXTURE_PAGE: SsrExpectation = {
   content: {
     "server heading": "<h1>Product 42</h1>",

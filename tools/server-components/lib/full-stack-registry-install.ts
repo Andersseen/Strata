@@ -474,7 +474,7 @@ export class NotAvailable extends Error {
 export const registryMode = (): boolean => process.argv.includes("--registry");
 
 // ---------------------------------------------------------------------------
-// FRESH INSTALL vs FROZEN CANDIDATE (docs/research/m5-production-qualification.md)
+// FRESH INSTALL vs FROZEN CANDIDATE (docs/archive/research/m5-production-qualification.md)
 
 /** `--frozen`: reinstall a captured candidate with `npm ci` (implies `--registry`). */
 export const frozenMode = (): boolean => process.argv.includes("--frozen");

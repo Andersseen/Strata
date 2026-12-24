@@ -68,7 +68,7 @@ export default defineNitroPlugin((nitroApp) => {
   registerControllers(nitroApp.router, [HttpContractController], {
     interceptors: [interceptController],
   });
-  // HTTP streaming lifecycle (docs/research/analog-stream-lifecycle-v07.md): each request
+  // HTTP streaming lifecycle (docs/archive/research/analog-stream-lifecycle-v07.md): each request
   // opens its own reader and `streamResponse()` keeps it open until the body ends.
   registerControllers(nitroApp.router, [StreamingController], {
     controllerFactory: (Controller, { request, onCleanup }) =>
@@ -80,7 +80,7 @@ export default defineNitroPlugin((nitroApp) => {
     guards: [streamingGuard],
     interceptors: [streamingInterceptor],
   });
-  // Opt-in request correlation (docs/research/analog-request-correlation-v012.md).
+  // Opt-in request correlation (docs/archive/research/analog-request-correlation-v012.md).
   registerControllers(nitroApp.router, [CorrelatedController], {
     requestCorrelation: true,
     guards: [

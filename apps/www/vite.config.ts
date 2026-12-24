@@ -27,7 +27,7 @@ const cloudflareOutput =
 // TypeScript emit tslib's `__decorate` (`importHelpers`). Nitro's trace of an
 // external `tslib` ships only `tslib.es6.mjs` while Node resolves
 // `modules/index.js`, so SSR fails at runtime unless tslib is bundled.
-// See docs/research/server-component-graph-poc.md.
+// See docs/archive/research/server-component-graph-poc.md.
 //
 // The plugin is off (its plain-SSR control mode) under Vitest, where jsdom unit
 // tests render the real Server Component in JIT, and for

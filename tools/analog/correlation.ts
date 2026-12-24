@@ -19,7 +19,7 @@ import type { Runtime } from "./lib/streaming.ts";
 
 /**
  * `pnpm test:analog-correlation`: `requestCorrelation` of `@strata-sc/analog`
- * on the real fixture (docs/research/analog-request-correlation-v012.md).
+ * on the real fixture (docs/archive/research/analog-request-correlation-v012.md).
  *
  *   1. Node production server (Nitro `node-server`)
  *   2. Vite dev server (Analog development mode)

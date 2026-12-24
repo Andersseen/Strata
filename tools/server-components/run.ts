@@ -24,7 +24,7 @@ import type { GraphSize } from "./lib/harness.ts";
 
 /**
  * `pnpm test:server-components`: the server-component graph PoC
- * (docs/research/server-component-graph-poc.md), end to end against the
+ * (docs/archive/research/server-component-graph-poc.md), end to end against the
  * Analog fixture's production build.
  *
  *   1. control build: plugin off, i.e. plain SSR; server markers MUST leak

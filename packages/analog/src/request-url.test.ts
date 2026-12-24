@@ -22,7 +22,7 @@ import type {
 } from "./types.js";
 
 /**
- * S-1 (docs/research/pre-rc0-consolidation.md): what `request.url` may be trusted for.
+ * S-1 (docs/archive/research/pre-rc0-consolidation.md): what `request.url` may be trusted for.
  *
  * Real `node:http` and `node:https` servers with H3 v1's `toNodeListener`, the listener Nitro's
  * node-server preset mounts, and raw sockets where a request must say something no HTTP client

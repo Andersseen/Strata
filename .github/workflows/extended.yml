@@ -1,44 +1,30 @@
 name: Extended checks
 
 # The slow, noisy or externally-dependent suites that must not gate or slow every pull request:
-#   performance  four-arm full-stack bundle/latency baseline (docs/research/full-stack-performance-baseline.md),
-#                optionally also the three-island scaling profile on the SAME runner
-#                (docs/research/full-stack-performance-scaling.md)
-#   performance-scaling  the controller/provider scaling profile (three islands, eight controllers, mixed
-#                failure burst, cleanup and keep-alive-after-413 checks; docs/research/m5-production-qualification.md)
 #   registry     the PUBLISHED @strata-sc/server-components from npm, built for Cloudflare Pages, local workerd;
 #                the published core + analog + server-components full-stack tuple (fresh install: ecosystem
-#                drift) and the committed FROZEN candidate (npm ci of tests/full-stack-candidate: reproduction);
-#                A/B upgrade and rollback with the local deployment rehearsal
+#                drift) and the committed FROZEN candidate (npm ci of tests/full-stack-candidate: reproduction)
 #   types        the H3 consumer type-closure experiment (SPEC-002; its expected verdict is "upstream-blocked")
 #   integrity    the packed Server Components consumer with many independent rebuilds, each followed by
-#                cold-start overlapping first requests (docs/research/server-component-ssr-integrity-v07.md)
+#                cold-start overlapping first requests (docs/archive/research/server-component-ssr-integrity-v07.md)
 #   adversarial  three independently packed, installed, source-mutated full-stack consumers
-#   rc0          the RC0 qualification (docs/research/rc0-production-qualification.md): the production
-#                Nitro node-server process for the source-packed and the frozen published candidate
-#                (hosted PRODUCTION-PROCESS evidence, not a deployment), the duplicated-install arms of
-#                the /ssr contract, and the RC readiness report with its non-publishing rehearsal
-#   production   the persistent Node recipe rehearsed on the frozen RC (releases, supervisor, local TLS edge,
-#                crash, upgrade and rollback with open tabs; REHEARSAL, not a deployment) and the Angular
-#                compatibility lane: the published RC built with the workspace's Angular (not RC evidence)
-#                (docs/research/real-application-production-readiness.md)
+#   rc0          the production Nitro node-server process for the source-packed and the frozen published
+#                candidate (production-process evidence, not a deployment), the duplicated-install arms of
+#                the /ssr contract, and the rehearsal of the release artifact transfer
+#   production   the Angular compatibility lane: the published RC built with the workspace's Angular
+#   runtime      @defer, the dependency optimizer, SSR response, authorization, and the Analog headers,
+#                forms, correlation and observability suites
 #
 # Qualification lanes (`pnpm release:lanes`, job `lanes`) decide which artifacts each job may use:
 #   current source-packed   packed from this commit; always runs
 #   current published       the manifest version from npm; NOT AVAILABLE until it is published
 #   current frozen          tests/full-stack-candidate, only when it is a capture of the manifest version
-#   historical published    the published tuple the RC ledger records, run by the ledger's own harness
-#                           commit with that commit's lockfile and tools (immutable RC evidence)
 # A lane that is NOT AVAILABLE is reported in the `lanes` summary and its jobs are skipped: never green
-# by substitution, and the release gate (`pnpm release:rc:check`) still requires the evidence.
+# by substitution.
 #
-# - Weekly (Monday 04:00 UTC) runs all suites; `workflow_dispatch` runs one or all with custom workload.
+# - Weekly (Monday 04:00 UTC) runs all suites; `workflow_dispatch` runs one or all.
 # - No deployment, no npm publication, no Cloudflare secrets, no write to any external service
 #   (`permissions: contents: read`; no `secrets.*` is referenced).
-# - The performance jobs assert correctness and two deterministic browser-size budgets (controllers add
-#   0 B; Server Components overhead <= 5 KiB gzip; byte-identical across builds and platforms). There is
-#   deliberately NO latency gate and no server-size gate: hosted runners are noisy and server size
-#   depends on application shape. The JSON report is evidence.
 on:
   schedule:
     - cron: "0 4 * * 1"
@@ -48,44 +34,7 @@ on:
         description: Which suite to run
         type: choice
         default: all
-        options:
-          [
-            all,
-            performance,
-            performance-scaling,
-            performance-islands,
-            registry,
-            types,
-            integrity,
-            adversarial,
-            rc0,
-            production,
-          ]
-      islands:
-        description: "Performance: island profile. one (default, the PR #86 baseline), three, or both (same job and runner, then a comparison)"
-        type: choice
-        default: one
-        options: [one, three, both]
-      reps:
-        description: "Performance: repetitions per arm and runtime (default 3)"
-        type: string
-        default: "3"
-      build_reps:
-        description: "Performance: fresh builds per arm and preset (default 3)"
-        type: string
-        default: "3"
-      requests:
-        description: "Performance: measured requests per target and mode (default 200)"
-        type: string
-        default: "200"
-      warmup:
-        description: "Performance: warm-up requests per target (default 50)"
-        type: string
-        default: "50"
-      concurrency:
-        description: "Performance: in-flight requests in the concurrent mode (default 8)"
-        type: string
-        default: "8"
+        options: [all, registry, types, integrity, adversarial, rc0, production, runtime]
 
 permissions:
   contents: read
@@ -102,9 +51,6 @@ jobs:
     outputs:
       current_published: ${{ steps.plan.outputs.current_published }}
       current_frozen: ${{ steps.plan.outputs.current_frozen }}
-      historical: ${{ steps.plan.outputs.historical }}
-      historical_harness: ${{ steps.plan.outputs.historical_harness }}
-      historical_version: ${{ steps.plan.outputs.historical_version }}
       latest_published: ${{ steps.plan.outputs.latest_published }}
     steps:
       - name: Checkout
@@ -117,8 +63,8 @@ jobs:
         with:
           node-version: 22
 
-      # Reads the manifests, npm, the RC ledger, the frozen capture and the lockfile. Fails on
-      # inconsistent inputs (a wrong framework tuple, a broken historical binding), never on NOT AVAILABLE.
+      # Reads the manifests, npm, the frozen capture and the lockfile. Fails on
+      # inconsistent inputs (a wrong framework tuple, a capture of unpublished versions), never on NOT AVAILABLE.
       - name: Plan the lanes
         id: plan
         run: node --experimental-strip-types tools/release/qualification-lanes.ts
@@ -155,7 +101,6 @@ jobs:
           retention-days: 30
 
   # The frozen capture of the manifest version, once it is published and captured (current lane).
-  # While the capture is of an earlier published candidate, that candidate runs in `historical-rc`.
   node-production-frozen:
     name: Node production process (frozen candidate, Nitro node-server, hosted Linux)
     needs: lanes
@@ -185,82 +130,6 @@ jobs:
         with:
           name: node-production-frozen-evidence
           path: ${{ env.STRATA_NODE_PRODUCTION_OUT }}
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The published candidate the RC ledger records, qualified again by the exact harness commit that
-  # qualified it: that commit's workflow inputs, lockfile, fixture and tools. Nothing of this
-  # commit's source or toolchain is used, so it stays valid while the current source moves on.
-  historical-rc:
-    name: Historical published candidate (${{ needs.lanes.outputs.historical_version }}, its own harness)
-    needs: lanes
-    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry' || inputs.suite == 'rc0') && needs.lanes.outputs.historical == 'RUN'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout the recorded harness
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.lanes.outputs.historical_harness }}
-          persist-credentials: false
-
-      - name: Require the recorded commit
-        env:
-          HARNESS: ${{ needs.lanes.outputs.historical_harness }}
-        run: test "$(git rev-parse HEAD)" = "$HARNESS"
-
-      - uses: ./.github/actions/setup
-        with:
-          build: packages
-          playwright: "true"
-
-      - name: Diagnostics directory
-        run: echo "STRATA_DIAGNOSTICS_DIR=$RUNNER_TEMP/strata-diagnostics" >> "$GITHUB_ENV"
-
-      - name: Frozen candidate consumer (historical)
-        run: pnpm test:full-stack-frozen-candidate
-
-      - name: Node production process, frozen (historical)
-        run: pnpm test:node-production:frozen
-
-      - name: Upload failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: historical-rc-diagnostics
-          path: ${{ runner.temp }}/strata-diagnostics
-          if-no-files-found: ignore
-          retention-days: 14
-
-  persistent-node:
-    name: Persistent Node rehearsal (frozen RC, supervisor + local TLS edge, hosted Linux)
-    needs: lanes
-    if: (github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'production') && needs.lanes.outputs.current_frozen == 'RUN'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          build: packages
-          playwright: "true"
-
-      - name: Evidence file
-        run: echo "STRATA_PERSISTENT_NODE_OUT=$RUNNER_TEMP/persistent-node.json" >> "$GITHUB_ENV"
-
-      - name: Releases, restart, upgrade and rollback behind TLS
-        run: pnpm test:persistent-node
-
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: persistent-node-evidence
-          path: ${{ env.STRATA_PERSISTENT_NODE_OUT }}
           if-no-files-found: ignore
           retention-days: 30
 
@@ -310,34 +179,6 @@ jobs:
 
       - name: Duplicated installed-package consumers
         run: pnpm test:server-component-ssr-duplicate-install
-
-  rc-readiness:
-    name: RC readiness report and non-publishing prerelease rehearsal
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      # Full history: Changesets hangs deepening a shallow clone that has no remote.
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      # The rehearsal packs and installs the versioned tuple.
-      - uses: ./.github/actions/setup
-        with:
-          build: packages
-
-      # NO-GO is a state, not an error: --report prints it and fails only on a broken rehearsal. This
-      # job is the evidence of the rehearsal and of nothing else: a green run never authorizes a
-      # release. Only `pnpm release:rc:check` does, and pipefail keeps the rehearsal's exit status.
-      - name: RC readiness (report only, not an authorization)
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -o pipefail
-          pnpm release:rc:rehearse | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The transfer release.yml relies on, with the same pinned actions and the same commands, and nothing
   # that can publish: no credential, no registry write, no `changeset publish`. The tree is versioned
@@ -462,39 +303,6 @@ jobs:
           ' "$RUNNER_TEMP/control"
           refused "$RUNNER_TEMP/control" "a manifest from another run"
 
-  # Same suites as the RC report, in its own job so a GitHub or npm read failure here can never fail
-  # the RC rehearsal job that RC evidence binds. Read-only, no build, no credential beyond reading.
-  ga-readiness:
-    name: GA readiness report (not an authorization)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'rc0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      actions: read
-      contents: read
-      deployments: read
-      pull-requests: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-
-      # NO-GO is the expected state until every criterion of RELEASE-1.0.md is proven: --report exits 0
-      # on it and fails only when the gate itself breaks. Only Release's publishing check authorizes.
-      - name: GA readiness (report only, not an authorization)
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -o pipefail
-          node --experimental-strip-types tools/ga/ga-readiness.ts --report | tee -a "$GITHUB_STEP_SUMMARY"
-
   adversarial:
     name: Full-stack source-mutated security qualification (Node + workerd + Chromium)
     if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'adversarial'
@@ -532,210 +340,6 @@ jobs:
             /tmp/strata-full-stack-consumer-*/consumer/dist
           if-no-files-found: ignore
           retention-days: 14
-
-  performance:
-    name: Full-stack performance baseline (Node + local workerd)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'performance'
-    runs-on: ubuntu-latest
-    # One profile fits comfortably; `both` runs the benchmark twice in this single job.
-    timeout-minutes: 100
-    env:
-      STRATA_PERF_REPS: ${{ inputs.reps || '3' }}
-      STRATA_PERF_BUILD_REPS: ${{ inputs.build_reps || '3' }}
-      STRATA_PERF_REQUESTS: ${{ inputs.requests || '200' }}
-      STRATA_PERF_WARMUP: ${{ inputs.warmup || '50' }}
-      STRATA_PERF_CONCURRENCY: ${{ inputs.concurrency || '8' }}
-      PROFILE: ${{ inputs.islands || 'one' }}
-    steps:
-      # Full history: the report records `git merge-base HEAD origin/main` as its starting SHA, which a
-      # shallow clone cannot resolve.
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup
-        with:
-          build: "false"
-          playwright: "true"
-
-      # `runner.*` is not available in job-level env, so the evidence directory is set here.
-      - name: Evidence directory
-        run: echo "EVIDENCE=$RUNNER_TEMP/full-stack-performance-evidence" >> "$GITHUB_ENV"
-
-      # Quoted: unquoted, YAML reads ` #86 baseline)` as a comment and the step is named "Measure one
-      # island (PR", which the RC gate (tools/release/lib/rc-catalog.ts) can never match.
-      - name: "Measure one island (PR #86 baseline)"
-        if: env.PROFILE == 'one' || env.PROFILE == 'both'
-        run: pnpm test:full-stack-performance
-        env:
-          STRATA_PERF_ISLANDS: "1"
-          STRATA_PERF_OUT: ${{ env.EVIDENCE }}/one-island
-
-      - name: Measure three islands
-        if: ${{ !cancelled() && (env.PROFILE == 'three' || env.PROFILE == 'both') }}
-        run: pnpm test:full-stack-performance
-        env:
-          STRATA_PERF_ISLANDS: "3"
-          STRATA_PERF_OUT: ${{ env.EVIDENCE }}/three-island
-
-      # Refuses an incomparable pair (tuple, packages, compression, presets, arms, correctness).
-      # It reports the candidate budgets; it never fails on a size or latency value.
-      - name: Compare one and three islands
-        if: ${{ !cancelled() && env.PROFILE == 'both' }}
-        run: >
-          pnpm test:full-stack-performance:compare
-          "$EVIDENCE/one-island/report.json" "$EVIDENCE/three-island/report.json" "$EVIDENCE"
-
-      - name: Summary and redacted environment
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p "$EVIDENCE"
-          {
-            echo "run_id=$GITHUB_RUN_ID"
-            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo "sha=$GITHUB_SHA"
-            echo "ref=$GITHUB_REF_NAME"
-            echo "event=$GITHUB_EVENT_NAME"
-            echo "profile=$PROFILE"
-            echo "runner_os=$RUNNER_OS"
-            echo "runner_arch=$RUNNER_ARCH"
-            echo "runner_image=${ImageOS:-unknown} ${ImageVersion:-unknown}"
-            echo "cpus=$(nproc)"
-            echo "cpu_model=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs)"
-            echo "memory_kib=$(awk '/MemTotal/ {print $2}' /proc/meminfo)"
-            echo "node=$(node --version)"
-            echo "pnpm=$(pnpm --version)"
-          } > "$EVIDENCE/environment.txt"
-          for summary in "$EVIDENCE"/*/summary.md "$EVIDENCE"/comparison.md; do
-            [ -f "$summary" ] && { echo "### $(basename "$(dirname "$summary")")/$(basename "$summary")"; cat "$summary"; } >> "$GITHUB_STEP_SUMMARY"
-          done
-          exit 0
-
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: full-stack-performance-evidence
-          path: ${{ env.EVIDENCE }}
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The larger island profiles of PR #234 (8, 32 and 128 independent islands; 128 is the per-host
-  # boundary limit, unchanged) on hosted Linux. Dispatch-only (`suite: performance-islands`): not part
-  # of `all` or the weekly schedule, so neither gets more expensive, and the catalog-bound one- and
-  # three-island job above is untouched. One runner per profile; correctness (four arms, Node + LOCAL
-  # workerd, local and installed-library islands, independent interactions, exactly-once effects,
-  # replay, DOM identity, cross-instance negative controls, destroy/cleanup) fails the job, sizes and
-  # latencies are evidence only. LOCAL workerd is `wrangler pages dev`, never a deployed Cloudflare
-  # measurement.
-  performance-islands:
-    name: Full-stack performance, ${{ matrix.islands }} islands (Node + local workerd)
-    if: github.event_name == 'workflow_dispatch' && inputs.suite == 'performance-islands'
-    runs-on: ubuntu-latest
-    timeout-minutes: 100
-    strategy:
-      fail-fast: false
-      matrix:
-        islands: [8, 32, 128]
-    env:
-      STRATA_PERF_REPS: ${{ inputs.reps || '3' }}
-      STRATA_PERF_BUILD_REPS: ${{ inputs.build_reps || '3' }}
-      STRATA_PERF_REQUESTS: ${{ inputs.requests || '200' }}
-      STRATA_PERF_WARMUP: ${{ inputs.warmup || '50' }}
-      STRATA_PERF_CONCURRENCY: ${{ inputs.concurrency || '8' }}
-      STRATA_PERF_ISLANDS: ${{ matrix.islands }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup
-        with:
-          build: "false"
-          playwright: "true"
-
-      - name: Evidence directory
-        run: echo "STRATA_PERF_OUT=$RUNNER_TEMP/full-stack-performance-islands-${{ matrix.islands }}" >> "$GITHUB_ENV"
-
-      - name: Measure the island profile
-        run: pnpm test:full-stack-performance
-
-      - name: Summary and redacted environment
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p "$STRATA_PERF_OUT"
-          {
-            echo "run_id=$GITHUB_RUN_ID"
-            echo "sha=$GITHUB_SHA"
-            echo "islands=$STRATA_PERF_ISLANDS"
-            echo "runner_image=${ImageOS:-unknown} ${ImageVersion:-unknown}"
-            echo "cpus=$(nproc)"
-            echo "node=$(node --version)"
-          } > "$STRATA_PERF_OUT/environment.txt"
-          [ -f "$STRATA_PERF_OUT/summary.md" ] && cat "$STRATA_PERF_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
-          exit 0
-
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: full-stack-performance-islands-${{ matrix.islands }}-evidence
-          path: ${{ env.STRATA_PERF_OUT }}
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The controller/provider scaling profile: same four arms, plus eight controllers (or 32 equivalent
-  # native routes), a bounded mixed failure burst, ledger cleanup and keep-alive after 413. Correctness
-  # fails the job; sizes and latencies are evidence only (no threshold on a hosted runner).
-  performance-scaling:
-    name: Full-stack performance, controller scaling profile (Node + local workerd)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'performance-scaling'
-    runs-on: ubuntu-latest
-    timeout-minutes: 100
-    env:
-      STRATA_PERF_REPS: ${{ inputs.reps || '3' }}
-      STRATA_PERF_BUILD_REPS: ${{ inputs.build_reps || '3' }}
-      STRATA_PERF_REQUESTS: ${{ inputs.requests || '200' }}
-      STRATA_PERF_WARMUP: ${{ inputs.warmup || '50' }}
-      STRATA_PERF_CONCURRENCY: ${{ inputs.concurrency || '8' }}
-      STRATA_PERF_ISLANDS: "3"
-      STRATA_PERF_CONTROLLERS: "8"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup
-        with:
-          build: "false"
-          playwright: "true"
-
-      - name: Evidence directory
-        run: echo "STRATA_PERF_OUT=$RUNNER_TEMP/full-stack-performance-scaling" >> "$GITHUB_ENV"
-
-      - name: Measure three islands and eight controllers
-        run: pnpm test:full-stack-performance
-
-      - name: Summary
-        if: ${{ !cancelled() }}
-        run: |
-          [ -f "$STRATA_PERF_OUT/summary.md" ] && cat "$STRATA_PERF_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
-          exit 0
-
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: full-stack-performance-scaling-evidence
-          path: ${{ env.STRATA_PERF_OUT }}
-          if-no-files-found: ignore
-          retention-days: 30
 
   registry:
     name: Published package on Cloudflare Pages (build + local workerd rehearsal)
@@ -852,27 +456,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  registry-upgrade-rollback:
-    name: Published A/B upgrade and rollback (Node + local workerd + deployment rehearsal, no deployment)
-    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'registry'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          build: "false"
-          playwright: "true"
-
-      # Installs two exact published tuples from npm into two external consumers (override with
-      # STRATA_UPGRADE_{A,B}_{CORE,ANALOG,SERVER_COMPONENTS}_VERSION). No account, no secret, no deployment.
-      - name: Published A/B upgrade and rollback
-        run: pnpm test:full-stack-registry-upgrade-rollback
-
   types:
     name: Consumer type-closure experiment (SPEC-002)
     if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'types'
@@ -921,3 +504,91 @@ jobs:
           path: ${{ runner.temp }}/strata-diagnostics
           if-no-files-found: ignore
           retention-days: 30
+
+  # Suites that ran on every pull request until the pipeline was reduced. They share one fixture app,
+  # so each job runs its own in sequence.
+  runtime-server-components:
+    name: Server Component runtime (@defer, dependency optimizer, SSR response, authorization)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'runtime'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STRATA_KEEP_CONSUMER: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Diagnostics directory
+        run: echo "STRATA_DIAGNOSTICS_DIR=$RUNNER_TEMP/strata-diagnostics" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/setup
+        with:
+          build: packages
+          playwright: "true"
+
+      # Angular-owned @defer inside client islands; @defer in a server-owned template fails the build.
+      - name: Server Components + Angular @defer (incremental hydration, lazy chunks)
+        run: pnpm test:server-component-defer
+
+      # Packed, externally installed npm packages through Vite's dependency optimizer and production
+      # builds: server-only package modules, barrels and dynamic imports are refused with the Strata
+      # diagnostic and never served; private markers are scanned in assets and source maps.
+      - name: Server-only modules vs the dependency optimizer (installed packages)
+        run: pnpm test:server-component-optimized-deps
+
+      # Consumer-owned expected-service recovery can set a response status through Analog's public
+      # per-request response token. Unexpected render failures stay a separate HTTP-200 limitation control.
+      - name: Server Component SSR response and recovery (Node + workerd)
+        run: pnpm test:server-component-ssr-response
+
+      # Fixture-only synthetic principal resolution and resource authorization (HttpOnly cookie).
+      - name: Server Component authorization isolation (Node + workerd)
+        run: pnpm test:server-component-authorization
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ssr-diagnostics-runtime-server-components
+          path: |
+            ${{ runner.temp }}/strata-diagnostics
+            apps/analog-fixture/dist
+            /tmp/strata-*-consumer-*/consumer/dist
+          if-no-files-found: ignore
+          retention-days: 7
+
+  runtime-analog:
+    name: Analog runtime contracts (headers, forms, correlation, observability)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'runtime'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          build: packages
+
+      # `validateHeaders`: safe 400 with source "headers", cleanup-first, observed as input-rejected,
+      # isolated under overlap, on Node, the Vite dev server and local workerd.
+      - name: Analog header validation (Node + dev + workerd)
+        run: pnpm test:analog-headers
+
+      # Opt-in URL-encoded form validation, bounded byte reads, cleanup and observation on each runtime.
+      - name: Analog validated forms (Node + dev + workerd)
+        run: pnpm test:analog-forms
+
+      # `requestCorrelation`: one id shared by guard, interceptor, factory, handler and observer, with
+      # 24 overlapping requests isolated and nothing added to a response, on Node, dev and local workerd.
+      - name: Analog request correlation (Node + dev + workerd)
+        run: pnpm test:analog-correlation
+
+      # `onRequestSettled`: one safe observation per Strata invocation, after cleanup, with the
+      # client-visible response unchanged, on Node, the Vite dev server and local workerd.
+      - name: Analog request observability (Node + dev + workerd)
+        run: pnpm test:analog-observability

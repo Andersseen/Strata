@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { run } from "../consumer/lib/exec.ts";
-import { summarizeLatency } from "../performance/lib/metrics.ts";
-import type { LatencySummary, Sample } from "../performance/lib/metrics.ts";
 
 import { Abort, all, installFullStackConsumer, must } from "./lib/full-stack-install.ts";
 import {
@@ -17,6 +15,8 @@ import {
 } from "./lib/full-stack-registry-install.ts";
 import { httpSuite, islandSuite, navigationSuite } from "./lib/full-stack-verify.ts";
 import { check, failureCount, finish, repoRoot, section } from "./lib/harness.ts";
+import { summarizeLatency } from "./lib/latency.ts";
+import type { LatencySummary, Sample } from "./lib/latency.ts";
 import {
   installedVersion,
   isolatedEnv,
@@ -29,7 +29,7 @@ import { analogContractSatisfied, installedAnalogContract } from "./lib/ssr-reci
 /**
  * `pnpm test:node-production [--frozen|--registry]`: one candidate, as one release identity, through
  * the production entry of a Nitro `node-server` build (`node dist/analog/server/index.mjs`), never a
- * development server (docs/research/rc0-production-qualification.md, "Node production").
+ * development server (docs/archive/research/rc0-production-qualification.md, "Node production").
  *
  * The functional suites are the ones the full-stack consumer runs. What this adds is the process:
  * cold start, one long-lived server taking every kind of traffic at once, recovery from failures in

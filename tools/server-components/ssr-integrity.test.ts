@@ -5,7 +5,7 @@ import type { SsrExpectation, SsrReply } from "./lib/ssr-integrity.ts";
 
 /**
  * Negative controls for the SSR integrity classifier every production qualification relies on
- * (docs/research/server-component-ssr-integrity-v07.md). Angular and Analog answer an unexpected
+ * (docs/archive/research/server-component-ssr-integrity-v07.md). Angular and Analog answer an unexpected
  * render failure with HTTP 200 and an empty or partial shell, so a classifier that only looked at
  * the status would make every suite pass vacuously. These cases pin that it does not.
  */

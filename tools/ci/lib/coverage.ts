@@ -1,7 +1,7 @@
 import { parse } from "yaml";
 
 /**
- * Mandatory-CI coverage contract (docs/research/ci-acceleration.md).
+ * Mandatory-CI coverage contract (docs/archive/research/ci-acceleration.md).
  *
  * The CI workflow may regroup its jobs for wall-clock speed, but the set of mandatory commands is
  * fixed by tools/ci/required-commands.json. This check is pure: it reads the workflow text and the

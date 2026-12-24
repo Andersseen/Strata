@@ -17,7 +17,7 @@ needs to install Strata from a registry, not through `link:`, `file:` or source 
 every package was `0.0.0`, and `release.yml` only created GitHub Releases from `v*` tags.
 
 `@strata-sc/h3` has a documented consumer type-closure blocker in H3 v2/crossws declarations
-([SPEC-002](../specs/002-h3-consumer-type-closure.md)). `@strata-sc/analog` types the Nitro router
+([SPEC-002](../archive/specs/002-h3-consumer-type-closure.md)). `@strata-sc/analog` types the Nitro router
 structurally and exposes no H3/Nitro types.
 
 ## Decision

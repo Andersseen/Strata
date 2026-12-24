@@ -18,7 +18,7 @@ import { provideStrataHydrationObserver } from "@strata-sc/server-components";
 
 /**
  * Fixture-only evidence for `pnpm test:server-component-navigation`
- * (docs/research/server-component-navigation-poc.md): the router events of
+ * (docs/archive/research/server-component-navigation-poc.md): the router events of
  * the current document, as `<event> <url>`, on a window global the Playwright
  * runner reads. Nothing in the app reads it. Does nothing during SSR.
  * Not public API.

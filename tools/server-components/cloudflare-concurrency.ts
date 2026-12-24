@@ -19,7 +19,7 @@ import type { RequestExpectation } from "./lib/response-classification.ts";
 /**
  * `pnpm test:full-stack-cloudflare-concurrency`: a focused, READ-ONLY diagnostic for the unexplained
  * controller concurrency anomaly of the real Cloudflare run 38727456938
- * (docs/research/full-stack-cloudflare-concurrency.md). It is distinct from the release qualification
+ * (docs/archive/research/full-stack-cloudflare-concurrency.md). It is distinct from the release qualification
  * verdict and never deploys anything.
  *
  *   STRATA_FULLSTACK_CONCURRENCY_TARGETS  comma list of: node, workerd, deployed

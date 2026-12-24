@@ -44,7 +44,7 @@ const mismatchControlSource = join(
   "mismatch-control",
 );
 const strataFixtureSource = join(repoRoot, "tests", "consumer", "fixture");
-const reportPath = join(repoRoot, "docs", "research", "consumer-type-closure.md");
+const reportPath = join(repoRoot, "docs", "archive", "research", "consumer-type-closure.md");
 
 const infrastructureFailures: string[] = [];
 const selfTestFailures: string[] = [];

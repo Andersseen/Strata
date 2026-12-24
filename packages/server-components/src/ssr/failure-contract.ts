@@ -7,7 +7,7 @@ import {
 import type { EnvironmentProviders, ProviderToken } from "@angular/core";
 
 /**
- * The opt-in, buffered SSR failure contract (docs/research/ssr-failure-contract.md).
+ * The opt-in, buffered SSR failure contract (docs/archive/research/ssr-failure-contract.md).
  *
  * Angular buffers a server render: `renderApplication` resolves with the whole document before the
  * host framework writes a byte. An unexpected render error (a component constructor, an injected
@@ -27,7 +27,7 @@ import type { EnvironmentProviders, ProviderToken } from "@angular/core";
  * clear another request's failure, and this module holds no state at all.
  *
  * The slot's key comes from the global symbol registry, so two independently loaded copies of this
- * package meet on the same request (docs/research/rc0-production-qualification.md, "SSR installation
+ * package meet on the same request (docs/archive/research/rc0-production-qualification.md, "SSR installation
  * integrity"). Only the name is shared; the value belongs to one request. A module-level store split
  * in two there: each half missed the other and a failed render answered HTTP 200. The halves also
  * prove they met. Angular creates `ErrorHandler` lazily, on the first error, so a healthy render

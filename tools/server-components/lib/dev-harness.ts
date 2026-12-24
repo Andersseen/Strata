@@ -11,7 +11,7 @@ import { check, fixtureDir } from "./harness.ts";
 
 /**
  * Harness of `pnpm test:server-component-dev`
- * (docs/research/server-component-dev-hmr.md): the REAL Analog/Vite dev server
+ * (docs/archive/research/server-component-dev-hmr.md): the REAL Analog/Vite dev server
  * on a free port, the files the scenarios edit (restored byte for byte), and
  * a Chromium page whose requests are recorded so a document reload can be told
  * from a module update by what the browser actually did. Private to the repo.

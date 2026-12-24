@@ -6,7 +6,7 @@ type: decision
 
 - Status: Accepted — records the existing implementation and project constraint
 - Date: 2026-09-17
-- Evidence: `80341ea`; `packages/core/src/metadata/`; [current state](../STATE.md)
+- Evidence: `80341ea`; `packages/core/src/metadata/`; [current state](../archive/STATE.md)
 
 ## Context
 

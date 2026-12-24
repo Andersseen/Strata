@@ -6,7 +6,7 @@ type: decision
 
 - Status: Accepted — product/architecture requirement, implementation unproven
 - Date: 2026-09-17
-- Evidence: project direction; [vision](../VISION.md); [upstream rendering research](../RESEARCH.md)
+- Evidence: project direction; [vision](../VISION.md); [upstream rendering research](../archive/RESEARCH.md)
 
 ## Context
 
@@ -18,7 +18,7 @@ controls do not themselves guarantee exclusion of server implementations from br
 Require strict server-only implementation and dependency graphs, explicit interactive Angular
 descendants, real Analog/runtime integration, a safe navigation strategy, automated security and
 build evidence, Node and Cloudflare validation, and at least one real production consumer before 1.0.
-The complete authoritative checklist is [RELEASE-1.0](../RELEASE-1.0.md).
+The complete authoritative checklist is [RELEASE-1.0](../archive/RELEASE-1.0.md).
 
 ## Consequences and alternatives
 

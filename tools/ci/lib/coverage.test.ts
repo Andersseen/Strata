@@ -61,7 +61,7 @@ describe("mandatory CI coverage", () => {
     const baseline = inventory.commands.filter((command) => command.baselineJob !== null);
     const jobs = new Set(baseline.map((command) => command.baselineJob));
     expect([...jobs].sort()).toEqual(["apps", "consumers", "graph", "runtime", "static"]);
-    expect(baseline).toHaveLength(34);
+    expect(baseline).toHaveLength(26);
     // Every later addition says why it became mandatory.
     expect(
       inventory.commands.filter((command) => command.baselineJob === null && !command.added),
@@ -124,14 +124,14 @@ describe("mandatory CI coverage", () => {
 
   it("rejects a suite moved to a non-mandatory job", () => {
     const errors = errorsAfter((workflow) => {
-      const step = stepOf(workflow, "pnpm test:analog-forms");
+      const step = stepOf(workflow, "pnpm test:analog-streaming");
       jobOf(workflow, "runtime-analog").steps = jobOf(workflow, "runtime-analog").steps.filter(
         (candidate) => candidate !== step,
       );
       jobOf(workflow, "deploy-www").steps.push(step);
     });
     expect(errors).toContain(
-      "required command is outside the mandatory jobs (deploy-www): pnpm test:analog-forms",
+      "required command is outside the mandatory jobs (deploy-www): pnpm test:analog-streaming",
     );
   });
 

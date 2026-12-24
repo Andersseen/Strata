@@ -3,7 +3,7 @@ name: CI
 # One pipeline: eleven parallel jobs plus the aggregate `Verify` gate. Jobs share nothing: each checks
 # out the same SHA and builds what it needs from source, so wall time is the slowest job instead of the
 # sum of all steps. The job grouping comes from measured hosted step timings
-# (docs/research/ci-acceleration.md): no single job carries more than ~6 minutes of test commands.
+# (docs/archive/research/ci-acceleration.md): no single job carries more than ~6 minutes of test commands.
 #
 # Every mandatory command is listed in tools/ci/required-commands.json. `pnpm test:ci` (run by the
 # `static` job through `pnpm test`) fails when a listed command is missing, duplicated, made
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   # Fast gate: workflow validation, build, type-aware lint, typecheck, unit tests (includes the
-  # release, performance-tool and CI-coverage self-tests).
+  # release and CI-coverage self-tests).
   static:
     name: Lint, typecheck and unit tests
     runs-on: ubuntu-latest
@@ -69,8 +69,8 @@ jobs:
       - name: Test
         run: pnpm test
 
-  # Production build, SSR, hydration, document navigation, @defer and the build-graph firewall of the
-  # Server Component fixture.
+  # Production build, SSR, hydration, document navigation and the build-graph firewall of the Server
+  # Component fixture.
   graph-ssr:
     name: Server Component graph (build, SSR, hydration, navigation, firewall)
     runs-on: ubuntu-latest
@@ -98,10 +98,6 @@ jobs:
       - name: Server-component navigation PoC (document vs router navigation)
         run: pnpm test:server-component-navigation
 
-      # Angular-owned @defer inside client islands; @defer in a server-owned template fails the build.
-      - name: Server Components + Angular @defer (incremental hydration, lazy chunks)
-        run: pnpm test:server-component-defer
-
       # `import "@strata-sc/server-components/server-only"`: illegal browser imports fail real builds.
       - name: Server-only modules (build-graph firewall)
         run: pnpm test:server-component-server-only
@@ -120,9 +116,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The dependency optimizer over installed packages and the real Analog/Vite dev server.
+  # The real Analog/Vite dev server.
   graph-dev:
-    name: Server Component graph (dependency optimizer, dev server)
+    name: Server Component graph (dev server)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -140,12 +136,6 @@ jobs:
         with:
           build: packages
           playwright: "true"
-
-      # Packed, externally installed npm packages through Vite's dependency optimizer and production
-      # builds: server-only package modules, barrels and dynamic imports are refused with the Strata
-      # diagnostic and never served; private markers are scanned in assets and source maps.
-      - name: Server-only modules vs the dependency optimizer (installed packages)
-        run: pnpm test:server-component-optimized-deps
 
       # The REAL Analog/Vite dev server in Chromium: server-owned edits regenerate the graph and reload
       # the document once, client-owned edits do not, a module that starts asserting server-only is
@@ -206,10 +196,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Confidentiality, SSR response status and authorization on Node and local workerd, plus the internal
-  # Analog fixture contracts.
+  # Confidentiality on Node and local workerd.
   runtime-security:
-    name: Server Component runtime (confidentiality, SSR response, authorization; Node + workerd)
+    name: Server Component runtime (confidentiality; Node + workerd)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -233,15 +222,6 @@ jobs:
       - name: Server Component data confidentiality (synthetic canaries, Node + workerd)
         run: pnpm test:server-component-security
 
-      # Consumer-owned expected-service recovery can set a response status through Analog's public
-      # per-request response token. Unexpected render failures stay a separate HTTP-200 limitation control.
-      - name: Server Component SSR response and recovery (Node + workerd)
-        run: pnpm test:server-component-ssr-response
-
-      # Fixture-only synthetic principal resolution and resource authorization (HttpOnly cookie).
-      - name: Server Component authorization isolation (Node + workerd)
-        run: pnpm test:server-component-authorization
-
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -254,8 +234,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The internal Analog fixture (no browser): HTTP contract, DI composition, streaming, observability,
-  # correlation, header and form validation on Node, the Vite dev server and local workerd.
+  # The internal Analog fixture (no browser): HTTP contract, DI composition and streaming on Node,
+  # the Vite dev server and local workerd. Its headers, forms, correlation and observability suites run
+  # weekly (extended.yml).
   runtime-analog:
     name: Analog runtime contracts (Node + dev + workerd)
     runs-on: ubuntu-latest
@@ -281,25 +262,6 @@ jobs:
       # routes, the API boundary and SSR, on the Node production server, the Vite dev server and local workerd.
       - name: Analog streaming lifecycle and serverFn coexistence (Node + dev + workerd)
         run: pnpm test:analog-streaming
-
-      # `onRequestSettled`: one safe observation per Strata invocation, after cleanup, with the
-      # client-visible response unchanged, on Node, the Vite dev server and local workerd.
-      - name: Analog request observability (Node + dev + workerd)
-        run: pnpm test:analog-observability
-
-      # `requestCorrelation`: one id shared by guard, interceptor, factory, handler and observer, with
-      # 24 overlapping requests isolated and nothing added to a response, on Node, dev and local workerd.
-      - name: Analog request correlation (Node + dev + workerd)
-        run: pnpm test:analog-correlation
-
-      # `validateHeaders`: safe 400 with source "headers", cleanup-first, observed as input-rejected,
-      # isolated under overlap, on Node, the Vite dev server and local workerd.
-      - name: Analog header validation (Node + dev + workerd)
-        run: pnpm test:analog-headers
-
-      # Opt-in URL-encoded form validation, bounded byte reads, cleanup and observation on each runtime.
-      - name: Analog validated forms (Node + dev + workerd)
-        run: pnpm test:analog-forms
 
   # The PACKED Server Components package installed with npm into an app outside the workspace, and the
   # TypeScript 5.9 packed-package consumer. Never publishes.

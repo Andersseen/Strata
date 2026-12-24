@@ -27,7 +27,7 @@ server-function transports, resource state or a Suspense system.
 1.0 means a real Angular/Analog application can use Strata Server Components in production with
 automated evidence that server implementations and dependencies cannot enter browser output, while
 explicit Angular client descendants remain interactive. Controllers alone, an SSR demo or Analog
-integration alone cannot satisfy this definition. [Release gates](RELEASE-1.0.md) own the checklist.
+integration alone cannot satisfy this definition. The [roadmap](ROADMAP.md) lists what is left.
 
 ForgeCMS is the preferred real consumer, subject to suitability when the integration is mature.
 Strata must have no dependency on ForgeCMS, its schema, routing conventions or product APIs.

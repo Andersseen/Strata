@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 /**
- * The inputs that can change what a registry package contains (docs/specs/006-stable-artifact-equivalence.md):
+ * The inputs that can change what a registry package contains (docs/archive/specs/006-stable-artifact-equivalence.md):
  * package sources and manifest, compiler and build configuration, the build scripts, the resolved build
  * dependency graph with its integrities, and the pinned runtime and package manager. Computed from a
  * commit with git plumbing only, so the credential-free GA job can run it without installing anything.

@@ -8,7 +8,7 @@ import {
   TransportOriginController,
 } from "../strata/request-origin.controller";
 
-// S-1 (docs/research/rc0-production-requalification.md). `publicOrigin` is the one trusted origin;
+// S-1 (docs/archive/research/rc0-production-requalification.md). `publicOrigin` is the one trusted origin;
 // the second registration deliberately has none, so its origin stays transport information.
 export default defineNitroPlugin((nitroApp) => {
   registerControllers(nitroApp.router, [PinnedOriginController], {

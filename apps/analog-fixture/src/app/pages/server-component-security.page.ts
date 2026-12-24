@@ -4,7 +4,7 @@ import { SecurityServerComponent } from "../server-component-security/security.s
 
 /**
  * Server Component data-confidentiality fixture
- * (docs/research/server-component-data-security.md): a server-only repository
+ * (docs/archive/research/server-component-data-security.md): a server-only repository
  * uses a DATA canary; only a safe verdict and an explicit PUBLIC control cross.
  */
 @Component({

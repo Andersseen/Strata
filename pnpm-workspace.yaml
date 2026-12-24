@@ -10,12 +10,12 @@ onlyBuiltDependencies:
 # `h3` is hoisted — in this workspace @strata-sc/h3's H3 v2, which lacks the H3 v1
 # API Analog/Nitro 2 expects (`createEvent`). Declare the H3 major Nitro 2 uses
 # so the plugin resolves the same h3 as nitropack. See
-# docs/research/analog-integration-baseline.md.
+# docs/archive/research/analog-integration-baseline.md.
 #
 # `@analogjs/router/server` has the same undeclared `h3` import (`readBody`,
 # `getRouterParam`), and a server function dispatched with POST needs the H3 v1
 # `readBody`: with H3 v2 hoisted it answers 400 `Malformed request body`. See
-# docs/research/analog-stream-lifecycle-v07.md.
+# docs/archive/research/analog-stream-lifecycle-v07.md.
 packageExtensions:
   "@analogjs/vite-plugin-nitro":
     dependencies:
@@ -26,7 +26,7 @@ packageExtensions:
 
 # Security floors for transitive resolutions with a published advisory and a patch inside the major
 # already in use. Each entry only rewrites the affected range; remove it once every parent requires
-# the patched version by itself. Dispositions: docs/research/pre-1.0-audit-remediation.md.
+# the patched version by itself. Dispositions: docs/archive/research/pre-1.0-audit-remediation.md.
 overrides:
   "terser@>=5.0.0 <5.51.3": ^5.51.3 # GHSA-6jpm-p5cq-9q44
   "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0 # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh

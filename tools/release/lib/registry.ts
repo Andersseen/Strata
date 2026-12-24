@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
  * metadata throw, so they can never be read as "version not published".
  *
  * Two readers, because the registry serves two kinds of document
- * (docs/research/rc0-production-qualification.md, "Publication visibility"):
+ * (docs/archive/research/rc0-production-qualification.md, "Publication visibility"):
  *
  *   createAuthoritativeReader  `/<name>/<version>` and `/-/package/<name>/dist-tags`: answered
  *                              uncached (`cf-cache-status: DYNAMIC`, no `cache-control`). A release

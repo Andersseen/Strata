@@ -109,7 +109,7 @@ export interface RetryBound {
 
 /**
  * Publication has three separate states, and each bound below belongs to one transition
- * (docs/research/rc0-production-qualification.md, "Publication visibility"):
+ * (docs/archive/research/rc0-production-qualification.md, "Publication visibility"):
  *
  *   ACCEPTED    `npm publish` / `changeset publish` returned success
  *   COMMITTED   the uncached `/<name>/<version>` document answers with its integrity

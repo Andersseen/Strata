@@ -45,12 +45,6 @@ export default config(
       "tests/full-stack-package-consumer/recipes/**",
       // Temporary external packed Angular DI consumer sources; copied into a temp Analog app.
       "tests/analog-packed-di-consumer/src/**",
-      // Four-arm external consumer of the full-stack performance baseline,
-      // assembled outside the workspace by tools/performance/full-stack.ts.
-      "tests/full-stack-performance/fixture/**",
-      // The benchmark's installed-library islands, partial-compiled by ngc in a temporary directory
-      // with the Server Components package's compiler (tools/performance/full-stack.ts).
-      "tests/full-stack-performance/perf-widgets/**",
       // Analog integration fixture (apps/analog-fixture): compiled by Analog's
       // own Angular/Nitro pipelines with the stock `experimentalDecorators`
       // tsconfig, never by this repo's tsconfigs. Its authored TypeScript is

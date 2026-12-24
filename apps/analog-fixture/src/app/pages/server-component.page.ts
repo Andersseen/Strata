@@ -11,7 +11,7 @@ export const routeMeta: RouteMeta = {
 };
 
 /**
- * Server-component graph PoC (docs/research/server-component-graph-poc.md).
+ * Server-component graph PoC (docs/archive/research/server-component-graph-poc.md).
  * An ordinary universal page: it imports the server component like any other
  * component, and the build decides what each graph receives. The router
  * link lets the navigation PoC (server-component-navigation.page.ts) leave

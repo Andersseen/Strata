@@ -25,7 +25,7 @@ import { check, section } from "./harness.ts";
 
 /**
  * The scenarios of `pnpm test:server-component-dev`
- * (docs/research/server-component-dev-hmr.md). Each edits the dev fixture's
+ * (docs/archive/research/server-component-dev-hmr.md). Each edits the dev fixture's
  * `server-component-dev/*` files while the real Vite dev server runs, observes
  * what the browser and the server do, and puts every file back.
  */

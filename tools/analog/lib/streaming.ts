@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /**
  * Observations of `streamResponse()` and of a real Analog server function in the
- * fixture (docs/research/analog-stream-lifecycle-v07.md). One set of checks runs
+ * fixture (docs/archive/research/analog-stream-lifecycle-v07.md). One set of checks runs
  * against the Node production server, the Vite dev server and Wrangler's local
  * Pages runtime (workerd), so a transport difference is a recorded result, not
  * a different test.

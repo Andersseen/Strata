@@ -68,7 +68,7 @@ import {
 
 /**
  * Experimental build transform of the server-component graph
- * (docs/research/server-component-graph-poc.md). Not public API.
+ * (docs/archive/research/server-component-graph-poc.md). Not public API.
  *
  * A module declaring a `@ServerComponent()` class is replaced, in Vite's
  * `client` environment only, by a generated surrogate: an ordinary Angular
@@ -91,7 +91,7 @@ import {
  * spawns. Server environments are never restricted.
  *
  * Under `vite` (dev) the graph is derived again after every source edit that
- * can change it (docs/research/server-component-dev-hmr.md), as one
+ * can change it (docs/archive/research/server-component-dev-hmr.md), as one
  * transaction: the next graph is analyzed completely, and only then are the
  * generated surrogates synchronized and the graph swapped in. An edit to
  * anything a server render depends on reloads the document, because that
@@ -126,7 +126,7 @@ export interface ServerComponentsOptions {
   readonly enabled?: boolean;
   /**
    * The identity of this application build, shared by its server and browser
-   * artifacts: the deployment-skew contract (docs/research/server-component-deployment-skew-v08.md).
+   * artifacts: the deployment-skew contract (docs/archive/research/server-component-deployment-skew-v08.md).
    * Server-rendered client boundaries carry it and the browser refuses to
    * hydrate a boundary from a different build. Give every release one value and
    * never reuse it for different code (a release number, or the Git SHA plus a

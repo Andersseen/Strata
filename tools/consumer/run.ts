@@ -36,7 +36,7 @@ interface H3PackageJson {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..", "..");
 const fixtureDir = join(repoRoot, "tests", "consumer", "fixture");
-const reportPath = join(repoRoot, "docs", "research", "consumer-compilation.md");
+const reportPath = join(repoRoot, "docs", "archive", "research", "consumer-compilation.md");
 
 const commands: CommandSummary[] = [];
 const blockers: Blocker[] = [];

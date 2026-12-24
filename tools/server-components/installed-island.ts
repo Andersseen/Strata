@@ -20,7 +20,7 @@ import { scanBuildOutput } from "./lib/ssr-integrity.ts";
 
 /**
  * `pnpm test:server-component-installed-island`: M4 qualification of an INSTALLED Angular library
- * used as Strata client islands (docs/research/server-component-installed-island-qualification.md).
+ * used as Strata client islands (docs/archive/research/server-component-installed-island-qualification.md).
  *
  *   build → pack Strata → pack the Angular library twice (v1, v2) → npm install into a consumer
  *   outside the repository → positive build, AOT/linker proof and confidentiality scan →

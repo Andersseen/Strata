@@ -38,7 +38,7 @@ const release = (
   ...(blockedReason ? { blockedReason } : {}),
 });
 
-// Shapes of the hosted runs cited in docs/research/real-application-production-readiness.md.
+// Shapes of the hosted runs cited in docs/archive/research/real-application-production-readiness.md.
 describe("issue #117 release transitions", () => {
   it("classifies a cancelled source CI (CI 40763270679 → Release 40763388710)", () => {
     const runs = [ci(40763270679, "cancelled", "2026-10-28T20:27:01Z")];

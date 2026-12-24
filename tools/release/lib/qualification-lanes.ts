@@ -3,19 +3,16 @@ import type { TuplePackage, VersionTuple } from "./registry-tuple.ts";
 
 /**
  * Which qualification lane can run against which artifacts, decided before any
- * lane installs anything. Three lanes never borrow each other's inputs:
+ * lane installs anything. The lanes never borrow each other's inputs:
  *
  * - **current source-packed**: the packages packed from this commit, on the proposed
  *   framework tuple. Always runnable; it never asks npm for the manifest version.
  * - **current published**: the manifest version, installed from npm. Runnable only
  *   when every package of the tuple is on npm at exactly that version. Otherwise it
  *   is NOT AVAILABLE, and nothing else is installed under its name.
- * - **historical published**: the tuple the RC ledger records as published, run by
- *   the harness commit the ledger names, with that commit's own lockfiles and tools.
- *   It qualifies what was published, never the current source.
  *
- * The frozen capture (`tests/full-stack-candidate`) belongs to the current lanes only
- * when it names the manifest version; otherwise it is the historical lane's input.
+ * The frozen capture (`tests/full-stack-candidate`) runs only when it names the
+ * manifest version.
  */
 
 export type LaneStatus = "RUN" | "NOT AVAILABLE";
@@ -27,14 +24,6 @@ export interface LaneInputs {
   readonly published: Readonly<Record<TuplePackage, readonly string[]>>;
   /** Non-empty Changesets waiting for the Version Packages PR. */
   readonly pendingChangesets: number;
-  /** `published` of the RC ledger (`tools/release/rc-evidence.json`), when it records one. */
-  readonly ledgerPublished?:
-    | {
-        readonly harnessSha?: string | undefined;
-        readonly frozenId?: string | undefined;
-        readonly versions: Partial<VersionTuple>;
-      }
-    | undefined;
   /** The committed frozen capture, when there is one. */
   readonly frozen?: { readonly id: string; readonly versions: Partial<VersionTuple> } | undefined;
 }
@@ -49,7 +38,6 @@ export interface LanePlan {
   readonly sourcePacked: Lane;
   readonly currentPublished: Lane;
   readonly currentFrozen: Lane;
-  readonly historical: Lane & { readonly harnessSha?: string; readonly frozenId?: string };
   /** The newest version of the manifest's release line that npm has for all three packages. */
   readonly latestPublished?: VersionTuple;
   /** Versions of the manifest's prerelease line that were never published, below the manifest. */
@@ -93,11 +81,6 @@ const describe = (versions: Partial<VersionTuple>): string => {
     ? [...values][0]!
     : TUPLE_PACKAGES.map((name) => `${name}@${versions[name] ?? "(none)"}`).join(", ");
 };
-
-const complete = (versions: Partial<VersionTuple>): VersionTuple | undefined =>
-  TUPLE_PACKAGES.every((name) => versions[name] !== undefined)
-    ? (versions as VersionTuple)
-    : undefined;
 
 export function planLanes(inputs: LaneInputs): LanePlan {
   const problems: string[] = [];
@@ -168,7 +151,7 @@ export function planLanes(inputs: LaneInputs): LanePlan {
   } else if (!same(frozen.versions, manifest)) {
     currentFrozen = {
       status: "NOT AVAILABLE",
-      reason: `the frozen capture ${frozen.id} is of ${describe(frozen.versions)}, the manifests name ${manifestVersion}: it is the historical lane's input until a capture of the published ${manifestVersion} is committed`,
+      reason: `the frozen capture ${frozen.id} is of ${describe(frozen.versions)}, the manifests name ${manifestVersion}`,
     };
   } else if (missing.length > 0) {
     problems.push(
@@ -183,49 +166,6 @@ export function planLanes(inputs: LaneInputs): LanePlan {
     };
   }
 
-  const ledger = inputs.ledgerPublished;
-  let historical: LanePlan["historical"];
-
-  if (!ledger) {
-    historical = {
-      status: "NOT AVAILABLE",
-      reason: "the RC ledger records no published candidate",
-    };
-  } else {
-    const versions = complete(ledger.versions);
-    const absent = versions ? onNpm(inputs, versions) : [];
-
-    if (!versions || !ledger.harnessSha || !/^[0-9a-f]{40}$/.test(ledger.harnessSha)) {
-      problems.push(
-        "historical-binding: the ledger's published record needs three versions and a full harness commit",
-      );
-      historical = { status: "NOT AVAILABLE", reason: "incomplete ledger record" };
-    } else if (absent.length > 0) {
-      problems.push(
-        `historical-binding: the ledger records ${absent.map((name) => `${name}@${versions[name]}`).join(", ")} as published, and npm does not have it`,
-      );
-      historical = { status: "NOT AVAILABLE", reason: "the recorded publication is not on npm" };
-    } else if (
-      frozen &&
-      ledger.frozenId &&
-      same(frozen.versions, versions) &&
-      frozen.id !== ledger.frozenId
-    ) {
-      problems.push(
-        `historical-binding: the committed capture ${frozen.id} is of ${describe(versions)}, the ledger qualified capture ${ledger.frozenId}`,
-      );
-      historical = { status: "NOT AVAILABLE", reason: "capture and ledger disagree" };
-    } else {
-      historical = {
-        status: "RUN",
-        versions,
-        harnessSha: ledger.harnessSha,
-        ...(ledger.frozenId ? { frozenId: ledger.frozenId } : {}),
-        reason: `published ${describe(versions)}, run by its own harness ${ledger.harnessSha.slice(0, 12)}`,
-      };
-    }
-  }
-
   return {
     sourcePacked: {
       status: "RUN",
@@ -234,7 +174,6 @@ export function planLanes(inputs: LaneInputs): LanePlan {
     },
     currentPublished,
     currentFrozen,
-    historical,
     ...(latestPublished ? { latestPublished } : {}),
     skipped,
     problems,

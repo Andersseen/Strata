@@ -20,8 +20,8 @@ import type { Runtime } from "./lib/streaming.ts";
 
 /**
  * `pnpm test:analog-headers`: `request.validateHeaders()` of `@strata-sc/analog`
- * on the real fixture (docs/research/analog-header-validation-v09.md), and the
- * `request.url` contract (S-1, docs/research/pre-rc0-consolidation.md).
+ * on the real fixture (docs/archive/research/analog-header-validation-v09.md), and the
+ * `request.url` contract (S-1, docs/archive/research/pre-rc0-consolidation.md).
  *
  *   1. Node production server (Nitro `node-server`)
  *   2. Vite dev server (Analog development mode)

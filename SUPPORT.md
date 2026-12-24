@@ -6,7 +6,7 @@ Strata is experimental and support is provided in the open through GitHub.
 - For a focused product idea, use the feature proposal template.
 - For security-sensitive reports, follow [SECURITY.md](./SECURITY.md).
 - For architecture, release gates, and current constraints, begin with
-  [docs/README.md](./docs/README.md) and [docs/STATE.md](./docs/STATE.md).
+  [docs/README.md](./docs/README.md) and [docs/COMPATIBILITY.md](./docs/COMPATIBILITY.md).
 
 Before opening an issue, search existing discussions and include the exact
 Strata commit or package version plus Node.js, package-manager, and runtime

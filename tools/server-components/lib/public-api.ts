@@ -10,7 +10,7 @@ import { check, repoRoot } from "./harness.ts";
 
 /**
  * The public API surface of the INSTALLED Strata packages, as a consumer sees it
- * (docs/research/m3-m4-contract-stabilization.md, "Public API inventory").
+ * (docs/archive/research/m3-m4-contract-stabilization.md, "Public API inventory").
  *
  * For every subpath in each installed `package.json` `exports` map:
  *   - the `types` and runtime targets exist in the installed package;

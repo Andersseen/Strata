@@ -588,7 +588,7 @@ export async function compositionMatrix(base: string): Promise<boolean> {
  * One raw keep-alive connection: an authorized POST whose JSON body exceeds the 1 MiB validated
  * limit, then — once the 413 has arrived — a GET on the same socket. Before the fix in
  * `@strata-sc/analog`'s bounded reader, Nitro node-server answered that GET with Node's bare
- * `400 Bad Request` (docs/research/m3-m4-contract-stabilization.md).
+ * `400 Bad Request` (docs/archive/research/m3-m4-contract-stabilization.md).
  */
 function oversizedThenNextOnOneConnection(base: URL): Promise<string[]> {
   const body = JSON.stringify({ count: `1${"9".repeat(1024 * 1024)}` });
@@ -701,7 +701,7 @@ export function checkConfidentiality(
 /**
  * Local workerd, Cloudflare Pages preset, no `nodejs_compat`: Angular's JIT compiler cannot build
  * the consumer's request-scoped providers (`EvalError: Code generation from strings disallowed`),
- * the documented NO-GO (docs/research/analog-di-cross-runtime-lifecycle.md). This pins that the
+ * the documented NO-GO (docs/archive/research/analog-di-cross-runtime-lifecycle.md). This pins that the
  * unsupported path fails SAFELY through the installed packages: a generic 500 with nothing
  * private, denials still answered before any factory, every cleanup still run, nothing left
  * alive, and the Worker's supported routes unaffected before and after. It is a negative

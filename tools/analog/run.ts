@@ -74,7 +74,7 @@ const repoRoot = join(__dirname, "..", "..");
 const fixtureDir = join(repoRoot, "apps", "analog-fixture");
 const analogDir = join(repoRoot, "packages", "analog");
 const distDir = join(fixtureDir, "dist");
-const reportPath = join(repoRoot, "docs", "research", "analog-integration-baseline.md");
+const reportPath = join(repoRoot, "docs", "archive", "research", "analog-integration-baseline.md");
 const previewArgs = ["dist/analog/server/index.mjs"];
 
 const PROBE_TSCONFIG_ENV = "STRATA_ANALOG_PROBE_TSCONFIG";
@@ -1078,7 +1078,7 @@ async function observeRoutes(baseUrl: string, devServer = false): Promise<RouteO
  * The HTTP routing and API boundary contract on the real server (Analog dev
  * server or Nitro production build): an owned `/api` namespace answers JSON 404
  * and 405 + Allow, HEAD and OPTIONS follow the documented policy, native routes
- * are never shadowed, and pages stay HTML (docs/research/analog-http-routing-v06.md).
+ * are never shadowed, and pages stay HTML (docs/archive/research/analog-http-routing-v06.md).
  */
 async function observeHttpRouting(
   baseUrl: string,

@@ -34,7 +34,7 @@ const tenantForResource: Readonly<Record<string, Tenant>> = {
 };
 
 /**
- * TEST-ONLY repository-read observation (docs/research/pre1-runtime-hardening.md, F6).
+ * TEST-ONLY repository-read observation (docs/archive/research/pre1-runtime-hardening.md, F6).
  *
  * A qualification request may carry one `x-fixture-read-observation` UUID. The fixture's Nitro
  * plugin opens a ledger for it when the request starts and, in Nitro's `beforeResponse` hook,

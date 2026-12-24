@@ -130,7 +130,7 @@ function oversizedThenNext(
 describe("body limits on a reused Node keep-alive connection", () => {
   // The deterministic part of the regression. The connection outcome below depends on a race
   // with Node's parser that a plain H3 server rarely loses but Nitro's node-server lost every
-  // time (docs/research/m3-m4-contract-stabilization.md): the fix is that the message, still
+  // time (docs/archive/research/m3-m4-contract-stabilization.md): the fix is that the message, still
   // incomplete when the 413 is sent, is never destroyed but drained.
   it("does not destroy the still-incomplete request message when the limit is crossed", async () => {
     const port = await listen();

@@ -75,7 +75,7 @@ import type { SsrExpectation, SsrReply } from "./lib/ssr-integrity.ts";
  * `pnpm test:server-component-package-consumer`: can the PACKED
  * @strata-sc/server-components be installed and used by a real Analog
  * application completely outside the Strata workspace?
- * (docs/research/server-component-package-consumer.md)
+ * (docs/archive/research/server-component-package-consumer.md)
  *
  *   package build → `pnpm pack` → .tgz (the only connection)
  *   → OS temp directory → `npm install` → real Analog app
@@ -134,7 +134,7 @@ const sanitize = (text: string): string => stripVTControlCharacters(text);
 const all = (results: readonly boolean[]): boolean => results.every(Boolean);
 
 /**
- * What a complete `/product` document is, by label (docs/research/server-component-ssr-integrity-v07.md):
+ * What a complete `/product` document is, by label (docs/archive/research/server-component-ssr-integrity-v07.md):
  * an HTTP 200 alone never satisfies the qualification.
  */
 const PRODUCT_PAGE: SsrExpectation = {
@@ -1595,7 +1595,7 @@ try {
     /product\.repository\.ts\?raw/,
   );
 
-  // Module resolution forms and package boundaries (docs/research/server-component-graph-security-v06.md).
+  // Module resolution forms and package boundaries (docs/archive/research/server-component-graph-security-v06.md).
   const KIT_MARKER = "STRATA_KIT_BROWSER_SAFE_MARKER";
   const REPOSITORY_MODULE = "src/app/product/product.repository.ts";
   const ASSERTS =

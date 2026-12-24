@@ -29,7 +29,7 @@ runs:
       run: pnpm install --frozen-lockfile
 
     # Lint uses typescript-eslint's projectService, which resolves `@strata-sc/*` through their
-    # package.json `exports` (pointing at `dist`): build before lint/typecheck (docs/STATE.md).
+    # package.json `exports` (pointing at `dist`): build before lint/typecheck.
     - name: Build
       if: inputs.build == 'true'
       shell: bash
@@ -46,7 +46,7 @@ runs:
 
     # The hosted Ubuntu image already carries Chromium's shared libraries. `--with-deps` additionally
     # apt-installs font packages from the Ubuntu mirror, which stalled at ~24 kB/s for 9-10 minutes in
-    # hosted runs 42043494173 and 42046849111 (docs/research/ci-acceleration.md). Install the browser
+    # hosted runs 42043494173 and 42046849111 (docs/archive/research/ci-acceleration.md). Install the browser
     # only, prove it launches, and install the system dependencies only when that real launch fails:
     # a missing library still fails the job instead of being skipped.
     - name: Install Chromium

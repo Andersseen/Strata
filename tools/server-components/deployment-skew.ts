@@ -36,7 +36,7 @@ import type { RunningServer } from "./lib/package-consumer.ts";
  * `pnpm test:server-component-deployment-skew`: Server Components 0.8.0
  * deployment compatibility, qualified with REAL, independently built releases
  * of an external consumer that installs the PACKED package
- * (docs/research/server-component-deployment-skew-v08.md).
+ * (docs/archive/research/server-component-deployment-skew-v08.md).
  *
  *   release A  buildId rel-2026.10.1
  *   release B  buildId rel-2026.10.2, a renamed client input and another server message

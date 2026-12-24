@@ -42,7 +42,7 @@ import { COMPATIBILITY_DATE } from "./lib/wrangler.ts";
 /**
  * `pnpm test:server-components:deployed-cloudflare`: qualifies the PUBLISHED
  * @strata-sc/server-components on Cloudflare Pages
- * (docs/research/server-component-deployed-cloudflare.md).
+ * (docs/archive/research/server-component-deployed-cloudflare.md).
  *
  *   1. LOCAL BUILD QUALIFICATION (always): the exact registry version is installed
  *      with npm into a fresh app outside the repository, built with Nitro's

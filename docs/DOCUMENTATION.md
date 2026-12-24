@@ -14,7 +14,7 @@ not generate API documentation from code and does not decide what is true: the r
 Readers get [Doqs](https://github.com/Andersseen/doqs) inside the official website, at
 <https://strata.andersseen.dev/docs>. `apps/www/scripts/public-docs.ts` generates those pages from this
 directory and the package READMEs, so edit the sources and run `pnpm www:docs:sync`; a test fails on stale
-pages. Only pages listed there are public: reports, risks and state stay internal, and links to them
+pages. Only pages listed there are public: risks, the roadmap and the [archive](archive/README.md) stay internal, and links to them
 point at GitHub.
 
 Entwine stays the maintainer's internal tool and dogfooding. Every pull request and push to `main` runs
