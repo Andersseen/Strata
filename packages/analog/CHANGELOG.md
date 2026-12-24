@@ -1,5 +1,33 @@
 # @strata-sc/analog
 
+## 1.0.0-rc.5
+
+### Minor Changes
+
+- d36fb1e: **Behavior change:** `readText()`, `readJson()` and `readBody()` now stop at 1 MiB and answer 413, as the validated
+  readers already did. Raise or lower the limit with the new `registerControllers()` option `maxBodyBytes`, or for one
+  call with `{ maxBytes }`.
+
+  New option `onInputRejected`: receives the path and message of each validation issue, to log them or to return the JSON
+  body of the 400. Without it, the detail is still discarded and the response is unchanged.
+
+### Patch Changes
+
+- 87e77a3: `readText()`, `readJson()` and `readBody()` no longer corrupt characters. Each chunk of a Node request
+  was decoded on its own, so a multi-byte character split between two chunks (accents, `€`, emoji)
+  arrived as U+FFFD. The whole body now goes through one decoder. The validated readers were not
+  affected.
+
+  **Behavior change:** `readBody()` now decides whether a body is JSON with the same rule as
+  `readValidatedJson()`. It parses `application/json` in any letter case and every `application/*+json`
+  type, which it used to return as text. A type that only contains the characters `application/json`,
+  such as `application/jsonp`, is now returned as text instead of being parsed.
+
+- 2c384a9: The README links to the dated reports point to their new place, `docs/archive`.
+- aacfc5c: The build error for a generated browser surrogate that Angular did not compile names the exact entry to
+  add to `include` in `tsconfig.app.json`. The READMEs state the framework versions tested today.
+- @strata-sc/core@1.0.0-rc.5
+
 ## 1.0.0-rc.4
 
 ### Patch Changes

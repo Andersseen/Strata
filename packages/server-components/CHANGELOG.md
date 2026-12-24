@@ -1,5 +1,30 @@
 # @strata-sc/server-components
 
+## 1.0.0-rc.5
+
+### Minor Changes
+
+- 96a884e: The SSR failure contract answers 404 instead of 500 when no route matches the URL and nothing else failed. It uses a
+  static document (`STRATA_SSR_NOT_FOUND_DOCUMENT`, or your `notFoundDocument`) and reports the new phase `not-found`,
+  which the default report does not log. A not-found page of your own still answers first.
+  An exhaustive `switch` or `Record` over `StrataSsrFailurePhase` must handle the new phase.
+
+### Patch Changes
+
+- 2c384a9: The README links to the dated reports point to their new place, `docs/archive`.
+- aacfc5c: The build error for a generated browser surrogate that Angular did not compile names the exact entry to
+  add to `include` in `tsconfig.app.json`. The READMEs state the framework versions tested today.
+- e105f04: The README explains why an unknown URL answers 500 when the SSR failure contract is installed, and
+  the not-found page that makes it answer 404.
+- 2849700: Production builds work with Analog 3. The AOT integrity check read each module before Analog 3's
+  Angular linker had run, so every build failed with "still contains … Angular partial declaration(s)".
+  The check now reads a module once every transform has finished, whichever plugin runs last. It still
+  fails a build with an unlinked package or a component Angular did not compile, on Analog 2 and 3.
+
+  The README describes what an Analog 3 application needs: the `angular()` and `nitro()` plugins, and
+  `"experimentalDecorators": true`, which its template no longer sets. Its examples now type route metadata
+  with `RouteMeta`, because `defineRouteMeta` no longer exists in `@analogjs/router` 3.
+
 ## 1.0.0-rc.4
 
 ### Patch Changes
