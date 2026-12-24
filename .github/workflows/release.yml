@@ -221,7 +221,7 @@ jobs:
 
       # No publish script and no npm credential: this job can only open or update the pull request.
       - name: Open or update the Version Packages PR
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2
         with:
           commit-message: "chore(release): version packages"
           pr-title: "chore(release): version packages"
@@ -373,7 +373,7 @@ jobs:
       - name: Version PR or publish to npm
         id: changesets
         if: steps.state.outputs.state == 'PUBLISH_REQUIRED'
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2
         with:
           publish-script: pnpm changeset publish --from-pack-dir ${{ runner.temp }}/release-artifacts
         env:
