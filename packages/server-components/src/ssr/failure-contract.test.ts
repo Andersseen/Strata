@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   STRATA_SSR_FAILURE_DOCUMENT,
+  STRATA_SSR_NOT_FOUND_DOCUMENT,
   provideStrataSsrFailureHandler,
   withStrataSsrFailureContract,
 } from "./failure-contract.js";
@@ -265,6 +266,57 @@ describe("withStrataSsrFailureContract", () => {
     const next = context();
     await expect(render("/", "", next)).resolves.toBe("<html>second</html>");
     expect(next.res.statusCode).toBe(200);
+  });
+});
+
+describe("a URL no route matches", () => {
+  const noMatch = (code = 4002) => Object.assign(new Error("NG04002: 'noexiste'"), { code });
+  const failingWith =
+    (...errors: unknown[]) =>
+    (handler: ErrorHandler) => {
+      for (const error of errors) handler.handleError(error);
+      return "<html>half</html>";
+    };
+
+  it.each([
+    ["reported to the ErrorHandler", fakeRender(failingWith(noMatch()))],
+    ["with Angular's negated code", fakeRender(failingWith(noMatch(-4002)))],
+    ["rejecting the render", fakeRender(() => Promise.reject(noMatch()))],
+  ])("answers a static, uncached 404 (%s)", async (_name, inner) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ctx = context("/noexiste");
+
+    expect(await withStrataSsrFailureContract(inner)("/noexiste", "", ctx)).toBe(
+      STRATA_SSR_NOT_FOUND_DOCUMENT,
+    );
+    expect(ctx.res.statusCode).toBe(404);
+    expect(ctx.res.getHeader("cache-control")).toBe("no-store");
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("answers the configured document and tells the reporter it was not a failed page", async () => {
+    const reports: StrataSsrFailure[] = [];
+    const render = withStrataSsrFailureContract(fakeRender(failingWith(noMatch())), {
+      notFoundDocument: "<html>missing</html>",
+      report: (failure) => reports.push(failure),
+    });
+
+    expect(await render("/noexiste", "", context())).toBe("<html>missing</html>");
+    expect(reports.map(({ phase }) => phase)).toEqual(["not-found"]);
+  });
+
+  it.each([
+    ["any other error in the same render", [noMatch(), new Error(PRIVATE)]],
+    ["another router error", [noMatch(4008)]],
+    ["the same words without the code", [new Error("Cannot match any routes")]],
+  ])("stays a 500 with %s", async (_name, errors) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ctx = context();
+
+    expect(
+      await withStrataSsrFailureContract(fakeRender(failingWith(...errors)))("/", "", ctx),
+    ).toBe(STRATA_SSR_FAILURE_DOCUMENT);
+    expect(ctx.res.statusCode).toBe(500);
   });
 });
 

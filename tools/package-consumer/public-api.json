@@ -101,6 +101,7 @@
     "./ssr": {
       "provideStrataSsrFailureHandler": "function",
       "STRATA_SSR_FAILURE_DOCUMENT": "const",
+      "STRATA_SSR_NOT_FOUND_DOCUMENT": "const",
       "StrataSsrFailure": "interface",
       "StrataSsrFailureOptions": "interface",
       "StrataSsrFailurePhase": "type",

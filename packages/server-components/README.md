@@ -70,17 +70,17 @@ island is a build error instead of a guess.
 
 ## Troubleshooting
 
-| Symptom                                               | Cause and fix                                                                                                     |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Server Component page is empty after clicking a link  | Router navigation. Use a plain `<a href>` or `/navigation`, and keep the guard on the route.                      |
-| Island renders but does not react                     | Hydration refused the host. Read the `StrataBoundaryError` in the browser console; it names the boundary.         |
-| SSR fails with a JIT compiler error                   | Add `ssr: { noExternal: ["tslib"] }`, and put `strataServerComponents()` before `analog()`.                       |
-| Build error `[strata] … server-only`                  | Browser code imports a marked module. Follow the import chain in the message.                                     |
-| Every request answers 500 `StrataSsrIntegrationError` | One half of the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr) is missing, or two package copies exist.      |
-| Failed render answers HTTP 200                        | Neither half of the `/ssr` contract is installed. That is Angular's native behaviour.                             |
-| An unknown URL answers 500 instead of 404             | Add a `[...not-found].page.ts` that sets status 404. The router reports an unmatched URL as a render error.       |
-| Build warns that nothing imports `/ssr`               | Opt in to the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr), or set `ssrFailureContract: "ignore"`.         |
-| `build-mismatch` in the console after a deployment    | The document and scripts come from different releases. See [Deployment compatibility](#deployment-compatibility). |
+| Symptom                                                   | Cause and fix                                                                                                          |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Server Component page is empty after clicking a link      | Router navigation. Use a plain `<a href>` or `/navigation`, and keep the guard on the route.                           |
+| Island renders but does not react                         | Hydration refused the host. Read the `StrataBoundaryError` in the browser console; it names the boundary.              |
+| SSR fails with a JIT compiler error                       | Add `ssr: { noExternal: ["tslib"] }`, and put `strataServerComponents()` before `analog()`.                            |
+| Build error `[strata] … server-only`                      | Browser code imports a marked module. Follow the import chain in the message.                                          |
+| Every request answers 500 `StrataSsrIntegrationError`     | One half of the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr) is missing, or two package copies exist.           |
+| Failed render answers HTTP 200                            | Neither half of the `/ssr` contract is installed. That is Angular's native behaviour.                                  |
+| An unknown URL answers a bare "This page does not exist." | Add a `[...not-found].page.ts` that sets status 404. Without one, the SSR failure contract answers its own static 404. |
+| Build warns that nothing imports `/ssr`                   | Opt in to the [`/ssr` contract](#opt-in-ssr-failure-contract-ssr), or set `ssrFailureContract: "ignore"`.              |
+| `build-mismatch` in the console after a deployment        | The document and scripts come from different releases. See [Deployment compatibility](#deployment-compatibility).      |
 
 ## Quick start
 
@@ -1186,19 +1186,21 @@ export default withStrataSsrFailureContract(render(App, config), {
 });
 ```
 
-| Request                                                               | Response                                                                                             |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Healthy render                                                        | unchanged: your status (200, or a 404 your not-found page sets), headers and complete HTML           |
-| Error handled by your own code (`try`/`catch`, fallback markup)       | unchanged: it never reaches `ErrorHandler`                                                           |
-| Unexpected error reaching `ErrorHandler` during the render            | **500**, `cache-control: no-store`, `STRATA_SSR_FAILURE_DOCUMENT` (or your static `failureDocument`) |
-| Render rejection (bootstrap, `provideAppInitializer`, `render` threw) | the same 500                                                                                         |
-| Broken integration (see below), healthy-looking or not                | the same 500, on **every** request, with a `[strata:ssr]` log line naming the fix                    |
+| Request                                                               | Response                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Healthy render                                                        | unchanged: your status (200, or a 404 your not-found page sets), headers and complete HTML              |
+| Error handled by your own code (`try`/`catch`, fallback markup)       | unchanged: it never reaches `ErrorHandler`                                                              |
+| Unexpected error reaching `ErrorHandler` during the render            | **500**, `cache-control: no-store`, `STRATA_SSR_FAILURE_DOCUMENT` (or your static `failureDocument`)    |
+| No route matches the URL, and nothing else failed                     | **404**, `cache-control: no-store`, `STRATA_SSR_NOT_FOUND_DOCUMENT` (or your static `notFoundDocument`) |
+| Render rejection (bootstrap, `provideAppInitializer`, `render` threw) | the same 500                                                                                            |
+| Broken integration (see below), healthy-looking or not                | the same 500, on **every** request, with a `[strata:ssr]` log line naming the fix                       |
 
 On a failure the partial document, its hydration state (`ng-state`, `ngh`) and every Strata boundary
 are discarded. Headers the failed render **added** are removed and headers it **changed** are restored,
 so nothing it wrote (a tenant header, a cookie, a cacheable `cache-control`) is sent. The report
 callback runs once per failed request; `errorNames` is safe to log, `errors` holds the original values
-and is private (it may carry request or tenant data). A throwing reporter is ignored.
+and is private (it may carry request or tenant data). A throwing reporter is ignored. A 404 is reported with
+phase `not-found`; the default report does not log it.
 
 Failure state is a non-enumerable slot on the response object, created when the wrapper starts and
 removed before it returns: concurrent requests cannot see or clear each other's failure, and a failed
