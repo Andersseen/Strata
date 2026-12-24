@@ -39,7 +39,7 @@ structurally and exposes no H3/Nitro types.
   Package names are not changed if that check fails.
 - Auth: `NPM_TOKEN` from GitHub Secrets for the first publish, with `--provenance`
   (`id-token: write`). Once the packages exist, switch to npm trusted publishing and remove the
-  token.
+  token. Done on 2026-12-24: [Releases](../REPOSITORY.md#releases).
 - A GitHub Release (`release.yml`, `v*` tags) is not an npm publication, and repository tags
   (`v0.1.0-alpha.*`) are not package versions.
 

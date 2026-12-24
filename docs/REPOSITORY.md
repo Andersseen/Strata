@@ -52,19 +52,19 @@ approval. The full list:
 
 1. **Environment `npm-publish`**: required reviewer (set), deployment branches `main` only, no administrator
    bypass.
-2. Move `NPM_TOKEN` from repository secrets into that environment (add it there, then delete the repository
-   secret; keep the value out of logs).
+2. Delete the old `NPM_TOKEN` secret from the repository and from that environment, and revoke it on npm. Nothing
+   uses it.
 3. Ruleset on `main`, **enabled**: require a pull request, require the status check `Verify`, block force
    pushes and deletion, empty bypass list.
 4. Enable private vulnerability reporting.
-5. Run the preflight again and keep6. Run the preflight again and keep its output with the release decision.
+5. Run the preflight again and keep its output with the release decision.
 
 **Independent approval.** There is one maintainer, who cannot approve their own pull request, so requiring a
 code-owner approval would block every change. [CODEOWNERS](../.github/CODEOWNERS) routes review only. Until a
 second maintainer exists, the separation is: CI and the environment's manual approval of the
 publishing job, all by the same person. State that when claiming governance.
 
-**Workflow trust boundary.** Only the `release` job holds `NPM_TOKEN` and `id-token: write`; assessment and
+**Workflow trust boundary.** Only the `release` job holds `id-token: write`; assessment and
 packing jobs hold neither. Actions are pinned to commit SHAs.
 
 ## Releases
@@ -72,3 +72,9 @@ packing jobs hold neither. Actions are pinned to commit SHAs.
 The `Release` workflow publishes npm packages from `main` through Changesets and creates their tags and GitHub
 Releases ([ADR-005](adr/005-npm-dist-tag-channels.md)). Do not hand-create release tags. The repository is in
 prerelease mode (`rc`); a stable version also needs the conditions of the [roadmap](ROADMAP.md#3-100).
+
+npm accepts the publication through [Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so there is no
+npm token to store or renew. In the settings of each public package on npmjs.com, the trusted publisher is GitHub
+Actions with owner `Andersseen`, repository `Strata`, workflow `release.yml`, environment `npm-publish`, and both
+`npm publish` and `npm dist-tag` allowed. A new connection expires if nothing is published within two days, and a new
+package needs its first version published by hand before it can have one.
