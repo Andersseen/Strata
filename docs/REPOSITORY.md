@@ -65,7 +65,7 @@ second maintainer exists, the separation is: CI and the environment's manual app
 publishing job, all by the same person. State that when claiming governance.
 
 **Workflow trust boundary.** Only the `release` job holds `id-token: write`; assessment and
-packing jobs hold neither. Actions are pinned to commit SHAs.
+packing jobs do not. Actions are pinned to commit SHAs.
 
 ## Releases
 
