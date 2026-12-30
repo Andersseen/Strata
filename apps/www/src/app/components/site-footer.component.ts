@@ -18,7 +18,7 @@ import { SITE_LINKS } from "../links";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section class="cta-section section-wrap" aria-labelledby="cta-title">
-      <volt-card [moveInView]="{ opacity: [0, 1], y: [22, 0] }" moveInViewOnce="true"
+      <volt-card [moveInView]="{ y: [22, 0] }" moveInViewOnce="true"
         ><volt-card-content>
           <p class="eyebrow">EARLY, OPEN, AND DELIBERATE</p>
           <h2 id="cta-title">Build the next layer with us.</h2>

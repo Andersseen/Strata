@@ -583,3 +583,11 @@ jobs:
         run: >-
           pnpm --filter @strata-sc/www exec wrangler pages deploy dist/analog/public
           --project-name=strata-www --branch=main
+
+      # The public domain, not the Pages one: the proxy in front of it can rewrite the HTML.
+      - name: Check the deployed website
+        env:
+          STRATA_WWW_BASE_URL: https://strata.andersseen.dev
+        run: |
+          pnpm --filter @strata-sc/www exec playwright install --with-deps chromium
+          pnpm www:test:e2e deployed

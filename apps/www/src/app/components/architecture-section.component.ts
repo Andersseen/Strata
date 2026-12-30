@@ -8,11 +8,7 @@ import { LmnCheckCircleIcon } from "lumen-icons/check-circle";
   imports: [...MOVEMENT_DIRECTIVES, LmnCheckCircleIcon, VoltCard, VoltCardContent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="architecture" class="architecture-section section-wrap">
-    <div
-      class="architecture-copy"
-      [moveInView]="{ opacity: [0, 1], x: [-24, 0] }"
-      moveInViewOnce="true"
-    >
+    <div class="architecture-copy" [moveInView]="{ x: [-24, 0] }" moveInViewOnce="true">
       <p class="eyebrow">TWO AXES, CLEAR OWNERSHIP</p>
       <h2>Strata never replaces your server.</h2>
       <p>
@@ -35,7 +31,7 @@ import { LmnCheckCircleIcon } from "lumen-icons/check-circle";
       class="ownership-list"
       role="list"
       aria-label="How an Angular application splits across Strata"
-      [moveInView]="{ opacity: [0, 1], x: [24, 0] }"
+      [moveInView]="{ x: [24, 0] }"
       moveInViewOnce="true"
     >
       <volt-card role="listitem"

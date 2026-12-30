@@ -40,12 +40,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
   template: `<div class="hero-stage">
     <strata-hero-strata />
     <section class="hero section-wrap">
-      <div
-        class="hero-copy"
-        [moveInitial]="{ opacity: 0, y: 28 }"
-        [moveAnimate]="{ opacity: 1, y: 0 }"
-        moveDuration="650"
-      >
+      <div class="hero-copy">
         <a class="release-link" [href]="links.releases" target="_blank" rel="noopener noreferrer"
           ><volt-badge class="release-badge"
             ><span class="live-dot" moveLoop="pulse" moveDuration="2400"></span>1.0 release
@@ -104,10 +99,6 @@ import { HeroStrataComponent } from "./hero-strata.component";
       </div>
       <div
         class="hero-visual"
-        [moveInitial]="{ opacity: 0, y: 36, scale: 0.97 }"
-        [moveAnimate]="{ opacity: 1, y: 0, scale: 1 }"
-        moveDuration="800"
-        moveDelay="140"
         role="img"
         aria-label="An Angular app uses two Strata capabilities, Server Components with client boundaries and controllers with HTTP routes, on the Analog and Nitro runtime."
       >

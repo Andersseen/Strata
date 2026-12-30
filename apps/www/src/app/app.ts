@@ -30,25 +30,9 @@ export class App {
   constructor() {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    // Styles are imported before Angular bootstraps. Waiting for two frames keeps
-    // the skeleton in place until the styled, hydrated landing can paint.
+    // The end-to-end tests wait for this mark; nothing on the page depends on it.
     afterNextRender(() => {
-      const view = this.document.defaultView;
-      const reveal = () => {
-        this.document.documentElement.setAttribute("data-app-ready", "true");
-        this.document.getElementById("app-preload")?.setAttribute("aria-hidden", "true");
-      };
-
-      if (!view) {
-        reveal();
-        return;
-      }
-
-      const nextFrame =
-        typeof view.requestAnimationFrame === "function"
-          ? (callback: FrameRequestCallback) => view.requestAnimationFrame(callback)
-          : (callback: FrameRequestCallback) => view.setTimeout(callback, 0);
-      nextFrame(() => nextFrame(reveal));
+      this.document.documentElement.setAttribute("data-app-ready", "true");
     });
   }
 }

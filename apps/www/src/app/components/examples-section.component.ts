@@ -33,15 +33,11 @@ import { CodePanelComponent } from "./code-panel.component";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="controllers" class="example-section section-wrap">
-      <div
-        class="section-heading compact"
-        [moveInView]="{ opacity: [0, 1], y: [24, 0] }"
-        moveInViewOnce="true"
-      >
+      <div class="section-heading compact" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
         <p class="eyebrow">STRUCTURED APIs WHEN YOU NEED THEM</p>
         <h2>Controllers for the HTTP side.</h2>
       </div>
-      <div class="code-layout" [moveInView]="{ opacity: [0, 1], y: [28, 0] }" moveInViewOnce="true">
+      <div class="code-layout" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true">
         <strata-code-panel filename="users.controller.ts" [code]="controllerExample" />
         <volt-card class="example-notes"
           ><volt-card-header>
@@ -80,7 +76,7 @@ import { CodePanelComponent } from "./code-panel.component";
       <volt-tabs
         class="integration-tabs"
         value="analog"
-        [moveInView]="{ opacity: [0, 1], y: [28, 0] }"
+        [moveInView]="{ y: [28, 0] }"
         moveInViewOnce="true"
       >
         <volt-tabs-list>

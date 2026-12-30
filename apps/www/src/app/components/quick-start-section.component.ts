@@ -40,11 +40,7 @@ import { CodePanelComponent } from "./code-panel.component";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="start" class="start-section section-wrap" aria-labelledby="start-title">
-    <div
-      class="section-heading compact"
-      [moveInView]="{ opacity: [0, 1], y: [24, 0] }"
-      moveInViewOnce="true"
-    >
+    <div class="section-heading compact" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
       <p class="eyebrow">QUICK START</p>
       <h2 id="start-title">From install to first island in four steps.</h2>
       <p>
@@ -54,7 +50,7 @@ import { CodePanelComponent } from "./code-panel.component";
       </p>
     </div>
 
-    <div class="start-grid" [moveInView]="{ opacity: [0, 1], y: [28, 0] }" moveInViewOnce="true">
+    <div class="start-grid" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true">
       <ol class="start-steps">
         <li>
           <volt-badge variant="outline" class="step-index">1</volt-badge>
@@ -121,7 +117,7 @@ import { CodePanelComponent } from "./code-panel.component";
           [href]="resource.href"
           [attr.target]="resource.href.startsWith('/') ? null : '_blank'"
           [attr.rel]="resource.href.startsWith('/') ? null : 'noopener noreferrer'"
-          [moveInView]="{ opacity: [0, 1], y: [20, 0] }"
+          [moveInView]="{ y: [20, 0] }"
           moveInViewOnce="true"
           [moveDelay]="index * 80"
         >
