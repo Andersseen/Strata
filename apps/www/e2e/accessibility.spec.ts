@@ -19,7 +19,7 @@ for (const path of [
   "/demos/server-components/composition",
   "/demos/security",
   "/demos/recovery",
-  "/demos/performance",
+  "/demos/markdown",
 ]) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${path} (${colorScheme}): named controls, one main heading, no page overflow`, async ({
@@ -79,7 +79,9 @@ for (const width of [1280, 390]) {
         "/demos/server-components/composition",
         "/demos/security",
         "/demos/recovery",
-        "/demos/performance",
+        "/demos/markdown",
+        "/demos/markdown-without-strata",
+        "/docs/comparison",
         "/noexiste",
       ]) {
         await page.goto(path);

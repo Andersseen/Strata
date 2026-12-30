@@ -44,12 +44,21 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     order: 1,
   },
   {
+    source: "docs/COMPARISON.md",
+    slug: "comparison",
+    title: "Strata, Angular SSR and @defer",
+    description:
+      "What reaches the browser, what hydrates and what the build checks, and when you do not need Strata.",
+    group: "Start here",
+    order: 2,
+  },
+  {
     source: "docs/COMPATIBILITY.md",
     slug: "compatibility",
     title: "Compatibility",
     description: "What Strata supports today, and the versioning rules before 1.0.",
     group: "Start here",
-    order: 2,
+    order: 3,
     sections: ["RC5 support contract", "Versioning, deprecation and migration policy (pre-1.0)"],
   },
   {

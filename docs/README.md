@@ -9,6 +9,7 @@ Documentation is in English to follow the existing OSS repository conventions.
 | I want to...                                                      | Read                                                   |
 | ----------------------------------------------------------------- | ------------------------------------------------------ |
 | Install Strata and run the examples                               | [Getting started](GETTING-STARTED.md)                  |
+| Know what Strata adds to Angular SSR and `@defer`                 | [Comparison](COMPARISON.md)                            |
 | Use controllers with Analog/Nitro or H3, or use Server Components | [Controllers and server integrations](INTEGRATIONS.md) |
 | Know what works and with which versions                           | [Compatibility](COMPATIBILITY.md)                      |
 | Maintain, validate or preview these docs                          | [Documentation workflow](DOCUMENTATION.md)             |

@@ -1,3 +1,5 @@
+import { gzipSync } from "node:zlib";
+
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
@@ -22,11 +24,11 @@ function collectAngularErrors(page: Page): string[] {
 }
 
 const DEMOS = [
+  ["/demos/markdown", "An article without its Markdown parser"],
   ["/demos/controllers", "Controllers playground"],
   ["/demos/server-components", "Server Components showcase"],
   ["/demos/security", "A marked module cannot reach the browser"],
   ["/demos/recovery", "SSR and recovery"],
-  ["/demos/performance", "Measured cost"],
 ] as const;
 
 test("the demonstration index links every demonstration, and the header marks the area", async ({
@@ -631,28 +633,69 @@ test("the recovery demonstration shows the recorded failure, recovery and contai
   expect(errors).toEqual([]);
 });
 
-test("the performance demonstration shows every variant of the measured candidate", async ({
-  page,
+test("both article pages show the same content, and only the one with Strata skips its code", async ({
+  browser,
+  request,
 }) => {
-  const errors = collectAngularErrors(page);
+  // One browser context per page, so the second one cannot reuse what the first downloaded.
+  const visit = async (path: string, row: string) => {
+    const page = await (await browser.newContext()).newPage();
+    const errors = collectAngularErrors(page);
+    const scripts = new Map<string, Promise<string>>();
 
-  await page.goto("/demos/performance");
-  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-  await expect(page.getByTestId("performance-commit")).toHaveText(/^[0-9a-f]{40}$/);
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") {
+        scripts.set(response.url(), response.text());
+      }
+    });
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    // From the middle of the euro sign to right before it, and back.
+    await expect(page.getByTestId("article-naive")).toHaveText(/\uFFFD/);
+    await page.getByRole("button", { name: "Cut earlier" }).click();
+    await page.getByRole("button", { name: "Cut earlier" }).click();
+    await expect(page.getByTestId("article-naive")).toHaveText("¡€!");
+    await page.getByRole("button", { name: "Cut later" }).click();
+    await expect(page.getByTestId("article-naive")).toHaveText(/\uFFFD/);
+    await expect(page.getByTestId("article-streamed")).toHaveText("¡€!");
 
-  const bundle = page.getByRole("table", { name: "Server bundle by variant" });
-  const arms = await bundle.locator("[data-arm]").count();
+    // The page works, so everything it needs has arrived.
+    await page.waitForLoadState("load");
 
-  expect(arms).toBeGreaterThanOrEqual(3);
+    const code = await Promise.all(scripts.values());
+    const kib = code.reduce((sum, text) => sum + gzipSync(text, { level: 9 }).length, 0) / 1024;
 
-  for (const row of await bundle.locator("[data-arm]").all()) {
-    // Every cell carries a measurement, never an empty placeholder.
-    for (const cell of await row.getByRole("cell").all()) {
-      expect((await cell.innerText()).trim()).not.toBe("");
-    }
+    const article = await page.locator(".article").innerHTML();
+    const shown = await page.locator(`[data-page="${row}"] td`).last().innerText();
+
+    // The number on the page is that of the files the browser just downloaded.
+    expect(Math.abs(Number.parseFloat(shown) - kib)).toBeLessThan(0.2);
+    expect(errors).toEqual([]);
+    await page.context().close();
+
+    return { code: code.join("\n"), kib, article };
+  };
+
+  const strata = await visit("/demos/markdown", "strata");
+  const analog = await visit("/demos/markdown-without-strata", "analog");
+
+  expect(strata.article).toBe(analog.article);
+  expect(strata.article).toContain('class="token keyword"');
+  expect(analog.kib - strata.kib).toBeGreaterThan(15);
+
+  // The article's text and the Markdown parser, by a name that only `marked` has. Compared as
+  // booleans: a failure must not print a megabyte of code.
+  for (const text of ["The network cuts it wherever a packet ends", "blockquoteStart"]) {
+    expect({ text, sent: analog.code.includes(text) }).toEqual({ text, sent: true });
+    expect({ text, sent: strata.code.includes(text) }).toEqual({ text, sent: false });
   }
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-  ).toBeLessThanOrEqual(1);
-  expect(errors).toEqual([]);
+
+  // One page for search engines, and the old address leads to it.
+  expect(await (await request.get("/demos/markdown-without-strata")).text()).toContain(
+    'href="https://strata.andersseen.dev/demos/markdown"',
+  );
+  const old = await request.get("/demos/performance", { maxRedirects: 0 });
+
+  expect(old.status()).toBe(301);
+  expect(old.headers()["location"]).toBe("/demos/markdown");
 });
