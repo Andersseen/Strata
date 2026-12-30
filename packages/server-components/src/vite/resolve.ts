@@ -74,16 +74,28 @@ interface TsResolution {
   readonly hasMapping: boolean;
 }
 
-function readTsResolution(root: string, tsconfig: string | undefined): TsResolution | undefined {
+function readTsConfig(tsconfig: string | undefined) {
   if (!tsconfig || !existsSync(tsconfig)) return undefined;
 
   const read = ts.readConfigFile(tsconfig, (path) => ts.sys.readFile(path));
 
   if (read.error) return undefined;
 
-  const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, dirname(tsconfig));
+  const { extends: parent } = read.config as { readonly extends?: unknown };
+
+  return {
+    options: ts.parseJsonConfigFileContent(read.config, ts.sys, dirname(tsconfig)).options,
+    parent: typeof parent === "string" ? parent : undefined,
+  };
+}
+
+function readTsResolution(root: string, tsconfig: string | undefined): TsResolution | undefined {
+  const config = readTsConfig(tsconfig);
+
+  if (!config) return undefined;
+
   const options: ts.CompilerOptions = {
-    ...parsed.options,
+    ...config.options,
     // Package resolution stays Vite's job; TypeScript is asked about the
     // app's own mappings only, with the resolution mode a bundler uses.
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -152,4 +164,31 @@ export function createModuleResolver(input: ModuleResolverInput): ModuleResolver
 /** The tsconfig that governs the app program: `tsconfig.app.json`, else `tsconfig.json`. */
 export function findTsconfig(root: string): string | undefined {
   return ["tsconfig.app.json", "tsconfig.json"].map((name) => join(root, name)).find(existsSync);
+}
+
+/**
+ * The tsconfig file that needs `experimentalDecorators`, or `undefined` when none does.
+ *
+ * Angular leaves `@ServerComponent()` in its output as an ordinary decorator. TypeScript compiles it
+ * away for every target except `ESNext`, where it stays as syntax that Node cannot parse. A
+ * production build is not affected: its bundler compiles the decorator afterwards.
+ */
+export function tsconfigMissingDecorators(tsconfig: string | undefined): string | undefined {
+  const config = readTsConfig(tsconfig);
+
+  if (
+    !tsconfig ||
+    !config ||
+    config.options.experimentalDecorators ||
+    config.options.target !== ts.ScriptTarget.ESNext
+  ) {
+    return undefined;
+  }
+
+  // `create-analog` keeps the shared options in the file that `tsconfig.app.json` extends.
+  const parent = config.parent?.startsWith(".")
+    ? resolve(dirname(tsconfig), config.parent)
+    : undefined;
+
+  return parent && existsSync(parent) ? parent : tsconfig;
 }

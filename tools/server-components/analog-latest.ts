@@ -161,31 +161,29 @@ try {
     cpSync(join(recipeDir, source), join(appDir, source), { recursive: true });
   for (const [path, content] of Object.entries(failingRoute(PRIVATE_ERROR)))
     writeFileSync(join(appDir, path), content);
-  edit(
-    "vite.config.ts",
-    "import { defineConfig } from 'vite';",
-    `import { defineConfig } from 'vite';
-import { strataServerComponents } from '@strata-sc/server-components/vite';`,
-  );
-  edit(
-    "vite.config.ts",
-    "  plugins: [",
-    `  ssr: { noExternal: ['tslib'] },
-  plugins: [
-    strataServerComponents({
-      root: import.meta.dirname,
-      sourceDir: 'src/app',
-      generatedDir: 'src/generated/server-components',
-    }),`,
-  );
-  // `@ServerComponent()` is an ordinary decorator that Angular leaves in its output. The dev server
-  // runs that output on Node, which has no decorator syntax, so TypeScript has to compile it away.
-  edit("tsconfig.json", '"strict": true,', '"strict": true,\n    "experimentalDecorators": true,');
+  const guide = readFileSync(join(repoRoot, "docs", "GETTING-STARTED.md"), "utf8");
+  const documented = /^```ts\n(\/\/ vite\.config\.ts\n[\s\S]*?)^```$/m.exec(guide)?.[1];
+  if (!check("the guide shows a vite.config.ts", documented !== undefined) || !documented)
+    throw new Abort("guide");
+  writeFileSync(join(appDir, "vite.config.ts"), documented);
   edit(
     "tsconfig.app.json",
     '"include": [',
     '"include": [\n    "src/generated/server-components/**/*.ts",',
   );
+
+  section("development server without experimentalDecorators, as create-analog leaves it");
+  const incomplete = await startDevServer(appDir, env);
+  servers.push(incomplete);
+  check(
+    "the dev server names the line to add and the file it goes in when it starts",
+    /\[strata\] tsconfig\.json [\s\S]*"experimentalDecorators": true,/.test(incomplete.output()),
+    incomplete.output().slice(-1_500),
+  );
+  await incomplete.stop();
+  // `@ServerComponent()` is an ordinary decorator that Angular leaves in its output. The dev server
+  // runs that output on Node, which has no decorator syntax, so TypeScript has to compile it away.
+  edit("tsconfig.json", '"strict": true,', '"strict": true,\n    "experimentalDecorators": true,');
 
   section("production build");
   const built = build();
@@ -225,6 +223,12 @@ import { strataServerComponents } from '@strata-sc/server-components/vite';`,
     body: '{"quantity":0}',
   });
   check("a controller validates its body", reserve.status === 400, String(reserve.status));
+  const unknown = await captureResponse(`${node.baseUrl}/products/99`);
+  check(
+    "a Server Component answers 404 for a product that does not exist",
+    unknown.status === 404 && unknown.body.includes("Product not found"),
+    `${unknown.status} ${unknown.body.slice(0, 400)}`,
+  );
   const missing = await captureResponse(`${node.baseUrl}/noexiste`);
   check(
     "an unknown URL answers the failure contract's 404 when the application has no page for it",
@@ -245,8 +249,10 @@ import { strataServerComponents } from '@strata-sc/server-components/vite';`,
   servers.push(dev);
   const devHtml = await captureResponse(`${dev.baseUrl}/products/42`);
   check(
-    "vite dev renders the Server Component",
-    devHtml.status === 200 && devHtml.body.includes("Tier: premium"),
+    "vite dev renders the Server Component, without that message",
+    devHtml.status === 200 &&
+      devHtml.body.includes("Tier: premium") &&
+      !dev.output().includes("[strata] tsconfig"),
     `${devHtml.status} ${devHtml.body.slice(0, 400)}\n${dev.output().slice(-1_500)}`,
   );
   await dev.stop();

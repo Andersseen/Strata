@@ -302,3 +302,12 @@ export function browserGraphError(
       : []),
   ].join("\n");
 }
+
+/** The dev server cannot run `@ServerComponent()` as this tsconfig compiles it. */
+export function missingDecoratorsMessage(tsconfig: string): string {
+  return (
+    `[strata] ${tsconfig} compiles decorators to syntax Node cannot run, so every page with a ` +
+    "Server Component will answer 500 (SyntaxError: Invalid or unexpected token). Add this line to " +
+    `"compilerOptions" in ${tsconfig}:\n\n    "experimentalDecorators": true,\n`
+  );
+}

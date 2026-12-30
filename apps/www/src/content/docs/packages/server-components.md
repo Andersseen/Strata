@@ -466,6 +466,7 @@ export default defineConfig({
   with `angular` from `@analogjs/vite-plugin-angular` and `nitro` from `@analogjs/vite-plugin-nitro`, as
   `create-analog` writes them. Its `tsconfig.json` template no longer sets `"experimentalDecorators": true`: add it,
   or `vite` dev answers 500 with a `SyntaxError` for every page that renders a `@ServerComponent()`.
+  The plugin says so when the dev server starts.
   `pnpm test:analog-latest` builds and runs the application `create-analog@latest` generates.
 - Peers: `@angular/core` and `@angular/compiler` `^22.1.7`, `typescript` `^5.9.0 || ^6.0.0`, `vite`
   `>=8.3.0 <9` (see [Compatibility](#compatibility)). The optional `/navigation` entry additionally

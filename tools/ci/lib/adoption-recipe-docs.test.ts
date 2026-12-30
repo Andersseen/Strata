@@ -34,8 +34,18 @@ describe("the documented application is the tested application", () => {
   it.each(blocks.map((block) => [block[2] ?? "", block[1] ?? ""]))(
     "%s is verbatim",
     (path, code) => {
+      // The guide configures Analog 3 and the recipe runs Analog 2: these four lines are the difference.
+      // `pnpm test:analog-latest` builds an Analog 3 application with the guide's file.
+      const shown =
+        path === "vite.config.ts"
+          ? code.replace(
+              /^(?:import (?:angular|nitro) from "@analogjs\/.*| {4}(?:angular|nitro)\(\),)\n/gm,
+              "",
+            )
+          : code;
+
       expect(sources).toContain(path);
-      expect(code).toBe(readFileSync(join(recipe, path), "utf8"));
+      expect(shown).toBe(readFileSync(join(recipe, path), "utf8"));
     },
   );
 });

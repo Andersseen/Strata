@@ -11,9 +11,6 @@ Strata is **experimental**. This guide installs `1.0.0-rc.5`, a release candidat
 release. [Compatibility](COMPATIBILITY.md) has the exact supported versions, the npm channels, the limits and the
 full troubleshooting list.
 
-> The configuration below is for **Analog 2**. An app created today with `create-analog@latest` uses Analog 3, which
-> needs two more Vite plugins: see [Analog 3](../packages/server-components/README.md#consumer-setup).
-
 ## 1. Run it
 
 [`examples/full-stack-recipe`](../examples/full-stack-recipe/package.json) is the application this guide explains.
@@ -34,17 +31,20 @@ The code below is that application's, file by file. A test keeps the two identic
 
 ## 2. Add Server Components to your app
 
-In an existing Analog 2 app, install the package with an exact version:
+Start from an [Analog](https://analogjs.org) 3 app: your own, or a new one from `npm create analog@latest`. An
+[Analog 2](#analog-2) app needs less. Install the package with an exact version:
 
 ```bash
 pnpm add -E @strata-sc/server-components@1.0.0-rc.5
 ```
 
-**Put the plugin before `analog()`:**
+**Put the plugin before `analog()`**, and keep `angular()` and `nitro()` after it:
 
 ```ts
 // vite.config.ts
 import analog from "@analogjs/platform";
+import angular from "@analogjs/vite-plugin-angular";
+import nitro from "@analogjs/vite-plugin-nitro";
 import { strataServerComponents } from "@strata-sc/server-components/vite";
 import { defineConfig } from "vite";
 
@@ -63,8 +63,21 @@ export default defineConfig(() => ({
       buildId: process.env["RELEASE_ID"],
     }),
     analog(),
+    angular(),
+    nitro(),
   ],
 }));
+```
+
+**Let TypeScript compile the decorator.** Add `experimentalDecorators` to `compilerOptions` in `tsconfig.json`.
+`create-analog` does not write it, and without it `vite` answers 500 in development, with a bare `SyntaxError`:
+
+```json
+{
+  "compilerOptions": {
+    "experimentalDecorators": true
+  }
+}
 ```
 
 **Compile the generated files.** The plugin writes one browser surrogate per Server Component. Add them to
@@ -81,6 +94,11 @@ export default defineConfig(() => ({
 ```
 
 Without that line `vite build` fails with `[strata] AOT integrity`, naming the generated file.
+
+### Analog 2
+
+The same steps, with two differences: leave `angular()` and `nitro()` out of `vite.config.ts`, because `analog()`
+includes them, and expect `experimentalDecorators` to be there already. The application of step 1 is an Analog 2 app.
 
 ## 3. Keep data on the server
 
@@ -120,11 +138,14 @@ export class ProductRepository {
 ## 4. Render a Server Component with one island
 
 `@ServerComponent()` keeps the class out of the browser. `[strataClient]` names what hydrates and the data it
-receives. That data is public, like everything in the template.
+receives. That data is public, like everything in the template. The class only runs on the server, so it can also
+set the response status.
 
 ```ts
 // src/app/products/product-details.server-component.ts
+import { RESPONSE } from "@analogjs/router/tokens";
 import { ChangeDetectionStrategy, Component, computed, inject, input } from "@angular/core";
+import type { OnInit } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
 import { ProductAvailabilityComponent } from "./product-availability.component";
@@ -146,12 +167,18 @@ import { ProductRepository } from "./product.repository";
       <p id="not-found">Product not found</p>
     }`,
 })
-export class ProductDetailsServerComponent {
+export class ProductDetailsServerComponent implements OnInit {
   private readonly products = inject(ProductRepository);
+  private readonly response = inject(RESPONSE, { optional: true });
 
   readonly productId = input.required<string>();
 
   protected readonly product = computed(() => this.products.findById(this.productId()));
+
+  // This class only runs on the server, before the response is sent, so it can choose the status.
+  ngOnInit(): void {
+    if (!this.product() && this.response) this.response.statusCode = 404;
+  }
 }
 ```
 
@@ -274,16 +301,16 @@ export default withStrataSsrFailureContract(render(App, config), {
 
 A failed render now answers a generic `500` that is never cached.
 
-Add a not-found page with it. Angular's router reports an unknown URL as an error, so without this page the answer
-is `500` for a missing page too, `/favicon.ico` included:
+An unknown URL answers `404` with a plain "This page does not exist.". Add a page of your own to give it your
+design; it also covers `/favicon.ico`:
 
 ```ts
 // src/app/pages/[...not-found].page.ts
 import { RESPONSE } from "@analogjs/router/tokens";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 
-// Every URL no other page claims, `/favicon.ico` included. Without this page the router throws
-// for them, and the SSR failure contract answers 500 as for any other failed render.
+// Every URL no other page claims, `/favicon.ico` included. Without this page the SSR failure
+// contract still answers 404, with a document that only says the page does not exist.
 @Component({
   selector: "app-not-found-page",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -307,6 +334,7 @@ Controllers are separate packages. Skip them if native Nitro routes are enough f
 
 ```bash
 pnpm add -E @strata-sc/core@1.0.0-rc.5 @strata-sc/analog@1.0.0-rc.5
+pnpm add zod # or another Standard Schema library, for the validation below
 ```
 
 ```ts
@@ -393,13 +421,13 @@ Set `PUBLIC_ORIGIN` to your deployment's origin. Two things to know:
 
 ## If something fails
 
-| Symptom                                                               | Cause and fix                                                                                                  |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `[strata] AOT integrity` names a file in `src/generated`              | Add the generated folder to `include` in `tsconfig.app.json` ([step 2](#2-add-server-components-to-your-app)). |
-| The build names a `server-only` module and the island that reaches it | An island imports server code. Share only types with it.                                                       |
-| Every page answers 500                                                | One half of [step 6](#6-answer-errors-with-the-right-status) is missing.                                       |
-| An unknown URL answers 500                                            | The not-found page of [step 6](#6-answer-errors-with-the-right-status) is missing.                             |
-| The island renders but does not react                                 | Read the `StrataBoundaryError` in the browser console; it names the reason.                                    |
+| Symptom                                                                       | Cause and fix                                                                                                  |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `[strata] AOT integrity` names a file in `src/generated`                      | Add the generated folder to `include` in `tsconfig.app.json` ([step 2](#2-add-server-components-to-your-app)). |
+| The build names a `server-only` module and the island that reaches it         | An island imports server code. Share only types with it.                                                       |
+| Every page answers 500                                                        | One half of [step 6](#6-answer-errors-with-the-right-status) is missing.                                       |
+| A page with a Server Component answers 500 in development, with `SyntaxError` | `experimentalDecorators` is missing in `tsconfig.json` ([step 2](#2-add-server-components-to-your-app)).       |
+| The island renders but does not react                                         | Read the `StrataBoundaryError` in the browser console; it names the reason.                                    |
 
 More cases are in [Compatibility](COMPATIBILITY.md#troubleshooting).
 

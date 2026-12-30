@@ -134,8 +134,15 @@ function expectHealthy(label: string, response: CapturedResponse): void {
   );
 }
 
-/** A URL no page claims is a missing page, not a failed render. */
+/** A URL no page claims, or a product that does not exist, is a missing page and not a failed render. */
 async function expectNotFound(label: string, base: string): Promise<void> {
+  const product = await captureResponse(`${base}/products/99`);
+
+  check(
+    `${label}: an unknown product answers 404 and says so`,
+    product.status === 404 && product.body.includes("Product not found"),
+    `${product.status} ${product.body.slice(0, 300)}`,
+  );
   for (const path of ["/noexiste", "/noexiste/anidado"]) {
     const response = await captureResponse(`${base}${path}`);
 
