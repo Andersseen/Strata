@@ -1,6 +1,6 @@
 import { Controller, Get, Post } from "@strata-sc/core";
 import { createApp, createRouter, toWebHandler } from "h3";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { registerControllers } from "./register-controllers.js";
@@ -214,6 +214,31 @@ describe("onInputRejected", () => {
 
       expect(response.status, name).toBe(400);
       expect(await response.json(), name).toEqual(generic);
+    }
+  });
+
+  it("says on the console that it failed, without its message or anything of the request", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    try {
+      for (const onInputRejected of [
+        ({ issues }: StrataAnalogInputRejection) => {
+          throw new TypeError(`cannot log ${issues[0]?.message} of Ada`);
+        },
+        () => Promise.reject(new TypeError("Ada")),
+      ]) {
+        warn.mockClear();
+        await appWith({ onInputRejected }).post("/input/task?name=Ada", invalid);
+
+        expect(warn.mock.calls).toEqual([
+          ["[strata] `onInputRejected` failed (TypeError). The generic 400 response was sent."],
+        ]);
+      }
+      warn.mockClear();
+      await appWith({ onInputRejected: () => undefined }).post("/input/task", invalid);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
     }
   });
 

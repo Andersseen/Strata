@@ -9,18 +9,18 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
 } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowRightIcon } from "lumen-icons/arrow-right";
+import { MoveInViewDirective } from "angular-movement";
 
 import { ANALOG_EXAMPLE, CONTROLLER_EXAMPLE, METADATA_EXAMPLE } from "../content";
 
 import { CodePanelComponent } from "./code-panel.component";
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-examples-section",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
-    LmnArrowRightIcon,
+    MoveInViewDirective,
+    IconComponent,
     CodePanelComponent,
     VoltCard,
     VoltCardContent,
@@ -57,7 +57,7 @@ import { CodePanelComponent } from "./code-panel.component";
               <code>&#64;strata-sc/analog</code>. Native routes keep working beside it.
             </p>
             <a href="#analog"
-              >See the Analog integration <lmn-arrow-right [size]="16"
+              >See the Analog integration <strata-icon name="arrow-right" [size]="16"
             /></a> </volt-card-content
         ></volt-card>
       </div>

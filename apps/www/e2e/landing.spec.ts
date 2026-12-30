@@ -166,7 +166,61 @@ test("answers an unknown page with a real 404", async ({ page }) => {
   const response = await page.goto("/no-such-page");
 
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  const title = page.getByRole("heading", { level: 1, name: "Page not found" });
+
+  await expect(title).toBeVisible();
+  // As large as the other pages' titles, with somewhere to go and nothing to sell.
+  expect(
+    await title.evaluate((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
+  ).toBeGreaterThan(36);
+  const main = page.getByRole("main");
+
+  await expect(main.getByRole("link", { name: "Documentation" })).toHaveAttribute("href", "/docs");
+  await expect(main.getByRole("link", { name: "Demos" })).toHaveAttribute("href", "/demos");
+  await expect(page.locator("#cta-title")).toBeHidden();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /no page at this address/i,
+  );
+});
+
+test("the footer's links are easy to tap and lead to the right places", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+
+  const links = page.getByRole("navigation", { name: "Footer" }).getByRole("link");
+  const heights = await links.evaluateAll((all) =>
+    all.map((link) => link.getBoundingClientRect().height),
+  );
+
+  expect(heights.length).toBeGreaterThan(10);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(24);
+  await expect(links.filter({ hasText: "Volt UI" })).toHaveAttribute("href", "https://voltui.dev");
+});
+
+test("the island's button is one box, not a box inside another", async ({ page }) => {
+  await page.goto("/");
+
+  const button = page.getByRole("button", { name: "Run interaction" });
+  const painted = await button.evaluate((element) => {
+    const parent = element.parentElement!;
+
+    return getComputedStyle(parent).backgroundColor;
+  });
+
+  expect(painted).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("files named after their content are cached for good, and pages are not", async ({
+  request,
+}) => {
+  const html = await request.get("/");
+  const script = /assets\/index-[^"]+\.js/.exec(await html.text())![0];
+
+  expect((await request.get(`/${script}`)).headers()["cache-control"]).toBe(
+    "public, max-age=31536000, immutable",
+  );
+  expect(html.headers()["cache-control"] ?? "").not.toContain("immutable");
 });
 
 test("the navigation marks where the reader is", async ({ page }) => {

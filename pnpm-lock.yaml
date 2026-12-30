@@ -294,9 +294,6 @@ importers:
       front-matter:
         specifier: 4.0.2
         version: 4.0.2
-      lumen-icons:
-        specifier: 0.3.1
-        version: 0.3.1(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))
       marked:
         specifier: 15.0.12
         version: 15.0.12

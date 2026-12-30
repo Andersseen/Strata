@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { VoltNativeButton } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnMoonIcon } from "lumen-icons/moon";
-import { LmnSunIcon } from "lumen-icons/sun";
+import { MoveAnimateDirective, MoveTapDirective } from "angular-movement";
 
 import { ThemeService } from "../theme.service";
 
+import { IconComponent } from "./icon.component";
+
 @Component({
   selector: "strata-theme-toggle",
-  imports: [...MOVEMENT_DIRECTIVES, LmnMoonIcon, LmnSunIcon, VoltNativeButton],
+  imports: [MoveAnimateDirective, MoveTapDirective, IconComponent, VoltNativeButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<button
     voltButton
@@ -21,9 +21,9 @@ import { ThemeService } from "../theme.service";
     [attr.aria-label]="label()"
   >
     @if (theme.theme() === "dark") {
-      <lmn-moon [size]="16" move="icon-pulse" />
+      <strata-icon name="moon" [size]="16" move="icon-pulse" />
     } @else {
-      <lmn-sun [size]="16" move="icon-pulse" />
+      <strata-icon name="sun" [size]="16" move="icon-pulse" />
     }
   </button>`,
 })

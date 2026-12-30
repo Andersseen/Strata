@@ -97,6 +97,8 @@ export default defineConfig(() => ({
       nitro: {
         ...cloudflareOutput,
         routeRules: {
+          // Vite names these files after their content, so a new version is a new address.
+          "/assets/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
           "/demos/performance": { redirect: { to: "/demos/markdown", statusCode: 301 } },
         },
       },

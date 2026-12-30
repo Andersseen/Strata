@@ -24,6 +24,12 @@ export function writeHead(document: Document, url: string, missing: boolean): vo
     setMeta(document, "name", "description", page.description);
   } else if (missing) {
     document.title = "Page not found · Strata";
+    setMeta(
+      document,
+      "name",
+      "description",
+      "There is no page at this address on the Strata site.",
+    );
   }
 
   let canonical = document.head.querySelector('link[rel="canonical"]');

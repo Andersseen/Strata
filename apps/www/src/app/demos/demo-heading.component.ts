@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
 import { VoltNativeButton } from "@voltui/components";
-import { LmnArrowLeftIcon } from "lumen-icons/arrow-left";
+
+import { IconComponent } from "../components/icon.component";
 
 import { DEMO_LINKS } from "./demo-links";
 import type { DemoId } from "./demo-links";
@@ -11,10 +12,12 @@ import type { DemoId } from "./demo-links";
  */
 @Component({
   selector: "strata-demo-heading",
-  imports: [LmnArrowLeftIcon, VoltNativeButton],
+  imports: [IconComponent, VoltNativeButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<header class="demo-heading">
-    <a class="demo-back" href="/demos"><lmn-arrow-left [size]="14" />All demonstrations</a>
+    <a class="demo-back" href="/demos"
+      ><strata-icon name="arrow-left" [size]="14" />All demonstrations</a
+    >
     <p class="eyebrow">{{ eyebrow() }}</p>
     <h1>{{ title() }}</h1>
     <p class="demo-lede"><ng-content /></p>

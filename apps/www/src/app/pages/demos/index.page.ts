@@ -6,14 +6,14 @@ import {
   VoltCardHeader,
   VoltCardTitle,
 } from "@voltui/components";
-import { LmnArrowRightIcon } from "lumen-icons/arrow-right";
 
+import { IconComponent } from "../../components/icon.component";
 import { DEMO_LINKS } from "../../demos/demo-links";
 
 @Component({
   selector: "strata-demos-page",
   imports: [
-    LmnArrowRightIcon,
+    IconComponent,
     VoltCard,
     VoltCardContent,
     VoltCardDescription,
@@ -42,7 +42,8 @@ import { DEMO_LINKS } from "../../demos/demo-links";
                 <volt-card-description>{{ demo.summary }}</volt-card-description>
               </volt-card-header>
               <volt-card-content
-                ><span class="demo-index-open">Open <lmn-arrow-right [size]="14" /></span
+                ><span class="demo-index-open"
+                  >Open <strata-icon name="arrow-right" [size]="14" /></span
               ></volt-card-content>
             </volt-card>
           </a>

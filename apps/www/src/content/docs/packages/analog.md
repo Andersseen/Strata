@@ -268,7 +268,8 @@ registerControllers(nitroApp.router, [TasksController], {
 It receives the source, the status and, when a schema ran, the `path` and
 `message` of each issue. The returned plain object becomes the JSON body;
 returning nothing keeps the generic one. The status never changes. It runs after
-cleanup and is awaited; if it throws, the generic response is sent. Prefer
+cleanup and is awaited; if it throws, the generic response is sent and a console
+warning names the class of the error, not its message. Prefer
 returning paths: some validators quote the rejected value in the message.
 
 `readJson<T>()` remains unchecked. Validation is opt-in and does not validate

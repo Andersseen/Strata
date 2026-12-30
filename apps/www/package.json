@@ -39,7 +39,6 @@
     "@voltui/components": "1.4.1",
     "angular-movement": "1.7.0",
     "front-matter": "4.0.2",
-    "lumen-icons": "0.3.1",
     "marked": "15.0.12",
     "prismjs": "^1.30.0",
     "rxjs": "~7.8.0",

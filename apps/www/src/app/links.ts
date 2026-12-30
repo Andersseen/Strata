@@ -8,7 +8,7 @@ export const SITE_LINKS = {
   npmServerComponents: "https://www.npmjs.com/package/@strata-sc/server-components",
   npmCore: "https://www.npmjs.com/package/@strata-sc/core",
   npmAnalog: "https://www.npmjs.com/package/@strata-sc/analog",
-  voltUi: "https://volt-ui.andersseen.dev",
+  voltUi: "https://voltui.dev",
   angularMovement: "https://github.com/Andersseen/angular-movement",
   lumenIcons: "https://github.com/Andersseen/lumen-icons",
   analog: "https://analogjs.org",

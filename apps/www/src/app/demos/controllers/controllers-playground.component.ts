@@ -32,9 +32,6 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
 } from "@voltui/components";
-import { LmnArrowPathIcon } from "lumen-icons/arrow-path";
-import { LmnPlusIcon } from "lumen-icons/plus";
-import { LmnTrashIcon } from "lumen-icons/trash";
 
 // The files this page talks to, shown as they are: the text below is the source the server runs.
 import pluginSource from "../../../server/plugins/strata.ts?raw";
@@ -49,6 +46,7 @@ import {
 } from "../../../shared/playground.models";
 import type { PlaygroundNote, PlaygroundStage } from "../../../shared/playground.models";
 import { CodePanelComponent } from "../../components/code-panel.component";
+import { IconComponent } from "../../components/icon.component";
 
 const SANDBOX_KEY = "strata.playground.sandbox";
 
@@ -108,9 +106,7 @@ const isNotes = (value: unknown): value is PlaygroundNote[] =>
   selector: "strata-controllers-playground",
   imports: [
     CodePanelComponent,
-    LmnArrowPathIcon,
-    LmnPlusIcon,
-    LmnTrashIcon,
+    IconComponent,
     VoltBadge,
     VoltButton,
     VoltCard,
@@ -165,19 +161,19 @@ const isNotes = (value: unknown): value is PlaygroundNote[] =>
               >
             </volt-form-field>
             <volt-button type="submit" [disabled]="!idle()"
-              ><lmn-plus [size]="16" />Create note</volt-button
+              ><strata-icon name="plus" [size]="16" />Create note</volt-button
             >
           </form>
 
           <div class="playground-actions" role="group" aria-label="Notes requests">
             <volt-button variant="outline" type="button" [disabled]="!idle()" (click)="list()"
-              ><lmn-arrow-path [size]="16" />List notes</volt-button
+              ><strata-icon name="arrow-path" [size]="16" />List notes</volt-button
             >
             <volt-button variant="outline" type="button" [disabled]="!idle()" (click)="wrongType()"
               >Send a number as the title</volt-button
             >
             <volt-button variant="outline" type="button" [disabled]="!idle()" (click)="reset()"
-              ><lmn-trash [size]="16" />Clear notes</volt-button
+              ><strata-icon name="trash" [size]="16" />Clear notes</volt-button
             >
           </div>
 

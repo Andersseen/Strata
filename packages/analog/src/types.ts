@@ -233,7 +233,8 @@ export interface RegisterControllersOptions<
   /**
    * Opt-in: receives the detail of each input Strata refuses with 400, 413 or 415, to log it or to
    * answer it. Without it the detail is discarded and the response stays generic. It runs after the
-   * invocation's cleanups and is awaited; if it throws, the generic response is sent.
+   * invocation's cleanups and is awaited; if it throws, the generic response is sent and the
+   * console names the class of the error, never its message.
    */
   readonly onInputRejected?: StrataAnalogInputRejectionHandler;
 }

@@ -8,8 +8,8 @@ import { expect, test } from "@playwright/test";
  * raising the number.
  */
 const BUDGET_KIB: Readonly<Record<string, number>> = {
-  "/": 220,
-  "/demos": 215,
+  "/": 205,
+  "/demos": 205,
 };
 
 for (const [path, budget] of Object.entries(BUDGET_KIB)) {

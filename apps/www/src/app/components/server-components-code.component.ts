@@ -9,7 +9,7 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
 } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
+import { MoveInViewDirective } from "angular-movement";
 
 import { CLIENT_BOUNDARY_EXAMPLE, RC_VERSION, SERVER_COMPONENT_EXAMPLE } from "../content";
 
@@ -18,7 +18,7 @@ import { CodePanelComponent } from "./code-panel.component";
 @Component({
   selector: "strata-server-components-code",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
+    MoveInViewDirective,
     CodePanelComponent,
     VoltCard,
     VoltCardContent,

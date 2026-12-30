@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from "@angular/core";
-import { VoltButton } from "@voltui/components";
-import { LmnCursorArrowRaysIcon } from "lumen-icons/cursor-arrow-rays";
+import { VoltNativeButton } from "@voltui/components";
 
+import { IconComponent } from "../components/icon.component";
 import { LiveOutputDirective } from "../demos/live-output.directive";
 
 // Qualification evidence: the one showcase module that must reach the browser.
@@ -14,7 +14,7 @@ const CLIENT_ISLAND_MARKER = "STRATA_WWW_CLIENT_ISLAND_MARKER";
  */
 @Component({
   selector: "strata-server-demo",
-  imports: [LiveOutputDirective, VoltButton, LmnCursorArrowRaysIcon],
+  imports: [LiveOutputDirective, VoltNativeButton, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="island-card" [attr.data-island]="marker">
     <p class="island-tag">
@@ -25,9 +25,9 @@ const CLIENT_ISLAND_MARKER = "STRATA_WWW_CLIENT_ISLAND_MARKER";
       {{ serverOnlyModules() }} server-only modules left behind.
     </p>
     <div class="island-actions">
-      <volt-button class="primary-action island-button" type="button" (click)="interact()"
-        ><lmn-cursor-arrow-rays [size]="16" />{{ label() }}</volt-button
-      >
+      <button voltButton class="primary-action island-button" type="button" (click)="interact()">
+        <strata-icon name="cursor-arrow-rays" [size]="16" />{{ label() }}
+      </button>
       <output class="island-count" strataLiveOutput>Interactions: {{ count() }}</output>
     </div>
   </div>`,
