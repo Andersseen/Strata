@@ -31,15 +31,11 @@ import { CodePanelComponent } from "./code-panel.component";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="server-components-code" class="example-section section-wrap">
-    <div
-      class="section-heading compact"
-      [moveInView]="{ opacity: [0, 1], y: [24, 0] }"
-      moveInViewOnce="true"
-    >
+    <div class="section-heading compact" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
       <p class="eyebrow">SERVER PARENT, CLIENT ISLAND</p>
       <h2>One decorator, one explicit boundary.</h2>
     </div>
-    <div class="code-layout" [moveInView]="{ opacity: [0, 1], y: [28, 0] }" moveInViewOnce="true">
+    <div class="code-layout" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true">
       <volt-tabs class="integration-tabs" value="server">
         <volt-tabs-list>
           <volt-tabs-trigger value="server">Server Component</volt-tabs-trigger>

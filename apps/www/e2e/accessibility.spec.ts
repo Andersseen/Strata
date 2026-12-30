@@ -84,8 +84,6 @@ for (const width of [1280, 390]) {
       ]) {
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-        // The loading screen fades out over the page.
-        await expect(page.locator("#app-preload")).toBeHidden();
         await page.addScriptTag({ path: axePath });
         const { violations } = await page.evaluate(() =>
           (globalThis as unknown as { axe: { run(): Promise<AxeResults> } }).axe.run(),

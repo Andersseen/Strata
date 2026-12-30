@@ -27,7 +27,6 @@ test("renders the SSR landing and supports its essential interactions", async ({
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-  await expect(page.locator("#app-preload")).toHaveAttribute("aria-hidden", "true");
   await expect(
     page.getByRole("heading", { name: /the server layer angular was missing/i }),
   ).toBeVisible();

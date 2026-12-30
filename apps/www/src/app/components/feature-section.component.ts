@@ -28,11 +28,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="why" class="feature-section section-wrap">
-    <div
-      class="section-heading"
-      [moveInView]="{ opacity: [0, 1], y: [24, 0] }"
-      moveInViewOnce="true"
-    >
+    <div class="section-heading" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
       <p class="eyebrow">ONE SERVER MODEL</p>
       <h2>Server-first, by construction.</h2>
       <p>
@@ -42,10 +38,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
       </p>
     </div>
     <div class="feature-grid">
-      <volt-card
-        class="feature-card"
-        [moveInView]="{ opacity: [0, 1], y: [28, 0] }"
-        moveInViewOnce="true"
+      <volt-card class="feature-card" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true"
         ><volt-card-header>
           <span class="feature-icon"><lmn-lock-closed [size]="24" /></span>
           <volt-card-title>An explicit server boundary</volt-card-title> </volt-card-header
@@ -61,7 +54,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
       ></volt-card>
       <volt-card
         class="feature-card feature-card-highlight"
-        [moveInView]="{ opacity: [0, 1], y: [28, 0] }"
+        [moveInView]="{ y: [28, 0] }"
         moveInViewOnce="true"
         moveDelay="100"
         ><volt-card-header>
@@ -79,7 +72,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
       ></volt-card>
       <volt-card
         class="feature-card"
-        [moveInView]="{ opacity: [0, 1], y: [28, 0] }"
+        [moveInView]="{ y: [28, 0] }"
         moveInViewOnce="true"
         moveDelay="200"
         ><volt-card-header>
