@@ -2,8 +2,8 @@
 import { RESPONSE } from "@analogjs/router/tokens";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 
-// Every URL no other page claims, `/favicon.ico` included. Without this page the router throws
-// for them, and the SSR failure contract answers 500 as for any other failed render.
+// Every URL no other page claims, `/favicon.ico` included. Without this page the SSR failure
+// contract still answers 404, with a document that only says the page does not exist.
 @Component({
   selector: "app-not-found-page",
   changeDetection: ChangeDetectionStrategy.OnPush,

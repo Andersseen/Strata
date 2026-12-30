@@ -253,6 +253,49 @@ describe("config", () => {
   });
 });
 
+describe("dev server: a tsconfig that leaves decorators in the output", () => {
+  const startup = (compilerOptions: object, enabled = true): string[] => {
+    // As `create-analog` writes them: the options live in the file the app config extends.
+    writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions }));
+    writeFileSync(
+      join(root, "tsconfig.app.json"),
+      JSON.stringify({ extends: "./tsconfig.json", include: ["src/**/*.ts"] }),
+    );
+
+    const errors: string[] = [];
+
+    (plugin(enabled).configureServer as Hook).call(
+      {},
+      {
+        config: { logger: { error: (message: string) => errors.push(message) } },
+        middlewares: { use: () => undefined },
+      },
+    );
+
+    return errors;
+  };
+
+  afterEach(() => {
+    rmSync(join(root, "tsconfig.json"), { force: true });
+    rmSync(join(root, "tsconfig.app.json"), { force: true });
+  });
+
+  it("names the line to add and the file it goes in", () => {
+    const errors = startup({ target: "ESNext" });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('"compilerOptions" in tsconfig.json');
+    expect(errors[0]).toContain('"experimentalDecorators": true,');
+    expect(errors[0]).not.toContain(root);
+  });
+
+  it("says nothing when the decorator is compiled, or no Server Component is transformed", () => {
+    expect(startup({ target: "ESNext", experimentalDecorators: true })).toEqual([]);
+    expect(startup({ target: "ES2022" })).toEqual([]);
+    expect(startup({ target: "ESNext" }, false)).toEqual([]);
+  });
+});
+
 describe("browser-graph firewall", () => {
   it("rejects a direct client import of a server-only module, naming module, importer and reason", async () => {
     const error = await resolveIn("client", "./repository").catch((e: Error) => e.message);

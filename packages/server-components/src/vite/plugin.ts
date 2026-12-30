@@ -26,7 +26,13 @@ import { BUILD_ID_DEFINE, isValidBuildId } from "../runtime/build-identity.js";
 import { RUNTIME_PACKAGE, validateExternalClientComponents } from "./analyze.js";
 import type { ExternalClientComponent } from "./analyze.js";
 import { aotIntegrityMessage, inspectCompiledModule } from "./aot-integrity.js";
-import { NO_CHAIN, browserGraphError, displayPath, edgeOfKind } from "./diagnostics.js";
+import {
+  NO_CHAIN,
+  browserGraphError,
+  displayPath,
+  edgeOfKind,
+  missingDecoratorsMessage,
+} from "./diagnostics.js";
 import type {
   BrowserForbidden,
   BrowserGraphContext,
@@ -51,7 +57,7 @@ import type {
 import { stripQuery } from "./module-id.js";
 import { serverOnlyOptimizerPlugin } from "./optimizer.js";
 import { resolvePackageEntry } from "./package-template.js";
-import { createModuleResolver, findTsconfig } from "./resolve.js";
+import { createModuleResolver, findTsconfig, tsconfigMissingDecorators } from "./resolve.js";
 import type { ViteAlias } from "./resolve.js";
 import {
   SERVER_ONLY_SPECIFIER,
@@ -810,6 +816,14 @@ export function strataServerComponents(options: ServerComponentsOptions): Plugin
 
     configureServer(server) {
       devServer = server;
+
+      // Said at startup: the failure itself is a bare `SyntaxError` on the first request.
+      const incomplete =
+        enabled && graph.bySource.size > 0 ? tsconfigMissingDecorators(tsconfigPath) : undefined;
+
+      if (incomplete) {
+        server.config.logger.error(missingDecoratorsMessage(displayPath(incomplete, root)));
+      }
 
       // Registered after Vite's own middlewares, ahead of its error handler.
       return () => {
