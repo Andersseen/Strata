@@ -44,18 +44,7 @@ test("the demonstration index links every demonstration, and the header marks th
     await expect(page.locator(`.demo-index a[href="${path}"]`)).toBeVisible();
   }
 
-  // The desktop navigation is hidden on narrow viewports, where the drawer carries the same link.
-  const desktopLink = page.locator('.nav-links a[href="/demos"]');
-
-  if (await desktopLink.isVisible()) {
-    await expect(desktopLink).toHaveAttribute("aria-current", "page");
-  } else {
-    await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.locator('.mobile-menu a[href="/demos"]')).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  }
+  await expect(page.locator('#site-menu a[href="/demos"]')).toHaveAttribute("aria-current", "page");
 
   expect(errors).toEqual([]);
 });

@@ -13,10 +13,13 @@ describe("LandingPage", () => {
     expect(
       screen.getByRole("heading", { name: /angular components that stay on the server/i }),
     ).not.toBeNull();
-    expect(screen.getByRole("heading", { name: /controllers for the http side/i })).not.toBeNull();
-    expect(screen.getByRole("heading", { name: /native to the nitro seam/i })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: /one explicit boundary/i })).not.toBeNull();
     expect(
-      screen.getByRole("heading", { name: /from install to first island in four steps/i }),
+      screen.getByRole("heading", { name: /next to what angular already does/i }),
     ).not.toBeNull();
+    expect(
+      screen.getByRole("heading", { name: /controllers, when you need http/i }),
+    ).not.toBeNull();
+    expect(screen.getByRole("heading", { name: /four steps to the first island/i })).not.toBeNull();
   });
 });

@@ -86,19 +86,6 @@ export default defineNitroPlugin((nitroApp) => {
   registerControllers(nitroApp.router, [UsersController]);
 });`;
 
-export const METADATA_EXAMPLE = `import { getControllerDefinition } from "@strata-sc/core";
-import { UsersController } from "./users.controller";
-
-getControllerDefinition(UsersController);
-// {
-//   path: "/api/users",
-//   routes: [
-//     { method: "GET", path: "/", handler: "list" },
-//     { method: "GET", path: "/:id", handler: "findOne" },
-//     { method: "POST", path: "/", handler: "create" },
-//   ],
-// }`;
-
 /**
  * The release candidate to evaluate: the version the documented recipe installs and is tested with.
  * `pnpm test:published-rc` compares it with npm's `rc` tag.
@@ -107,37 +94,46 @@ export const RC_VERSION = recipeDependencies["@strata-sc/server-components"];
 
 export const SERVER_COMPONENTS_INSTALL = `pnpm add -E @strata-sc/server-components@${RC_VERSION}`;
 
-export const INSTALL_EXAMPLE = `# ${RC_VERSION} is a release candidate, not a stable release.
-# Server Components
+export const INSTALL_EXAMPLE = `# Server Components
 ${SERVER_COMPONENTS_INSTALL}
 
 # Controllers for Analog / Nitro
 pnpm add -E @strata-sc/core@${RC_VERSION} @strata-sc/analog@${RC_VERSION}`;
 
 export const VITE_CONFIG_EXAMPLE = `import analog from "@analogjs/platform";
+import angular from "@analogjs/vite-plugin-angular";
+import nitro from "@analogjs/vite-plugin-nitro";
 import { strataServerComponents } from "@strata-sc/server-components/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   ssr: { noExternal: ["tslib"] },
   plugins: [
-    // Before analog(): surrogates must exist when Analog reads its tsconfig.
+    // Must come before analog().
     strataServerComponents({
       root: import.meta.dirname,
       sourceDir: "src/app",
       generatedDir: "src/generated/server-components", // gitignored
     }),
     analog(),
+    angular(),
+    nitro(),
   ],
 });`;
 
-export const TSCONFIG_EXAMPLE = `{
-  "extends": "./tsconfig.json",
-  "files": ["src/main.ts", "src/main.server.ts"],
+export const TSCONFIG_EXAMPLE = `// tsconfig.json
+{
+  "compilerOptions": {
+    "experimentalDecorators": true
+  }
+}
+
+// tsconfig.app.json
+{
   "include": [
     "src/**/*.d.ts",
     "src/app/pages/**/*.page.ts",
-    // Without this line the build fails: the generated surrogates are not compiled.
+    // Without this line the build fails: the generated files are not compiled.
     "src/generated/server-components/**/*.ts"
   ]
 }`;

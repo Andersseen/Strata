@@ -54,6 +54,9 @@ const gate = createAppGate({
     "src/app/server-components/server-components-showcase.component.ts",
     "src/app/server-components/server-component-facts.repository.ts",
     "src/app/server-components/server-component-proof.ts",
+    "src/app/components/comparison-section.component.ts",
+    "src/app/components/site-footer.component.ts",
+    "src/app/demos/article/page-cost.repository.ts",
     // The demonstration area: its Server Components, their repository, and the security example,
     // whose text quotes a build diagnostic that no browser file may contain.
     "src/app/demos/showcase/showcase.repository.ts",
@@ -83,8 +86,8 @@ const SSR_EXPECTATIONS = [
   ["section heading", "Angular components that stay on the server."],
   ["repository data (module graph)", "ServerComponentFactsRepository"],
   ["repository data (runtime)", "Angular + Analog"],
-  ["experimental status", "the API may change before 1.0"],
-  ["router limitation", "is not supported yet"],
+  ["experimental status", "candidate · experimental"],
+  ["measured page cost", "KiB instead of"],
   ["client island initial state", "Interactions: 0"],
 ] as const;
 
@@ -125,7 +128,7 @@ async function checkSsr(baseUrl: string, runtime: string): Promise<boolean> {
           JSON.stringify({
             label: "Run interaction",
             componentId: "ServerComponentsShowcase",
-            serverOnlyModules: 3,
+            serverOnlyModules: 4,
           }),
         String(props),
       ),

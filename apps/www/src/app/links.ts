@@ -1,24 +1,17 @@
 export const SITE_LINKS = {
   github: "https://github.com/Andersseen/Strata",
   releases: "https://github.com/Andersseen/Strata/releases",
-  issues: "https://github.com/Andersseen/Strata/issues",
   docs: "/docs",
   demos: "/demos",
+  markdownDemo: "/demos/markdown",
+  comparison: "/docs/comparison",
   gettingStarted: "/docs/getting-started",
-  npmServerComponents: "https://www.npmjs.com/package/@strata-sc/server-components",
-  npmCore: "https://www.npmjs.com/package/@strata-sc/core",
-  npmAnalog: "https://www.npmjs.com/package/@strata-sc/analog",
-  voltUi: "https://voltui.dev",
-  angularMovement: "https://github.com/Andersseen/angular-movement",
-  lumenIcons: "https://github.com/Andersseen/lumen-icons",
-  analog: "https://analogjs.org",
 } as const;
 
-/** In-page sections, in document order, used by the nav and its scroll spy. */
-export const SECTION_LINKS = [
-  { id: "server-components", label: "Server Components" },
-  { id: "why", label: "Why Strata" },
-  { id: "controllers", label: "Controllers" },
-  { id: "architecture", label: "Architecture" },
-  { id: "start", label: "Quick start" },
+/** The site's menu, the same on every screen size. */
+export const MENU_LINKS = [
+  { label: "Docs", href: SITE_LINKS.docs },
+  { label: "Demos", href: SITE_LINKS.demos },
+  { label: "Comparison", href: SITE_LINKS.comparison },
+  { label: "GitHub", href: SITE_LINKS.github },
 ] as const;

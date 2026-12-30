@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ServerComponent, StrataClientBoundary } from "@strata-sc/server-components";
 
-import { RC_VERSION } from "../content";
+import { PageCostRepository } from "../demos/article/page-cost.repository";
 
 import { ServerComponentDemoComponent } from "./server-component-demo.component";
 import { ServerComponentFactsRepository } from "./server-component-facts.repository";
@@ -13,7 +13,7 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
  * The landing's Server Component section, rendered by the experimental
  * @strata-sc/server-components package. In the browser graph the Vite plugin
  * replaces this module with a generated surrogate, so neither this class nor
- * ServerComponentFactsRepository (nor what that imports) ships. Only
+ * the repositories it injects (nor what they import) ships. Only
  * ServerComponentDemoComponent, marked `[strataClient]`, hydrates.
  *
  * The template is plain HTML on purpose, and Volt UI and Lumen Icons live in
@@ -32,17 +32,15 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
     [attr.data-server-evidence]="evidence"
   >
     <div class="sc-heading">
-      <p class="sc-status">
-        <span class="status-pill status-pill-accent">Experimental</span
-        ><span class="status-pill">Preview</span>
-      </p>
-      <p class="eyebrow">STRATA SERVER COMPONENTS</p>
       <h2 id="server-components-title">Angular components that stay on the server.</h2>
-      <p>
-        Server Components run Angular components on the server without shipping their implementation
-        or server dependencies to the browser. Interactive children stay interactive: only explicit
-        client boundaries hydrate.
-      </p>
+      @if (costs; as costs) {
+        <p class="sc-saving">
+          <b>{{ costs.strata.own }} KiB instead of {{ costs.analog.own }} KiB.</b> The JavaScript of
+          one Markdown article, <a href="/demos/markdown">with Strata</a> and
+          <a href="/demos/markdown-without-strata">with Analog alone</a>, measured when this site
+          was built.
+        </p>
+      }
     </div>
 
     <div class="sc-grid">
@@ -64,25 +62,6 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
             </div>
           }
         </div>
-        <table class="sc-ledger">
-          <caption>
-            Shipped to the browser?
-          </caption>
-          <tbody>
-            @for (module of facts.graph; track module.name) {
-              <tr>
-                <th scope="row">{{ module.name }}</th>
-                <td [class.sc-yes]="module.runtime === 'browser'">
-                  @if (module.runtime === "browser") {
-                    <span aria-hidden="true">✓</span> browser
-                  } @else {
-                    <span aria-hidden="true">✗</span> server only
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
       </figure>
 
       <div class="sc-proof" aria-labelledby="sc-proof-title">
@@ -118,23 +97,11 @@ const SERVER_COMPONENT_MARKER = "STRATA_WWW_SERVER_COMPONENT_MARKER";
         />
       </div>
     </div>
-
-    <div class="sc-notes">
-      <p>
-        <b>Experimental.</b> Dogfooded in this site and qualified on Node/Nitro and Cloudflare
-        workerd. <code>&#64;strata-sc/server-components</code> {{ version }} is a release candidate,
-        not a stable release, and the API may change before 1.0. This demo shows this page's build,
-        not every application.
-      </p>
-      <p>
-        <b>Navigation.</b> Initial and document navigation are supported. Angular Router SPA
-        navigation into a new Server Component subtree is not supported yet.
-      </p>
-    </div>
   </section>`,
 })
 export class ServerComponentsShowcaseComponent {
-  protected readonly version = RC_VERSION;
+  /** `undefined` in development, where there is no build to measure. */
+  protected readonly costs = inject(PageCostRepository).costs;
   private readonly repository = inject(ServerComponentFactsRepository);
 
   protected readonly facts = this.repository.getFacts();

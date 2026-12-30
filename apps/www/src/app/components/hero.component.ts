@@ -34,33 +34,11 @@ import { IconComponent } from "./icon.component";
             ><span class="release-cta">Release notes</span
             ><strata-icon name="arrow-right" [size]="12" /></volt-badge
         ></a>
-        <p class="eyebrow">ANGULAR SERVER ARCHITECTURE</p>
         <h1>The server layer Angular <em>was missing.</em></h1>
         <p class="hero-lede">
-          Strata brings Server Components to Angular and Analog: render components on the server,
-          keep their implementations and the modules you mark server-only out of the browser, and
-          hydrate only the pieces that need interaction. When you need HTTP endpoints, structure
-          them with Angular-native controllers.
+          Render Angular components on the server, keep their code out of the browser, and hydrate
+          only the parts that need interaction.
         </p>
-        <div class="hero-actions">
-          <a
-            voltButton
-            class="primary-action"
-            href="#server-components"
-            moveWhileHover="lift"
-            moveWhileTap="press"
-            >See Server Components <strata-icon name="arrow-right" [size]="16"
-          /></a>
-          <a
-            voltButton
-            variant="outline"
-            class="secondary-action"
-            moveWhileHover="lift"
-            moveWhileTap="press"
-            [href]="links.gettingStarted"
-            ><strata-icon name="book-open" [size]="16" />Read the docs</a
-          >
-        </div>
         <volt-card class="install-chip"
           ><volt-card-content>
             <span class="install-prompt" aria-hidden="true">$</span>
@@ -82,6 +60,25 @@ import { IconComponent } from "./icon.component";
               }
             </button> </volt-card-content
         ></volt-card>
+        <div class="hero-actions">
+          <a
+            voltButton
+            class="primary-action"
+            moveWhileHover="lift"
+            moveWhileTap="press"
+            [href]="links.gettingStarted"
+            >Get started <strata-icon name="arrow-right" [size]="16"
+          /></a>
+          <a
+            voltButton
+            variant="outline"
+            class="secondary-action"
+            moveWhileHover="lift"
+            moveWhileTap="press"
+            [href]="links.markdownDemo"
+            >See what it saves</a
+          >
+        </div>
       </div>
       <div
         class="hero-visual"
