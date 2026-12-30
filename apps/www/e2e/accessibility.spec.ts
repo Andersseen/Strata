@@ -82,6 +82,8 @@ for (const width of [1280, 390]) {
         "/demos/markdown",
         "/demos/markdown-without-strata",
         "/docs/comparison",
+        "/docs/packages/server-components",
+        "/docs/packages/server-components-limits",
         "/noexiste",
       ]) {
         await page.goto(path);

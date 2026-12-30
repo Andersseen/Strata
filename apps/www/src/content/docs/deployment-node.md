@@ -2,7 +2,7 @@
 title: "Deploying on Node"
 description: "A persistent Node 22 deployment: releases, reverse proxy, rollback and operations."
 group: "Guides"
-order: 21
+order: 31
 ---
 
 <!-- Generated from docs/DEPLOYMENT-NODE.md by apps/www/scripts/public-docs.ts. Do not edit. -->

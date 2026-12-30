@@ -1,8 +1,8 @@
 ---
 title: "Core"
 description: "Standard-decorator controllers and route metadata."
-group: "Packages"
-order: 11
+group: "Controllers"
+order: 20
 ---
 
 <!-- Generated from packages/core/README.md by apps/www/scripts/public-docs.ts. Do not edit. -->

@@ -1,5 +1,8 @@
+import { join } from "node:path";
+
 import analog from "@analogjs/platform";
 import { doqPrerenderRoutes } from "@doqs/analog";
+import { indexDoqSearch } from "@doqs/analog/search-index";
 import { doqDeterministicMarkdown } from "@doqs/analog/vite";
 import { strataServerComponents } from "@strata-sc/server-components/vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -70,6 +73,10 @@ function sitemapFile(): Plugin {
   };
 }
 
+async function indexSearch(): Promise<void> {
+  await indexDoqSearch({ siteDir: join(import.meta.dirname, "dist/analog/public") });
+}
+
 export default defineConfig(() => ({
   build: {
     target: ["es2022"],
@@ -96,6 +103,11 @@ export default defineConfig(() => ({
       prerender: { routes: async () => ["/", ...doqPrerenderRoutes(doqPaths)] },
       nitro: {
         ...cloudflareOutput,
+        hooks: {
+          // The index is made from the prerendered pages, and before the server is built: Nitro only
+          // serves the files that are already in the public directory by then.
+          "prerender:done": () => indexSearch(),
+        },
         routeRules: {
           // Vite names these files after their content, so a new version is a new address.
           "/assets/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },

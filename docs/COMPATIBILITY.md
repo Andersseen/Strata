@@ -24,7 +24,7 @@ still experimental.
 - No change is published without a Changeset; tooling-, test- and documentation-only work uses an empty
   Changeset and publishes nothing.
 - Prereleases use Changesets pre mode and the `next` dist-tag; stable versions move `latest`, and `next`
-  is never left behind `latest` ([ADR-005](adr/005-npm-dist-tag-channels.md)). Publishing happens only
+  is never left behind `latest` ([decision](adr/005-npm-dist-tag-channels.md)). Publishing happens only
   from the Release workflow after a successful `Verify` of the exact main SHA (issue #117).
 
 **Deprecation.** A public export that will be removed or changed incompatibly is first marked
@@ -40,7 +40,7 @@ the change touches the client boundary protocol, build identity or anything a de
 **Declared ranges versus the qualified tuple.** Peer and engine ranges say what a package accepts; only
 the frozen candidate below says what was qualified. A tuple outside the candidate is not supported even
 if it installs. Strata does not promise arbitrary Angular, Analog, Nitro or TypeScript versions inside
-a declared range: any Angular upgrade re-runs the graph and package-consumer qualifications (RISKS R21).
+a declared range: any Angular upgrade re-runs the build and package tests.
 
 **Supported runtime shapes (all experimental).** Nitro `node-server` on Node 22 and the Nitro
 `cloudflare-pages` preset (compatibility date 2026-09-21, no flags) for controllers, SSR and Server
@@ -84,9 +84,9 @@ Ids are stable; cite them instead of a table position.
 | `@strata-sc/core`              | `@Controller` and HTTP method decorators (standard decorators)         |
 | `@strata-sc/analog`            | Registers controllers on the Nitro router that Analog runs on          |
 | `@strata-sc/server-components` | Server Components with explicit `[strataClient]` islands, document SSR |
-| `@strata-sc/h3`                | **Private, not published.** H3 v2 adapter, blocked upstream (SPEC-002) |
+| `@strata-sc/h3`                | **Private, not published.** H3 v2 adapter, blocked upstream            |
 
-The public packages are released together ([ADR-005](adr/005-npm-dist-tag-channels.md)):
+The public packages are released together ([decision](adr/005-npm-dist-tag-channels.md)):
 
 | Channel      | Versions                                                  | Use it for                           |
 | ------------ | --------------------------------------------------------- | ------------------------------------ |
@@ -112,7 +112,7 @@ One exact combination, not a range. The recipe of [Getting started](GETTING-STAR
 | Cloudflare | Wrangler 4.171.0, compatibility date `2026-09-21`, no compatibility flags |
 
 The declared peer ranges (`@angular/*` `^22.1.7`, TypeScript `^5.9.0 || ^6.0.0`, Vite `>=8.3.0 <9`) are what npm
-accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** builds and
+accepts, not a support claim: another version is untested (`NO-OTHER`). **Analog 3** builds and
 serves since `1.0.0-rc.5`, checked on every change with a new `create-analog@latest` application, but it is outside
 this exact combination.
 
@@ -133,7 +133,7 @@ this exact combination.
 | Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
 
 Persistent Node, a real application in production, Cloudflare cold start and memory, and a real TLS-terminating
-proxy remain outside the evidence (accepted RC risks, [SPEC-004](archive/specs/004-first-release-candidate.md)).
+proxy have not been tested.
 
 ### Supported for RC evaluation
 
@@ -158,9 +158,9 @@ proxy remain outside the evidence (accepted RC risks, [SPEC-004](archive/specs/0
 real Angular render and `provideStrataSsrFailureHandler` in the server application configuration. Without
 them a failed render can still answer HTTP 200.
 
-**Dependencies the contract carries.** The build plugin reads `@angular/compiler` template-AST exports ([R21](RISKS.md))
+**Dependencies the contract carries.** The build plugin reads `@angular/compiler` template-AST exports
 and islands hydrate from the `ngh` annotation Angular writes. Both are why this is one exact tuple: another Angular
-version is outside the contract until it is qualified.
+version is outside the contract until it is tested.
 
 **Request URL (S-1).** What `request.url` may be trusted for
 ([details](../packages/analog/README.md#request-url-what-requesturl-may-be-trusted-for)):
@@ -199,18 +199,18 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 
 ### Unsupported
 
-| Id                 | Capability                                                                                     | Reason                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `NO-JIT-WORKERD`   | Angular JIT-dependent integrations on workerd, including Angular DI controllers and `serverFn` | upstream; fails safely                                          |
-| `NO-STREAMING-SSR` | Streaming SSR                                                                                  | the `/ssr` contract covers buffered rendering only              |
-| `NO-SPA`           | Server Components through SPA or Router subtree navigation                                     | document navigation only                                        |
-| `NO-DISCONNECT`    | Client-disconnect cancellation                                                                 | no transport signal through the pinned adapters                 |
-| `NO-H3-V2`         | `@strata-sc/h3` and its H3 v2 adapter                                                          | private; upstream strict-type blockers (SPEC-002)               |
-| `NO-UNMARKED`      | Confidentiality of unmarked modules                                                            | ownership only; mark them `server-only`                         |
-| `NO-DUPLICATES`    | Duplicated Strata or Angular installs                                                          | `/ssr` refuses incompatible ones; other entries are unqualified |
-| `NO-FORWARDED`     | Request origin from `X-Forwarded-*` or `Forwarded`                                             | never trusted; set `publicOrigin`                               |
-| `NO-PROXY`         | A TLS-terminating reverse proxy in front of Node                                               | local TLS rehearsal only; no real Caddy/nginx or deployed run   |
-| `NO-OTHER`         | Other package compositions or framework versions, including another Angular inside `^22.1.7`   | not qualified                                                   |
+| Id                 | Capability                                                                                     | Reason                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `NO-JIT-WORKERD`   | Angular JIT-dependent integrations on workerd, including Angular DI controllers and `serverFn` | upstream; fails safely                                        |
+| `NO-STREAMING-SSR` | Streaming SSR                                                                                  | the `/ssr` contract covers buffered rendering only            |
+| `NO-SPA`           | Server Components through SPA or Router subtree navigation                                     | document navigation only                                      |
+| `NO-DISCONNECT`    | Client-disconnect cancellation                                                                 | no transport signal through the pinned adapters               |
+| `NO-H3-V2`         | `@strata-sc/h3` and its H3 v2 adapter                                                          | private; its types do not compile in strict mode upstream     |
+| `NO-UNMARKED`      | Confidentiality of unmarked modules                                                            | ownership only; mark them `server-only`                       |
+| `NO-DUPLICATES`    | Duplicated Strata or Angular installs                                                          | `/ssr` refuses incompatible ones; other entries are untested  |
+| `NO-FORWARDED`     | Request origin from `X-Forwarded-*` or `Forwarded`                                             | never trusted; set `publicOrigin`                             |
+| `NO-PROXY`         | A TLS-terminating reverse proxy in front of Node                                               | local TLS rehearsal only; no real Caddy/nginx or deployed run |
+| `NO-OTHER`         | Other package compositions or framework versions, including another Angular inside `^22.1.7`   | not qualified                                                 |
 
 ### Upgrade and roll back
 

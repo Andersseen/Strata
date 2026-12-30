@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test";
+
+const GUIDE = "/docs/packages/server-components";
+
+test("an old link to a section that moved opens it on its new page", async ({ page }) => {
+  await page.goto("/docs");
+  await page.goto(`${GUIDE}#client-boundary-protocol`);
+
+  await expect(page).toHaveURL(/\/server-components-api\/?#client-boundary-protocol$/);
+  await expect(page.locator("#client-boundary-protocol")).toBeInViewport();
+
+  // The old address leaves no step of its own in the history.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/docs\/?$/);
+});
+
+test("a link to a section of the guide stays in the guide", async ({ page }) => {
+  await page.goto(`${GUIDE}#quick-start`);
+
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+  await expect(page.locator("#quick-start")).toBeInViewport();
+  await expect(page).toHaveURL(/\/server-components\/?#quick-start$/);
+});
+
+test("the documentation can be searched, and nothing is downloaded for it before", async ({
+  page,
+}) => {
+  const index: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/pagefind/")) index.push(request.url());
+  });
+
+  await page.goto("/docs/getting-started");
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+  await page.getByRole("button", { name: /search/i }).click();
+  expect(index).toEqual([]);
+
+  await page.getByRole("searchbox").fill("server-only");
+  const result = page.getByRole("dialog").getByRole("link").first();
+  await expect(result).toBeVisible();
+  await result.click();
+
+  await expect(page).toHaveURL(/\/docs\/.+/);
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
