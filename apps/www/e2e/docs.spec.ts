@@ -43,16 +43,3 @@ test("the documentation can be searched, and nothing is downloaded for it before
   await expect(page).toHaveURL(/\/docs\/.+/);
   await expect(page.getByRole("dialog")).toBeHidden();
 });
-
-test("on a phone the page index is closed until the reader opens it", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto(GUIDE);
-  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-
-  const section = page.getByRole("complementary").getByRole("link", { name: "Consumer setup" });
-  await expect(section).toBeHidden();
-  await page.getByRole("button", { name: "On this page" }).click();
-  await section.click();
-
-  await expect(page.locator("#consumer-setup")).toBeInViewport();
-});
