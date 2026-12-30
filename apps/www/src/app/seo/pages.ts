@@ -19,7 +19,7 @@ export const PAGE_HEADS: Readonly<Record<string, PageHead>> = {
   "/demos": {
     title: "Live demonstrations · Strata",
     description:
-      "Try Strata on its own site: live controllers, Server Components with client islands, the server-only build check, SSR recovery and measured cost.",
+      "Try Strata on its own site: live controllers, Server Components with client islands, the server-only build check, SSR recovery and the JavaScript they save.",
   },
   "/demos/controllers": {
     title: "Controllers playground · Strata",
@@ -51,15 +51,18 @@ export const PAGE_HEADS: Readonly<Record<string, PageHead>> = {
     description:
       "A recorded run of a failing Angular server render: the generic HTTP 500, what is never cached, and how hydration mismatches are contained.",
   },
-  "/demos/performance": {
-    title: "Measured cost of Strata · Strata",
+  "/demos/markdown": {
+    title: "JavaScript saved by Server Components · Strata",
     description:
-      "The same application built with native Analog, controllers, Server Components and both: browser JavaScript, server timings and bundle sizes.",
+      "A Markdown article rendered by an Angular Server Component beside the same Analog page without it, and the JavaScript each one downloads.",
   },
 };
 
-/** The landing under a second path, kept for a qualification test. Search engines see one page. */
-const ALIASES: Readonly<Record<string, string>> = { "/__strata-www-runtime-ssr": "/" };
+/** Second versions of a page: a qualification test's landing, and the comparison without Strata. */
+const ALIASES: Readonly<Record<string, string>> = {
+  "/__strata-www-runtime-ssr": "/",
+  "/demos/markdown-without-strata": "/demos/markdown",
+};
 
 export const pathOf = (url: string): string => {
   const path = url.split(/[?#]/)[0].replace(/\/+$/, "") || "/";

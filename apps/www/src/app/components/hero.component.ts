@@ -1,21 +1,13 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { VoltBadge, VoltCard, VoltCardContent, VoltNativeButton } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowRightIcon } from "lumen-icons/arrow-right";
-import { LmnBoltIcon } from "lumen-icons/bolt";
-import { LmnBookOpenIcon } from "lumen-icons/book-open";
-import { LmnCheckIcon } from "lumen-icons/check";
-import { LmnClipboardIcon } from "lumen-icons/clipboard";
-import { LmnCubeTransparentIcon } from "lumen-icons/cube-transparent";
-import { LmnServerStackIcon } from "lumen-icons/server-stack";
-import { LmnSparklesIcon } from "lumen-icons/sparkles";
-import { LmnWindowIcon } from "lumen-icons/window";
+import { MoveHoverDirective, MoveLoopDirective, MoveTapDirective } from "angular-movement";
 
 import { copyText } from "../clipboard";
 import { SERVER_COMPONENTS_INSTALL } from "../content";
 import { SITE_LINKS } from "../links";
 
 import { HeroStrataComponent } from "./hero-strata.component";
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-hero",
@@ -24,17 +16,11 @@ import { HeroStrataComponent } from "./hero-strata.component";
     VoltCard,
     VoltCardContent,
     VoltNativeButton,
-    ...MOVEMENT_DIRECTIVES,
+    MoveHoverDirective,
+    MoveLoopDirective,
+    MoveTapDirective,
     HeroStrataComponent,
-    LmnArrowRightIcon,
-    LmnBoltIcon,
-    LmnBookOpenIcon,
-    LmnCheckIcon,
-    LmnClipboardIcon,
-    LmnCubeTransparentIcon,
-    LmnServerStackIcon,
-    LmnSparklesIcon,
-    LmnWindowIcon,
+    IconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="hero-stage">
@@ -46,7 +32,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
             ><span class="live-dot" moveLoop="pulse" moveDuration="2400"></span>1.0 release
             candidate · experimental<span class="release-sep"></span
             ><span class="release-cta">Release notes</span
-            ><lmn-arrow-right [size]="12" /></volt-badge
+            ><strata-icon name="arrow-right" [size]="12" /></volt-badge
         ></a>
         <p class="eyebrow">ANGULAR SERVER ARCHITECTURE</p>
         <h1>The server layer Angular <em>was missing.</em></h1>
@@ -63,7 +49,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
             href="#server-components"
             moveWhileHover="lift"
             moveWhileTap="press"
-            >See Server Components <lmn-arrow-right [size]="16"
+            >See Server Components <strata-icon name="arrow-right" [size]="16"
           /></a>
           <a
             voltButton
@@ -72,7 +58,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
             moveWhileHover="lift"
             moveWhileTap="press"
             [href]="links.gettingStarted"
-            ><lmn-book-open [size]="16" />Read the docs</a
+            ><strata-icon name="book-open" [size]="16" />Read the docs</a
           >
         </div>
         <volt-card class="install-chip"
@@ -90,9 +76,9 @@ import { HeroStrataComponent } from "./hero-strata.component";
               (click)="copyInstall()"
             >
               @if (copied()) {
-                <lmn-check [size]="14" />
+                <strata-icon name="check" [size]="14" />
               } @else {
-                <lmn-clipboard [size]="14" />
+                <strata-icon name="clipboard" [size]="14" />
               }
             </button> </volt-card-content
         ></volt-card>
@@ -107,7 +93,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
         <div class="stack-diagram" aria-hidden="true">
           <volt-card class="layer-card layer-app" moveWhileHover="lift"
             ><volt-card-content>
-              <span class="layer-icon"><lmn-cube-transparent [size]="20" /></span>
+              <span class="layer-icon"><strata-icon name="cube-transparent" [size]="20" /></span>
               <div><b>Angular app</b><small>Your components &amp; domain</small></div>
             </volt-card-content></volt-card
           >
@@ -122,13 +108,15 @@ import { HeroStrataComponent } from "./hero-strata.component";
           <div class="stack-pillars">
             <volt-card class="layer-card layer-pillar layer-ui" moveWhileHover="lift"
               ><volt-card-content>
-                <span class="layer-icon strata-icon"><lmn-window [size]="16" /></span>
+                <span class="layer-icon strata-icon"
+                  ><strata-icon name="window" [size]="16"
+                /></span>
                 <b>Server Components</b><small>UI · client boundaries</small>
               </volt-card-content></volt-card
             >
             <volt-card class="layer-card layer-pillar" moveWhileHover="lift"
               ><volt-card-content>
-                <span class="layer-icon"><lmn-server-stack [size]="16" /></span>
+                <span class="layer-icon"><strata-icon name="server-stack" [size]="16" /></span>
                 <b>Controllers</b><small>HTTP · routes</small>
               </volt-card-content></volt-card
             >
@@ -144,7 +132,9 @@ import { HeroStrataComponent } from "./hero-strata.component";
           </div>
           <volt-card class="layer-card layer-strata" moveWhileHover="lift"
             ><volt-card-content>
-              <span class="layer-icon strata-icon"><lmn-sparkles [size]="20" /></span>
+              <span class="layer-icon strata-icon"
+                ><strata-icon name="sparkles" [size]="20"
+              /></span>
               <div><b>Strata</b><small>One server model</small></div>
               <span
                 class="node-status"
@@ -163,7 +153,7 @@ import { HeroStrataComponent } from "./hero-strata.component";
           </div>
           <volt-card class="layer-card layer-h3" moveWhileHover="lift"
             ><volt-card-content>
-              <span class="layer-icon"><lmn-bolt [size]="20" /></span>
+              <span class="layer-icon"><strata-icon name="bolt" [size]="20" /></span>
               <div><b>Analog / Nitro</b><small>The runtime stays yours</small></div>
             </volt-card-content></volt-card
           >
