@@ -8,28 +8,21 @@ import {
   VoltTabsList,
   VoltTabsTrigger,
 } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowUpRightIcon } from "lumen-icons/arrow-up-right";
-import { LmnBookOpenIcon } from "lumen-icons/book-open";
-import { LmnCommandLineIcon } from "lumen-icons/command-line";
-import { LmnServerStackIcon } from "lumen-icons/server-stack";
-import { LmnSquare3Stack3dIcon } from "lumen-icons/square-3-stack-3d";
+import { MoveHoverDirective, MoveInViewDirective } from "angular-movement";
 
 import { INSTALL_EXAMPLE, TSCONFIG_EXAMPLE, VITE_CONFIG_EXAMPLE } from "../content";
 import { SITE_LINKS } from "../links";
 
 import { CodePanelComponent } from "./code-panel.component";
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-quick-start-section",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
+    MoveHoverDirective,
+    MoveInViewDirective,
     CodePanelComponent,
-    LmnArrowUpRightIcon,
-    LmnBookOpenIcon,
-    LmnCommandLineIcon,
-    LmnServerStackIcon,
-    LmnSquare3Stack3dIcon,
+    IconComponent,
     VoltBadge,
     VoltCard,
     VoltCardContent,
@@ -126,20 +119,20 @@ import { CodePanelComponent } from "./code-panel.component";
               <span class="feature-icon">
                 @switch (resource.icon) {
                   @case ("book") {
-                    <lmn-book-open [size]="20" />
+                    <strata-icon name="book-open" [size]="20" />
                   }
                   @case ("stack") {
-                    <lmn-square-3-stack-3d [size]="20" />
+                    <strata-icon name="square-3-stack-3d" [size]="20" />
                   }
                   @case ("server") {
-                    <lmn-server-stack [size]="20" />
+                    <strata-icon name="server-stack" [size]="20" />
                   }
                   @default {
-                    <lmn-command-line [size]="20" />
+                    <strata-icon name="command-line" [size]="20" />
                   }
                 }
               </span>
-              <b>{{ resource.title }} <lmn-arrow-up-right [size]="14" /></b>
+              <b>{{ resource.title }} <strata-icon name="arrow-up-right" [size]="14" /></b>
               <small>{{ resource.description }}</small>
             </volt-card-content></volt-card
           >

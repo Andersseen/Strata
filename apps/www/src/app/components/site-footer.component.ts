@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { VoltCard, VoltCardContent, VoltNativeButton } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnBookOpenIcon } from "lumen-icons/book-open";
-import { LmnGithubIcon } from "lumen-icons/github";
+import { MoveHoverDirective, MoveInViewDirective, MoveTapDirective } from "angular-movement";
 
 import { SITE_LINKS } from "../links";
+
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-site-footer",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
-    LmnBookOpenIcon,
-    LmnGithubIcon,
+    MoveHoverDirective,
+    MoveInViewDirective,
+    MoveTapDirective,
+    IconComponent,
     VoltCard,
     VoltCardContent,
     VoltNativeButton,
@@ -36,7 +37,7 @@ import { SITE_LINKS } from "../links";
               [href]="links.github"
               target="_blank"
               rel="noopener noreferrer"
-              >View on GitHub <lmn-github [size]="16"
+              >View on GitHub <strata-icon name="github" [size]="16"
             /></a>
             <a
               voltButton
@@ -45,7 +46,7 @@ import { SITE_LINKS } from "../links";
               moveWhileHover="lift"
               moveWhileTap="press"
               [href]="links.docs"
-              ><lmn-book-open [size]="16" />Documentation</a
+              ><strata-icon name="book-open" [size]="16" />Documentation</a
             >
           </div>
         </volt-card-content></volt-card
@@ -63,7 +64,7 @@ import { SITE_LINKS } from "../links";
       <nav class="footer-columns" aria-label="Footer">
         @for (column of columns; track column.title) {
           <div>
-            <h3>{{ column.title }}</h3>
+            <h2>{{ column.title }}</h2>
             <ul>
               @for (item of column.items; track item.label) {
                 <li>

@@ -10,8 +10,8 @@ import { sitemapUrls } from "../../../scripts/sitemap";
 import { canonicalUrl, PAGE_HEADS, SITE_ORIGIN } from "./pages";
 
 const pagesDir = join(import.meta.dirname, "..", "pages");
-/** Not pages of their own: the not-found page and the landing's second path. */
-const NOT_LISTED = /\[|__strata/;
+/** Not pages of their own: the not-found page and the second versions of a page. */
+const NOT_LISTED = /\[|__strata|without-strata/;
 const paths = readdirSync(pagesDir, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".page.ts") && !NOT_LISTED.test(file))
   .map((file) => `/${file.replace(/\.page\.ts$/, "").replace(/(^|\/)index$/, "")}`)

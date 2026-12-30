@@ -22,14 +22,11 @@ import {
   VoltDrawerTitle,
   VoltNativeButton,
 } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowUpRightIcon } from "lumen-icons/arrow-up-right";
-import { LmnBars3Icon } from "lumen-icons/bars-3";
-import { LmnGithubIcon } from "lumen-icons/github";
-import { LmnXMarkIcon } from "lumen-icons/x-mark";
+import { MoveAnimateDirective, MoveStaggerDirective, MoveTapDirective } from "angular-movement";
 
 import { SECTION_LINKS, SITE_LINKS } from "../links";
 
+import { IconComponent } from "./icon.component";
 import { ThemeToggleComponent } from "./theme-toggle.component";
 
 /** How far down the viewport a section must start to count as the one being read. */
@@ -38,11 +35,10 @@ const SECTION_LINE = 0.35;
 @Component({
   selector: "strata-site-header",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
-    LmnArrowUpRightIcon,
-    LmnBars3Icon,
-    LmnGithubIcon,
-    LmnXMarkIcon,
+    MoveAnimateDirective,
+    MoveStaggerDirective,
+    MoveTapDirective,
+    IconComponent,
     ThemeToggleComponent,
     VoltDialogRoot,
     VoltDrawerClose,
@@ -104,7 +100,7 @@ const SECTION_LINE = 0.35;
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open Strata on GitHub"
-            ><lmn-github [size]="20" /></a
+            ><strata-icon name="github" [size]="20" /></a
           ><strata-theme-toggle />
           <button
             voltButton
@@ -118,7 +114,7 @@ const SECTION_LINE = 0.35;
             moveWhileTap="press"
             (click)="menuOpen.set(true)"
           >
-            <lmn-bars-3 [size]="20" />
+            <strata-icon name="bars-3" [size]="20" />
           </button>
         </div>
       </nav>
@@ -139,7 +135,7 @@ const SECTION_LINE = 0.35;
             >
           </h2>
           <volt-drawer-close class="menu-close" label="Close menu"
-            ><lmn-x-mark [size]="20"
+            ><strata-icon name="x-mark" [size]="20"
           /></volt-drawer-close>
         </div>
         <nav aria-label="Strata sections">
@@ -183,7 +179,7 @@ const SECTION_LINE = 0.35;
         </nav>
         <div class="mobile-menu-foot">
           <a voltButton class="primary-action" [href]="links.gettingStarted" moveWhileTap="press"
-            >Read the docs <lmn-arrow-up-right [size]="16"
+            >Read the docs <strata-icon name="arrow-up-right" [size]="16"
           /></a>
           <a
             voltButton
@@ -192,7 +188,7 @@ const SECTION_LINE = 0.35;
             target="_blank"
             rel="noopener noreferrer"
             moveWhileTap="press"
-            ><lmn-github [size]="16" />GitHub</a
+            ><strata-icon name="github" [size]="16" />GitHub</a
           >
         </div>
       </div>

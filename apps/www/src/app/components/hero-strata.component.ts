@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
+import { MoveLoopDirective } from "angular-movement";
 
 const WIDTH = 1600;
 const HEIGHT = 900;
@@ -48,7 +48,7 @@ const STRATA: readonly Stratum[] = Array.from({ length: LAYERS }, (_, layer) => 
  */
 @Component({
   selector: "strata-hero-strata",
-  imports: [...MOVEMENT_DIRECTIVES],
+  imports: [MoveLoopDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { "aria-hidden": "true", class: "hero-strata" },
   template: `<svg

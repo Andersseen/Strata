@@ -2,7 +2,7 @@
 title: "Compatibility"
 description: "What Strata supports today, and the versioning rules before 1.0."
 group: "Start here"
-order: 2
+order: 3
 ---
 
 <!-- Generated from docs/COMPATIBILITY.md by apps/www/scripts/public-docs.ts. Do not edit. -->

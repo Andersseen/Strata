@@ -6,20 +6,15 @@ import {
   VoltCardHeader,
   VoltCardTitle,
 } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowRightIcon } from "lumen-icons/arrow-right";
-import { LmnCodeBracketIcon } from "lumen-icons/code-bracket";
-import { LmnCursorArrowRaysIcon } from "lumen-icons/cursor-arrow-rays";
-import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
+import { MoveInViewDirective } from "angular-movement";
+
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-feature-section",
   imports: [
-    ...MOVEMENT_DIRECTIVES,
-    LmnArrowRightIcon,
-    LmnCodeBracketIcon,
-    LmnCursorArrowRaysIcon,
-    LmnLockClosedIcon,
+    MoveInViewDirective,
+    IconComponent,
     VoltCard,
     VoltCardContent,
     VoltCardFooter,
@@ -40,7 +35,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
     <div class="feature-grid">
       <volt-card class="feature-card" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true"
         ><volt-card-header>
-          <span class="feature-icon"><lmn-lock-closed [size]="24" /></span>
+          <span class="feature-icon"><strata-icon name="lock-closed" [size]="24" /></span>
           <volt-card-title>An explicit server boundary</volt-card-title> </volt-card-header
         ><volt-card-content
           ><p>
@@ -49,7 +44,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
           </p> </volt-card-content
         ><volt-card-footer
           ><a href="#server-components"
-            >See the module graph <lmn-arrow-right [size]="16"
+            >See the module graph <strata-icon name="arrow-right" [size]="16"
           /></a> </volt-card-footer
       ></volt-card>
       <volt-card
@@ -58,7 +53,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
         moveInViewOnce="true"
         moveDelay="100"
         ><volt-card-header>
-          <span class="feature-icon"><lmn-cursor-arrow-rays [size]="24" /></span>
+          <span class="feature-icon"><strata-icon name="cursor-arrow-rays" [size]="24" /></span>
           <volt-card-title>Interactive where needed</volt-card-title> </volt-card-header
         ><volt-card-content
           ><p>
@@ -67,7 +62,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
           </p> </volt-card-content
         ><volt-card-footer
           ><a href="#server-components-code"
-            >See a client boundary <lmn-arrow-right [size]="16"
+            >See a client boundary <strata-icon name="arrow-right" [size]="16"
           /></a> </volt-card-footer
       ></volt-card>
       <volt-card
@@ -76,7 +71,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
         moveInViewOnce="true"
         moveDelay="200"
         ><volt-card-header>
-          <span class="feature-icon"><lmn-code-bracket [size]="24" /></span>
+          <span class="feature-icon"><strata-icon name="code-bracket" [size]="24" /></span>
           <volt-card-title>Structured APIs</volt-card-title> </volt-card-header
         ><volt-card-content
           ><p>
@@ -85,7 +80,7 @@ import { LmnLockClosedIcon } from "lumen-icons/lock-closed";
           </p> </volt-card-content
         ><volt-card-footer>
           <a href="#controllers"
-            >See a controller <lmn-arrow-right [size]="16"
+            >See a controller <strata-icon name="arrow-right" [size]="16"
           /></a> </volt-card-footer
       ></volt-card>
     </div>

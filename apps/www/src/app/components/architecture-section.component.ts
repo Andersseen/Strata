@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { VoltCard, VoltCardContent } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnCheckCircleIcon } from "lumen-icons/check-circle";
+import { MoveInViewDirective } from "angular-movement";
+
+import { IconComponent } from "./icon.component";
 
 @Component({
   selector: "strata-architecture-section",
-  imports: [...MOVEMENT_DIRECTIVES, LmnCheckCircleIcon, VoltCard, VoltCardContent],
+  imports: [MoveInViewDirective, IconComponent, VoltCard, VoltCardContent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section id="architecture" class="architecture-section section-wrap">
     <div class="architecture-copy" [moveInView]="{ x: [-24, 0] }" moveInViewOnce="true">
@@ -18,12 +19,16 @@ import { LmnCheckCircleIcon } from "lumen-icons/check-circle";
       </p>
       <ul>
         <li>
-          <lmn-check-circle [size]="16" />UI graph: Server Components and their dependencies stay
-          server-side
+          <strata-icon name="check-circle" [size]="16" />UI graph: Server Components and their
+          dependencies stay server-side
         </li>
-        <li><lmn-check-circle [size]="16" />Client boundaries are the only UI that hydrates</li>
         <li>
-          <lmn-check-circle [size]="16" />Controllers register on Nitro/H3; native routes stay
+          <strata-icon name="check-circle" [size]="16" />Client boundaries are the only UI that
+          hydrates
+        </li>
+        <li>
+          <strata-icon name="check-circle" [size]="16" />Controllers register on Nitro/H3; native
+          routes stay
         </li>
       </ul>
     </div>

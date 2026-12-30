@@ -16,3 +16,13 @@ test("an unknown URL answers 404, not the failed-render 500", async ({ page, req
   await page.getByRole("link", { name: "Back to Relay" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("the page names an icon that exists, so browsers do not ask for /favicon.ico", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+
+  expect((await request.get(icon!)).headers()["content-type"]).toContain("image/svg+xml");
+});

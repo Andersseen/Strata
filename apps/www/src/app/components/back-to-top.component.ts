@@ -11,13 +11,20 @@ import {
   signal,
 } from "@angular/core";
 import { VoltNativeButton } from "@voltui/components";
-import { MOVEMENT_DIRECTIVES } from "angular-movement";
-import { LmnArrowUpIcon } from "lumen-icons/arrow-up";
+import { MoveAnimateDirective, MovePresenceDirective, MoveTapDirective } from "angular-movement";
+
+import { IconComponent } from "./icon.component";
 
 /** Appears once the hero has scrolled away; returns to the top of the page. */
 @Component({
   selector: "strata-back-to-top",
-  imports: [...MOVEMENT_DIRECTIVES, LmnArrowUpIcon, VoltNativeButton],
+  imports: [
+    MoveAnimateDirective,
+    MovePresenceDirective,
+    MoveTapDirective,
+    IconComponent,
+    VoltNativeButton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ng-container *movePresence="visible()">
     <button
@@ -34,7 +41,7 @@ import { LmnArrowUpIcon } from "lumen-icons/arrow-up";
       moveWhileTap="press"
       (click)="toTop()"
     >
-      <lmn-arrow-up [size]="16" />
+      <strata-icon name="arrow-up" [size]="16" />
     </button>
   </ng-container>`,
 })

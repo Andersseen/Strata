@@ -7,6 +7,7 @@ import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 
+import { pageCost } from "./scripts/page-cost";
 import { sitemap } from "./scripts/sitemap";
 import { doqPaths } from "./src/doq.paths";
 
@@ -15,7 +16,7 @@ import { doqPaths } from "./src/doq.paths";
 // upload directory: the generated `_worker.js` can serve the static assets.
 const cloudflareOutput =
   process.env["BUILD_PRESET"] === "cloudflare-pages"
-    ? { nitro: { output: { dir: "dist/analog/public", publicDir: "dist/analog/public" } } }
+    ? { output: { dir: "dist/analog/public", publicDir: "dist/analog/public" } }
     : {};
 
 // The landing dogfoods the private, experimental @strata-sc/server-components
@@ -93,10 +94,18 @@ export default defineConfig(() => ({
       ssr: true,
       content: { highlighter: "prism" },
       prerender: { routes: async () => ["/", ...doqPrerenderRoutes(doqPaths)] },
-      ...cloudflareOutput,
+      nitro: {
+        ...cloudflareOutput,
+        routeRules: {
+          // Vite names these files after their content, so a new version is a new address.
+          "/assets/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+          "/demos/performance": { redirect: { to: "/demos/markdown", statusCode: 301 } },
+        },
+      },
     }),
     doqDeterministicMarkdown(),
     sitemapFile(),
+    pageCost(),
   ],
   test: {
     environment: "jsdom",

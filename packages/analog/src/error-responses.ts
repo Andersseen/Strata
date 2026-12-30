@@ -39,8 +39,14 @@ export async function inputErrorResponse(
   try {
     const custom: unknown = await onRejected?.(error.rejection(), request);
     if (isPlainObject(custom)) body = JSON.stringify(custom) ?? body;
-  } catch {
-    // The rejection is already decided: the generic answer stands.
+  } catch (failure) {
+    // The rejection is already decided: the generic answer stands. Only the error's class is
+    // logged, because its message can quote what the client sent.
+    const kind = failure instanceof Error ? failure.constructor.name : typeof failure;
+
+    console.warn(
+      `[strata] \`onInputRejected\` failed (${kind}). The generic ${error.status} response was sent.`,
+    );
   }
   return new Response(body, {
     status: error.status,

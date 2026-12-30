@@ -1,6 +1,13 @@
 /** The demonstration area, in the order its index and its page navigation list it. */
 export const DEMO_LINKS = [
   {
+    id: "markdown",
+    path: "/demos/markdown",
+    title: "JavaScript saved",
+    summary:
+      "A Markdown article with highlighted code and one interactive piece, beside the same page without Strata.",
+  },
+  {
     id: "controllers",
     path: "/demos/controllers",
     title: "Controllers playground",
@@ -27,13 +34,6 @@ export const DEMO_LINKS = [
     title: "SSR and recovery",
     summary:
       "A recorded run of a controlled fixture: a render failure, the generic response, recovery and a hydration mismatch.",
-  },
-  {
-    id: "performance",
-    path: "/demos/performance",
-    title: "Measured cost",
-    summary:
-      "The same application as native Analog, with controllers, with Server Components and with both, measured on one machine.",
   },
 ] as const;
 

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from "@angular/core";
 import { VoltButton } from "@voltui/components";
-import { LmnCheckIcon } from "lumen-icons/check";
-import { LmnClipboardIcon } from "lumen-icons/clipboard";
 
 import { copyText } from "../clipboard";
 import { highlight } from "../highlight";
 import type { CodeLanguage } from "../highlight";
 
+import { IconComponent } from "./icon.component";
+
 @Component({
   selector: "strata-code-panel",
-  imports: [VoltButton, LmnCheckIcon, LmnClipboardIcon],
+  imports: [VoltButton, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="code-window">
     <div class="window-bar">
@@ -22,9 +22,9 @@ import type { CodeLanguage } from "../highlight";
         (click)="copy()"
       >
         @if (copied()) {
-          <lmn-check [size]="14" />
+          <strata-icon name="check" [size]="14" />
         } @else {
-          <lmn-clipboard [size]="14" />
+          <strata-icon name="clipboard" [size]="14" />
         }
         <span aria-hidden="true">{{ copied() ? "Copied" : "Copy" }}</span></volt-button
       >
