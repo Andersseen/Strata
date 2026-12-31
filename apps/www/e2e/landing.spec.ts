@@ -223,6 +223,14 @@ test("files named after their content are cached for good, and pages are not", a
   expect(html.headers()["cache-control"] ?? "").not.toContain("immutable");
 });
 
+test("a file that is not there is never kept as the answer", async ({ request }) => {
+  // While a deployment spreads, a browser can ask for a file that this server does not have yet.
+  const missing = await request.get("/assets/index-not-there-yet.js");
+
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()["cache-control"]).toBe("no-store");
+});
+
 test("the navigation marks where the reader is", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
   const current = nav.locator("[aria-current]");
