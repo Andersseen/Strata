@@ -14,8 +14,13 @@ for (const path of ["/", "/docs/getting-started/"]) {
     expect(served).not.toContain("/cdn-cgi/l/email-protection");
     expect(served).toMatch(/@strata-sc\/server-components@\d/);
 
-    await page.goto(path);
-    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    // Right after a deployment, the page and its files can come from servers that have different
+    // versions for some seconds: load it again until it starts. A page that never starts still fails.
+    test.setTimeout(90_000);
+    await expect(async () => {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    }).toPass({ timeout: 60_000 });
     await expect(page.locator("body")).not.toContainText("[email");
   });
 }
