@@ -26,6 +26,13 @@
     "wrangler": "4.171.0",
     "@playwright/test": "1.65.2"
   },
+  "recipe": {
+    "@analogjs/content": "3.2.1",
+    "@analogjs/platform": "3.2.1",
+    "@analogjs/router": "3.2.1",
+    "@analogjs/vite-plugin-angular": "3.2.1",
+    "@analogjs/vite-plugin-nitro": "3.2.1"
+  },
   "transitive": {
     "rolldown": ["1.2.19", "1.3.1", "1.3.4"],
     "workerd": ["1.20261201.1"],
@@ -36,6 +43,7 @@
     "packages/h3": "Private and never published: the H3 v2 experiment. Strata's supported H3 is the direct tuple version."
   },
   "notes": {
+    "recipe": "What examples/full-stack-recipe, which is outside the lockfile, installs instead of the direct versions: Analog 3. `pnpm test:adoption-recipe` and `test:adoption-paths` qualify it.",
     "@angular/build": "Released on its own schedule: no 22.3.2 exists; 22.3.0 is the newest of the 22.3 line and builds 22.3.2.",
     "rolldown": "1.3.4 through Vite 8.4.1, 1.3.1 through @angular/build 22.3.0, 1.2.19 through the Vite 8.3.8 that @angular/build's optional @vitejs/plugin-basic-ssl peer resolves; applications build with Vite 8.4.1.",
     "typescript": "6.0.3 in the workspace; 5.9.2 is exercised by the external TypeScript 5.9 consumers (tests/package-consumer, tests/full-stack-candidate/consumer-ts59).",

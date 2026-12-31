@@ -101,7 +101,7 @@ Without that line `vite build` fails with `[strata] AOT integrity`, naming the g
 ### Analog 2
 
 The same steps, with two differences: leave `angular()` and `nitro()` out of `vite.config.ts`, because `analog()`
-includes them, and expect `experimentalDecorators` to be there already. The application of step 1 is an Analog 2 app.
+includes them, and expect `experimentalDecorators` to be there already.
 
 ## 3. Keep data on the server
 

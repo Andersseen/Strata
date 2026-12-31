@@ -1,5 +1,7 @@
 // vite.config.ts
 import analog from "@analogjs/platform";
+import angular from "@analogjs/vite-plugin-angular";
+import nitro from "@analogjs/vite-plugin-nitro";
 import { strataServerComponents } from "@strata-sc/server-components/vite";
 import { defineConfig } from "vite";
 
@@ -18,5 +20,7 @@ export default defineConfig(() => ({
       buildId: process.env["RELEASE_ID"],
     }),
     analog(),
+    angular(),
+    nitro(),
   ],
 }));
