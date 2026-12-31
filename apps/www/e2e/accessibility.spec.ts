@@ -141,6 +141,26 @@ test("counters are not announced on load, only once the reader uses the page", a
   );
 });
 
+test("a counter is announced when the reader was already there before it hydrated", async ({
+  page,
+}) => {
+  // Islands hydrate after the page is shown, so the keyboard can reach a button before its counter.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement.hasAttribute("data-app-ready")) return;
+      observer.disconnect();
+      document.querySelector<HTMLElement>('[data-counter="Approvals"] button')?.focus();
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-app-ready"] });
+  });
+  await page.goto("/demos/server-components");
+
+  await expect(page.locator('[data-counter="Approvals"] button:focus')).toHaveCount(1);
+  await expect(page.locator('[data-counter="Approvals"] output')).toHaveAttribute(
+    "aria-live",
+    "polite",
+  );
+});
+
 test("keyboard focus reaches a visible control and shows an indicator", async ({
   page,
   browserName,
