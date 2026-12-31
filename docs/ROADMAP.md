@@ -5,7 +5,7 @@ What comes next, in order. What already works is in [Compatibility](COMPATIBILIT
 
 ## 1. Try the release candidate
 
-`1.0.0-rc.5` holds what the December 2026 audit fixed and the changes that would be breaking after 1.0. If using it
+`1.0.0-rc.6` holds what the December 2026 audits fixed and the changes that would be breaking after 1.0. If using it
 shows a problem, another candidate follows.
 
 ## 2. 1.0.0
