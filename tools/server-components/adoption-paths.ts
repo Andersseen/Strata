@@ -118,7 +118,9 @@ function assemble(name: string, definition: PathDefinition, tarballs: Record<str
     for (const dependency of Object.keys(group)) {
       if (definition.dropDependencies.includes(dependency)) delete group[dependency];
       else if (tarballs[dependency]) group[dependency] = `file:${tarballs[dependency]}`;
-      else if (tupleVersions[dependency]) group[dependency] = tupleVersions[dependency];
+      // The recipe runs on Analog 3 and that fixture on Analog 2, with a different Vite configuration.
+      else if (tupleVersions[dependency] && !dependency.startsWith("@analogjs/"))
+        group[dependency] = tupleVersions[dependency];
     }
   }
   // A tarball of @strata-sc/analog depends on the exact candidate core; npm must take the
