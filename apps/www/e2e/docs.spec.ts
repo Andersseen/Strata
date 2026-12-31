@@ -43,3 +43,33 @@ test("the documentation can be searched, and nothing is downloaded for it before
   await expect(page).toHaveURL(/\/docs\/.+/);
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("on a phone the page index is closed until the reader opens it", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(GUIDE);
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+  const link = page.locator(".doq-toc-links").getByRole("link", { name: "Consumer setup" });
+
+  await expect(link).toBeHidden();
+  await page.getByRole("button", { name: "On this page" }).click();
+  await link.click();
+  await expect(page.getByRole("heading", { name: "Consumer setup" })).toBeInViewport();
+});
+
+test("the last page of the phone menu can be reached", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 });
+  await page.goto("/docs/getting-started");
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+  await page.getByRole("button", { name: "Docs menu" }).click();
+  const menu = page.getByRole("navigation", { name: "Docs", exact: true });
+
+  // The groups the reader is not in start closed.
+  await menu.getByText("Guides", { exact: true }).click();
+  const last = menu.getByRole("link").last();
+
+  await last.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
