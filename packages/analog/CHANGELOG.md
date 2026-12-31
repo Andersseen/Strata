@@ -1,5 +1,13 @@
 # @strata-sc/analog
 
+## 1.0.0-rc.6
+
+### Patch Changes
+
+- 76596df: A failing `onInputRejected` now leaves a warning on the console with the class of the error. The response is still the
+  generic one, and nothing of the request is logged.
+- @strata-sc/core@1.0.0-rc.6
+
 ## 1.0.0-rc.5
 
 ### Minor Changes

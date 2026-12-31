@@ -1,5 +1,11 @@
 # @strata-sc/server-components
 
+## 1.0.0-rc.6
+
+### Patch Changes
+
+- 055bd48: The dev server says at startup when `tsconfig.json` lacks `"experimentalDecorators": true`, as in an app made with `create-analog` 3: which line to add and in which file. Until now every page with a Server Component answered 500 with a bare `SyntaxError`.
+
 ## 1.0.0-rc.5
 
 ### Minor Changes
