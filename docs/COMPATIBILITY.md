@@ -99,38 +99,39 @@ other version, including a `0.x` line, is outside the contract.
 
 ### Framework versions
 
-One exact combination, not a range. The recipe of [Getting started](GETTING-STARTED.md) installs it.
+Exact versions, not a range. Two combinations that differ only in Analog: every test runs on 2.9.8, and the recipe of
+[Getting started](GETTING-STARTED.md) installs 3.2.1.
 
 | Component  | Version                                                                   |
 | ---------- | ------------------------------------------------------------------------- |
 | Node.js    | 22                                                                        |
 | Angular    | 22.3.2 (`@angular/build` 22.3.0)                                          |
-| Analog     | 2.9.8 (platform, router, Angular and Nitro Vite plugins)                  |
+| Analog     | 3.2.1 (the recipe) or 2.9.8: platform, router, Angular and Nitro plugins  |
 | Nitro, H3  | nitropack 2.14.0, h3 1.15.11                                              |
 | Vite       | 8.4.1                                                                     |
 | TypeScript | 6.0.3 or 5.9.2                                                            |
 | Cloudflare | Wrangler 4.171.0, compatibility date `2026-09-21`, no compatibility flags |
 
 The declared peer ranges (`@angular/*` `^22.1.7`, TypeScript `^5.9.0 || ^6.0.0`, Vite `>=8.3.0 <9`) are what npm
-accepts, not a support claim: another version is unqualified (`NO-OTHER`). **Analog 3** builds and
-serves since `1.0.0-rc.5`, checked on every change with a new `create-analog@latest` application, but it is outside
-this exact combination.
+accepts, not a support claim: another version is unqualified (`NO-OTHER`). On **Analog 3**, from `1.0.0-rc.5`, the tests
+cover the recipe (types, Node, local workerd, a browser) and a new `create-analog@latest` application on every change.
+The failure, load and deployed runs below were made on Analog 2.
 
 ### Contract
 
-| Term                      | RC5 contract                                                                                                                                                                                             | Ids                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                         | `SC-API`                            |
-| Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                         | `SC-AUTHORIZATION`                  |
-| Framework tuple           | One exact tuple: Node 22, Angular 22.3.2 (`@angular/build` 22.3.0), Analog 2.9.8, Nitro 2.14.0, H3 1.15.11, Vite 8.4.1, Wrangler 4.171.0 (workerd 1.20261201.1), compatibility date 2026-09-21, no flags | `NO-OTHER`                          |
-| Server-only code          | Confidential only when explicitly marked; the build refuses a marked module reached from the browser graph and prints the chain                                                                          | `SC-CONFIDENTIALITY`, `NO-UNMARKED` |
-| Hydration                 | Host-atomic: a host whose first change detection throws stays server markup and reports `commit-failed`                                                                                                  | `SC-ISLANDS`                        |
-| Composition               | The supported shapes of the [composition matrix](#composition-matrix) only; nested boundaries and conditional-slot projection are refused                                                                | `EX-DEFER`                          |
-| SSR                       | Buffered rendering                                                                                                                                                                                       | `SC-SSR`, `NO-STREAMING-SSR`        |
-| SSR failure protection    | Opt-in; enforced when configured (both halves, and no application `ErrorHandler` in the server config)                                                                                                   | `SC-SSR-FAILURE`                    |
-| Navigation                | Document navigation                                                                                                                                                                                      | `SC-NAVIGATION`, `NO-SPA`           |
-| Request cancellation      | General cancellation unsupported; a finite Node stream ends at the next `yield` after a disconnect                                                                                                       | `NO-DISCONNECT`                     |
-| Streaming responses       | Finite bodies, experimental                                                                                                                                                                              | `EX-STREAM`                         |
+| Term                      | RC5 contract                                                                                                                                                                                                     | Ids                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                                 | `SC-API`                            |
+| Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                                 | `SC-AUTHORIZATION`                  |
+| Framework tuple           | Exact versions: Node 22, Angular 22.3.2 (`@angular/build` 22.3.0), Analog 3.2.1 or 2.9.8, Nitro 2.14.0, H3 1.15.11, Vite 8.4.1, Wrangler 4.171.0 (workerd 1.20261201.1), compatibility date 2026-09-21, no flags | `NO-OTHER`                          |
+| Server-only code          | Confidential only when explicitly marked; the build refuses a marked module reached from the browser graph and prints the chain                                                                                  | `SC-CONFIDENTIALITY`, `NO-UNMARKED` |
+| Hydration                 | Host-atomic: a host whose first change detection throws stays server markup and reports `commit-failed`                                                                                                          | `SC-ISLANDS`                        |
+| Composition               | The supported shapes of the [composition matrix](#composition-matrix) only; nested boundaries and conditional-slot projection are refused                                                                        | `EX-DEFER`                          |
+| SSR                       | Buffered rendering                                                                                                                                                                                               | `SC-SSR`, `NO-STREAMING-SSR`        |
+| SSR failure protection    | Opt-in; enforced when configured (both halves, and no application `ErrorHandler` in the server config)                                                                                                           | `SC-SSR-FAILURE`                    |
+| Navigation                | Document navigation                                                                                                                                                                                              | `SC-NAVIGATION`, `NO-SPA`           |
+| Request cancellation      | General cancellation unsupported; a finite Node stream ends at the next `yield` after a disconnect                                                                                                               | `NO-DISCONNECT`                     |
+| Streaming responses       | Finite bodies, experimental                                                                                                                                                                                      | `EX-STREAM`                         |
 
 Persistent Node, a real application in production, Cloudflare cold start and memory, and a real TLS-terminating
 proxy remain outside the evidence (accepted RC risks, [SPEC-004](archive/specs/004-first-release-candidate.md)).
