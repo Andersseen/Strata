@@ -69,12 +69,12 @@ qualified with the equivalent consumer-owned recipe
 (`tests/full-stack-package-consumer/recipes/ssr-failure-contract.ts`). Streaming SSR and
 already-committed responses are not covered.
 
-## RC5 support contract
+## RC6 support contract
 
-`1.0.0-rc.5` was published on 2026-12-24 (`next` and `rc`; `latest` stays on 0.x). It keeps the contract reviewed for
-`1.0.0-rc.4` and changes what the package changelogs list: Server Components build with Analog 3, body readers decode
-split characters correctly and stop at 1 MiB by default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no
-route matches.
+`1.0.0-rc.6` was published on 2026-12-31 (`next` and `rc`; `latest` stays on 0.x). It adds two warnings to
+`1.0.0-rc.5` and changes no API. Both keep the contract reviewed for `1.0.0-rc.4` and change what the package changelogs
+list: Server Components build with Analog 3, body readers decode split characters correctly and stop at 1 MiB by
+default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no route matches.
 Ids are stable; cite them instead of a table position.
 
 ### Packages and npm channels
@@ -91,7 +91,7 @@ The public packages are released together ([decision](adr/005-npm-dist-tag-chann
 | Channel      | Versions                                                  | Use it for                           |
 | ------------ | --------------------------------------------------------- | ------------------------------------ |
 | `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
-| `next`, `rc` | all three at `1.0.0-rc.5`                                 | evaluating the 1.0 release candidate |
+| `next`, `rc` | all three at `1.0.0-rc.6`                                 | evaluating the 1.0 release candidate |
 
 Install exact versions (`pnpm add -E`) and commit the lockfile. The contract covers all three packages at the same
 `1.0.0-rc.N`; `@next` moves with every candidate, so a later install would mix or replace versions. A mix with any
@@ -119,7 +119,7 @@ The failure, load and deployed runs below were made on Analog 2.
 
 ### Contract
 
-| Term                      | RC5 contract                                                                                                                                                                                                     | Ids                                 |
+| Term                      | RC6 contract                                                                                                                                                                                                     | Ids                                 |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                                 | `SC-API`                            |
 | Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                                 | `SC-AUTHORIZATION`                  |
@@ -243,7 +243,7 @@ controller scope is not visible to a Server Component. They are two runtimes tha
 ## RC1 candidate (released as RC4)
 
 **Published 2026-12-11 as `1.0.0-rc.4`.** The paragraphs below were written before publication and are kept as
-the record; the [RC5 support contract](#rc5-support-contract) is current.
+the record; the [RC6 support contract](#rc6-support-contract) is current.
 
 **RC4 candidate (2026-12-10, [record](archive/research/rc4-publication-recovery.md)).** `1.0.0-rc.4` (versioned by #235,
 unpublished) contains every change listed in this section; the tuple below is unchanged and resolved exactly.
@@ -342,7 +342,7 @@ application that opted in to the `/ssr` failure contract or builds with Analog.
 
 ## RC0 support contract
 
-**Superseded by the [RC5 support contract](#rc5-support-contract)**, which now carries the capability tables
+**Superseded by the [RC6 support contract](#rc6-support-contract)**, which now carries the capability tables
 (`SC-*`, `EX-*`, `NO-*`). This section keeps what applied to `1.0.0-rc.0`.
 
 Proposed 2026-11-06 and reviewed in #186 ([report](archive/research/rc0-production-qualification.md),

@@ -7,7 +7,7 @@ type: guide
 In about ten minutes: run a complete Strata application, see what each part does, and add the same parts to your
 own Analog app. You need Node.js 22.
 
-Strata is **experimental**. This guide installs `1.0.0-rc.5`, a release candidate for evaluation, not a stable
+Strata is **experimental**. This guide installs `1.0.0-rc.6`, a release candidate for evaluation, not a stable
 release. [Compatibility](COMPATIBILITY.md) has the exact supported versions, the npm channels, the limits and the
 full troubleshooting list.
 
@@ -35,7 +35,7 @@ Start from an [Analog](https://analogjs.org) 3 app: your own, or a new one from 
 [Analog 2](#analog-2) app needs less. Install the package with an exact version:
 
 ```bash
-pnpm add -E @strata-sc/server-components@1.0.0-rc.5
+pnpm add -E @strata-sc/server-components@1.0.0-rc.6
 ```
 
 **Put the plugin before `analog()`**, and keep `angular()` and `nitro()` after it:
@@ -333,7 +333,7 @@ export default class NotFoundPage {
 Controllers are separate packages. Skip them if native Nitro routes are enough for you.
 
 ```bash
-pnpm add -E @strata-sc/core@1.0.0-rc.5 @strata-sc/analog@1.0.0-rc.5
+pnpm add -E @strata-sc/core@1.0.0-rc.6 @strata-sc/analog@1.0.0-rc.6
 pnpm add zod # or another Standard Schema library, for the validation below
 ```
 

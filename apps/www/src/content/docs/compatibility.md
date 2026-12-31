@@ -7,12 +7,12 @@ order: 3
 
 <!-- Generated from docs/COMPATIBILITY.md by apps/www/scripts/public-docs.ts. Do not edit. -->
 
-## RC5 support contract
+## RC6 support contract
 
-`1.0.0-rc.5` was published on 2026-12-24 (`next` and `rc`; `latest` stays on 0.x). It keeps the contract reviewed for
-`1.0.0-rc.4` and changes what the package changelogs list: Server Components build with Analog 3, body readers decode
-split characters correctly and stop at 1 MiB by default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no
-route matches.
+`1.0.0-rc.6` was published on 2026-12-31 (`next` and `rc`; `latest` stays on 0.x). It adds two warnings to
+`1.0.0-rc.5` and changes no API. Both keep the contract reviewed for `1.0.0-rc.4` and change what the package changelogs
+list: Server Components build with Analog 3, body readers decode split characters correctly and stop at 1 MiB by
+default, and [`/ssr` answers 404](#migration-ssr-after-100-rc4) when no route matches.
 Ids are stable; cite them instead of a table position.
 
 ### Packages and npm channels
@@ -29,7 +29,7 @@ The public packages are released together ([decision](https://github.com/Anderss
 | Channel      | Versions                                                  | Use it for                           |
 | ------------ | --------------------------------------------------------- | ------------------------------------ |
 | `latest`     | core `0.2.2`, analog `0.13.0`, server-components `0.17.0` | existing 0.x applications            |
-| `next`, `rc` | all three at `1.0.0-rc.5`                                 | evaluating the 1.0 release candidate |
+| `next`, `rc` | all three at `1.0.0-rc.6`                                 | evaluating the 1.0 release candidate |
 
 Install exact versions (`pnpm add -E`) and commit the lockfile. The contract covers all three packages at the same
 `1.0.0-rc.N`; `@next` moves with every candidate, so a later install would mix or replace versions. A mix with any
@@ -57,7 +57,7 @@ The failure, load and deployed runs below were made on Analog 2.
 
 ### Contract
 
-| Term                      | RC5 contract                                                                                                                                                                                                     | Ids                                 |
+| Term                      | RC6 contract                                                                                                                                                                                                     | Ids                                 |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | Decorators                | Explicit standard decorators with parentheses; legacy, bare or misapplied decorators are refused                                                                                                                 | `SC-API`                            |
 | Routing and authorization | Application-owned; controller registration options and route paths are validated                                                                                                                                 | `SC-AUTHORIZATION`                  |
