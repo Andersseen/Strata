@@ -18,7 +18,7 @@ runtime errors or deferred child hydration; see the [0.10 candidate evidence](ar
 `@strata-sc/core` exports `Controller`, the route decorators `Get`, `Post`, `Put`, `Patch` and
 `Delete`, `getControllerDefinition`, and types. Decorators are **standard ECMAScript decorators**
 with explicit metadata, not legacy parameter decorators
-([ADR-001](adr/001-standard-decorators.md)). They only record metadata; a runtime adapter
+([decision](adr/001-standard-decorators.md)). They only record metadata; a runtime adapter
 reads it with `getControllerDefinition`.
 
 ```ts
@@ -43,14 +43,13 @@ the HTTP runtime. The two adapters target **different H3 majors**:
 
 Do not mix them up: Analog 2 runs on Nitro 2, which runs on H3 v1, so the H3 v2 adapter does not
 apply to Analog. `@strata-sc/analog` depends only on `@strata-sc/core` and exposes no H3
-declarations ([ADR-002](adr/002-core-and-h3-target.md), [Compatibility](COMPATIBILITY.md)).
+declarations ([decision](adr/002-core-and-h3-target.md), [Compatibility](COMPATIBILITY.md)).
 
 ### H3 v2 constraints
 
 The `@strata-sc/h3` runtime path passes in a packed consumer, but strict TypeScript 6.0.3 consumers
-fail in H3 / crossws declarations. This is upstream-blocked and keeps milestone M1 blocked
-([SPEC-002](archive/specs/002-h3-consumer-type-closure.md),
-[evidence](archive/research/h3-consumer-type-compatibility.md)). It creates one controller instance per
+fail in H3 / crossws declarations, so the package is not published until that is fixed upstream
+([details](archive/research/h3-consumer-type-compatibility.md)). It creates one controller instance per
 controller at registration, shared across requests: never keep request state on it.
 
 ### Analog and Nitro
@@ -82,9 +81,8 @@ Verified behaviour (Analog 2.7.2 with Nitro 2.13.4, requalified on Analog 2.9.7 
   fails or is cancelled. Client disconnect is not propagated to the body, so a streamed body must be
   finite; Cloudflare Pages buffers it ([evidence](archive/research/analog-stream-lifecycle-v07.md)).
 - Angular DI is possible only through injectors your application owns
-  ([SPEC-003](archive/specs/003-analog-request-lifecycle-angular-di.md), a **conditional go**, not a
-  Strata API). Resolve dependencies at construction; `inject()` inside a handler throws `NG0203`.
-  The Cloudflare run of that DI experiment was a no-go
+  ([details](archive/specs/003-analog-request-lifecycle-angular-di.md)); it is not a Strata API. Resolve dependencies at construction; `inject()` inside a handler throws `NG0203`.
+  It does not work on Cloudflare
   ([report](archive/research/server-component-cloudflare-poc.md)).
 
 Registration preflight compares normalized final route shapes made of static and whole named
@@ -110,7 +108,7 @@ to clients. Existing validation errors and guard 401/403 responses keep their
 own contracts. Errors translate only after cleanup succeeds; cleanup failures
 remain server failures. See the complete, packed-consumer-typechecked example
 in [`@strata-sc/analog`](../packages/analog/README.md#complete-consumer-example)
-and the [0.5.0 qualification](archive/research/analog-http-contract-v05.md).
+and the [test report](archive/research/analog-http-contract-v05.md).
 
 `jsonResponse(value, init?)` defaults to 200, preserves supplied headers,
 including multiple cookies, and uses the native `Response` constructor for
@@ -122,7 +120,7 @@ routes.
 `StrataAnalogRequest` does not expose `signal` in this release. The pinned
 Nitro/H3 Node and Cloudflare Pages adapters do not carry a trustworthy transport
 signal into the controller boundary; see the cancellation verdict in the
-[qualification report](archive/research/analog-http-contract-v05.md#cancellation-investigation).
+[report](archive/research/analog-http-contract-v05.md#cancellation-investigation).
 
 #### HTTP routing and API boundary
 
@@ -139,7 +137,7 @@ interceptor or controller factory; keep request-wide policy in Nitro middleware.
 prefix are declared with `nativeRoutes` for accurate `405`s. Under `vite dev`, Vite's own CORS middleware
 answers `OPTIONS` before Nitro; the boundary leaves it untouched. See the
 [package README](../packages/analog/README.md#api-boundary-404-405-head-and-options) and the
-[qualification report](archive/research/analog-http-routing-v06.md).
+[report](archive/research/analog-http-routing-v06.md).
 
 #### Request observation (opt-in)
 
@@ -150,7 +148,7 @@ only where Strata produced it and two monotonic durations; never request values,
 details. The callback is synchronous and cannot change the response; asynchronous export is the application's
 responsibility. Native routes, server functions and the API boundary's own 404/405 are not observed. See the
 [package README](../packages/analog/README.md#observing-requests-onrequestsettled) and the
-[qualification report](archive/research/analog-request-observability-v08.md).
+[report](archive/research/analog-request-observability-v08.md).
 
 #### Request correlation (opt-in)
 
@@ -159,7 +157,7 @@ invocation, exposed as `request.correlationId` (before guards run) and on the `o
 application decides whether to log it or expose it as a header; Strata sets nothing on a response, never trusts a
 client-supplied id, and the id is not an identity or authorization value. See the
 [package README](../packages/analog/README.md#correlating-a-request-requestcorrelation) and the
-[qualification report](archive/research/analog-request-correlation-v012.md).
+[report](archive/research/analog-request-correlation-v012.md).
 
 **Header validation (0.9 candidate).** `request.validateHeaders(schema)` validates a frozen lowercase string snapshot with any
 Standard Schema v1 library (Zod, Valibot, handwritten) and infers the output. Failures answer the safe `source: "headers"` 400.
@@ -232,15 +230,14 @@ the exact configuration is in the
 
 ### Client boundaries and hydration
 
-The 0.11.0 candidate caps each browser host transaction at 128 owned boundaries and 1 MiB of
-aggregate serialized payload UTF-8. These budgets run before Angular island creation and are
+Each Server Component host can own at most 128 boundaries and 1 MiB of serialized props (UTF-8). These budgets run before Angular island creation and are
 independent per Server Component host. They do not limit server rendering or the HTTP response size.
-See the [hydration budget candidate report](archive/research/server-component-hydration-budgets-v011.md).
+See the [report](archive/research/server-component-hydration-budgets-v011.md).
 
-The 0.12.0 candidate checks, per host and after the budgets and build identity, that each client
+Strata also checks, per host and after the budgets and build identity, that each client
 reference is an Angular component whose selector matches the one authorized at build time and that no
 two distinct components share a selector. A failure is a `reference` refusal. See the
-[reference integrity report](archive/research/server-component-reference-integrity-v012.md).
+[report](archive/research/server-component-reference-integrity-v012.md).
 
 - Only an element marked `[strataClient]` hydrates. Its props are explicit public data: primitives,
   dense arrays and plain objects, recursively validated on the server and browser. Flat primitive
@@ -283,14 +280,12 @@ Do not rely on any of these (see the package
   [failure and recovery](archive/research/server-component-failure-recovery.md) and the
   [SSR failure contract](archive/research/ssr-failure-contract.md).
 
-### Evidence and qualification
+### Where it is tested
 
-Qualified on Node 22 with Nitro `node-server`, and on Cloudflare workerd **locally** through
-Wrangler. A real deployed Cloudflare qualification is tracked separately
-([deployed report](archive/research/server-component-deployed-cloudflare.md)); treat local workerd,
-deployed workerd, conditional support and release readiness as four different claims, per
-[ADR-003](adr/003-server-components-release-gate.md).
-Data confidentiality evidence: [report](archive/research/server-component-data-security.md).
+On Node 22 with Nitro `node-server`, on Cloudflare workerd **locally** through Wrangler, and on a
+deployed Cloudflare Pages project
+([report](archive/research/server-component-deployed-cloudflare.md)). What stays on the server is
+covered by its own [report](archive/research/server-component-data-security.md).
 
 - Deploying across releases: set `buildId` (one value per release, shared by every part of the build) so a
   document and a script from different builds are refused with a classified error instead of hydrating the

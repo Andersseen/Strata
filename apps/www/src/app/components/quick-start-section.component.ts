@@ -1,14 +1,12 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import {
   VoltBadge,
-  VoltCard,
-  VoltCardContent,
   VoltTabs,
   VoltTabsContent,
   VoltTabsList,
   VoltTabsTrigger,
 } from "@voltui/components";
-import { MoveHoverDirective, MoveInViewDirective } from "angular-movement";
+import { MoveInViewDirective } from "angular-movement";
 
 import { INSTALL_EXAMPLE, TSCONFIG_EXAMPLE, VITE_CONFIG_EXAMPLE } from "../content";
 import { SITE_LINKS } from "../links";
@@ -19,28 +17,19 @@ import { IconComponent } from "./icon.component";
 @Component({
   selector: "strata-quick-start-section",
   imports: [
-    MoveHoverDirective,
     MoveInViewDirective,
     CodePanelComponent,
     IconComponent,
     VoltBadge,
-    VoltCard,
-    VoltCardContent,
     VoltTabs,
     VoltTabsContent,
     VoltTabsList,
     VoltTabsTrigger,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<section id="start" class="start-section section-wrap" aria-labelledby="start-title">
-    <div class="section-heading compact" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
-      <p class="eyebrow">QUICK START</p>
-      <h2 id="start-title">From install to first island in four steps.</h2>
-      <p>
-        In an existing Analog 2 app: add the package, edit <code>vite.config.ts</code> and
-        <code>tsconfig.app.json</code>, and your next <code>&#64;ServerComponent()</code> stays on
-        the server.
-      </p>
+  template: `<section id="start" class="landing-section section-wrap" aria-labelledby="start-title">
+    <div class="section-heading" [moveInView]="{ y: [24, 0] }" moveInViewOnce="true">
+      <h2 id="start-title">Four steps to the first island.</h2>
     </div>
 
     <div class="start-grid" [moveInView]="{ y: [28, 0] }" moveInViewOnce="true">
@@ -49,7 +38,9 @@ import { IconComponent } from "./icon.component";
           <volt-badge variant="outline" class="step-index">1</volt-badge>
           <div>
             <b>Install</b>
-            <p>Server Components and controllers are separate packages; take only what you need.</p>
+            <p>
+              In an Analog 3 app. Controllers are separate packages: skip them if you need none.
+            </p>
           </div>
         </li>
         <li>
@@ -57,18 +48,18 @@ import { IconComponent } from "./icon.component";
           <div>
             <b>Configure Vite</b>
             <p>
-              The plugin runs before <code>analog()</code> and generates browser surrogates in a
-              gitignored folder.
+              Put the plugin before <code>analog()</code>. It writes an empty browser stand-in for
+              each Server Component.
             </p>
           </div>
         </li>
         <li>
           <volt-badge variant="outline" class="step-index">3</volt-badge>
           <div>
-            <b>Compile the generated files</b>
+            <b>Configure TypeScript</b>
             <p>
-              Add <code>src/generated/server-components/**/*.ts</code> to <code>include</code> in
-              <code>tsconfig.app.json</code>, and the folder to <code>.gitignore</code>.
+              Turn on <code>experimentalDecorators</code>, compile the generated files, and add
+              <code>src/generated</code> to <code>.gitignore</code>.
             </p>
           </div>
         </li>
@@ -89,7 +80,7 @@ import { IconComponent } from "./icon.component";
         <volt-tabs-list>
           <volt-tabs-trigger value="install">1 · Install</volt-tabs-trigger>
           <volt-tabs-trigger value="vite">2 · vite.config.ts</volt-tabs-trigger>
-          <volt-tabs-trigger value="tsconfig">3 · tsconfig.app.json</volt-tabs-trigger>
+          <volt-tabs-trigger value="tsconfig">3 · tsconfig</volt-tabs-trigger>
         </volt-tabs-list>
         <volt-tabs-content value="install"
           ><strata-code-panel filename="terminal" language="shell" [code]="installExample"
@@ -98,77 +89,21 @@ import { IconComponent } from "./icon.component";
           ><strata-code-panel filename="vite.config.ts" [code]="viteExample"
         /></volt-tabs-content>
         <volt-tabs-content value="tsconfig"
-          ><strata-code-panel filename="tsconfig.app.json" [code]="tsconfigExample"
+          ><strata-code-panel
+            filename="tsconfig.json and tsconfig.app.json"
+            [code]="tsconfigExample"
         /></volt-tabs-content>
       </volt-tabs>
     </div>
 
-    <div class="resource-grid">
-      @for (resource of resources; track resource.title; let index = $index) {
-        <a
-          class="resource-link"
-          [href]="resource.href"
-          [attr.target]="resource.href.startsWith('/') ? null : '_blank'"
-          [attr.rel]="resource.href.startsWith('/') ? null : 'noopener noreferrer'"
-          [moveInView]="{ y: [20, 0] }"
-          moveInViewOnce="true"
-          [moveDelay]="index * 80"
-        >
-          <volt-card class="resource-card" moveWhileHover="lift"
-            ><volt-card-content>
-              <span class="feature-icon">
-                @switch (resource.icon) {
-                  @case ("book") {
-                    <strata-icon name="book-open" [size]="20" />
-                  }
-                  @case ("stack") {
-                    <strata-icon name="square-3-stack-3d" [size]="20" />
-                  }
-                  @case ("server") {
-                    <strata-icon name="server-stack" [size]="20" />
-                  }
-                  @default {
-                    <strata-icon name="command-line" [size]="20" />
-                  }
-                }
-              </span>
-              <b>{{ resource.title }} <strata-icon name="arrow-up-right" [size]="14" /></b>
-              <small>{{ resource.description }}</small>
-            </volt-card-content></volt-card
-          >
-        </a>
-      }
-    </div>
+    <a class="section-link" [href]="links.gettingStarted"
+      >Read the guide <strata-icon name="arrow-right" [size]="16"
+    /></a>
   </section>`,
 })
 export class QuickStartSectionComponent {
   protected readonly installExample = INSTALL_EXAMPLE;
   protected readonly viteExample = VITE_CONFIG_EXAMPLE;
   protected readonly tsconfigExample = TSCONFIG_EXAMPLE;
-  protected readonly resources = [
-    {
-      icon: "book",
-      title: "Getting started",
-      description: "What is published, prerequisites and which path to pick.",
-      href: SITE_LINKS.gettingStarted,
-    },
-    {
-      icon: "stack",
-      title: "Server Components",
-      description: "The package reference: boundaries, props protocol, dev server.",
-      href: SITE_LINKS.npmServerComponents,
-    },
-    {
-      icon: "server",
-      title: "Controllers",
-      description: "Standard-decorator controllers registered on Nitro's router.",
-      href: SITE_LINKS.npmAnalog,
-    },
-    {
-      icon: "terminal",
-      title: "Source & releases",
-      description: "Design records, qualification gates and changelogs on GitHub.",
-      href: SITE_LINKS.github,
-    },
-  ] as const;
+  protected readonly links = SITE_LINKS;
 }

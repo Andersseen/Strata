@@ -82,10 +82,14 @@ for (const width of [1280, 390]) {
         "/demos/markdown",
         "/demos/markdown-without-strata",
         "/docs/comparison",
+        "/docs/packages/server-components",
+        "/docs/packages/server-components-limits",
         "/noexiste",
       ]) {
         await page.goto(path);
         await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+        // The copy button, added after hydration, is what makes a scrolling code block focusable.
+        await expect(page.locator(".doq-markdown pre:not(:has(button))")).toHaveCount(0);
         await page.addScriptTag({ path: axePath });
         const { violations } = await page.evaluate(() =>
           (globalThis as unknown as { axe: { run(): Promise<AxeResults> } }).axe.run(),

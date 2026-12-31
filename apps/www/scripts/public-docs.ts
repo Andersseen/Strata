@@ -33,6 +33,27 @@ interface PublicPage {
   readonly omit?: readonly string[];
 }
 
+/** The Server Components README is one file on npm and four pages here; what is not listed is the guide. */
+const SERVER_COMPONENTS_API = [
+  "Entries",
+  "Use",
+  "Client boundary protocol",
+  "Server-only modules",
+  "Production compilation contract",
+];
+const SERVER_COMPONENTS_LIMITS = [
+  "Limitations (read these first)",
+  "Experimental restrictions",
+  "Compatibility",
+  "Qualification",
+  "Security",
+];
+const SERVER_COMPONENTS_TROUBLESHOOTING = [
+  "Troubleshooting",
+  "Failure and recovery",
+  "Deployment compatibility",
+];
+
 export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     source: "docs/GETTING-STARTED.md",
@@ -66,24 +87,56 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     slug: "packages/server-components",
     title: "Server Components",
     description: "Angular components that render on the server, with explicit client islands.",
-    group: "Packages",
+    group: "Server Components",
     order: 10,
+    omit: [
+      ...SERVER_COMPONENTS_API,
+      ...SERVER_COMPONENTS_LIMITS,
+      ...SERVER_COMPONENTS_TROUBLESHOOTING,
+    ],
+  },
+  {
+    source: "packages/server-components/README.md",
+    slug: "packages/server-components-api",
+    title: "Server Components API",
+    description: "Entry points, client props, server-only modules and what the build guarantees.",
+    group: "Server Components",
+    order: 11,
+    sections: SERVER_COMPONENTS_API,
+  },
+  {
+    source: "packages/server-components/README.md",
+    slug: "packages/server-components-limits",
+    title: "Server Components limits",
+    description: "What is unsupported or experimental, the tested versions and the security model.",
+    group: "Server Components",
+    order: 12,
+    sections: SERVER_COMPONENTS_LIMITS,
+  },
+  {
+    source: "packages/server-components/README.md",
+    slug: "packages/server-components-troubleshooting",
+    title: "Server Components troubleshooting",
+    description: "Symptoms and fixes, failed renders, refused islands and mixed deployments.",
+    group: "Server Components",
+    order: 13,
+    sections: SERVER_COMPONENTS_TROUBLESHOOTING,
   },
   {
     source: "packages/core/README.md",
     slug: "packages/core",
     title: "Core",
     description: "Standard-decorator controllers and route metadata.",
-    group: "Packages",
-    order: 11,
+    group: "Controllers",
+    order: 20,
   },
   {
     source: "packages/analog/README.md",
     slug: "packages/analog",
     title: "Analog adapter",
     description: "Registers Strata controllers in an Analog and Nitro application.",
-    group: "Packages",
-    order: 12,
+    group: "Controllers",
+    order: 21,
   },
   {
     source: "docs/INTEGRATIONS.md",
@@ -91,15 +144,15 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     title: "Integrations",
     description: "How controllers and Server Components attach to the runtimes you already own.",
     group: "Guides",
-    order: 20,
+    order: 30,
   },
   {
     source: "docs/CONTROLLER-CONTRACTS.md",
     slug: "controller-contracts",
     title: "Controller contracts",
     description: "Validation, registration, ordering, lifetimes, cancellation and timeouts.",
-    group: "Guides",
-    order: 21,
+    group: "Controllers",
+    order: 22,
   },
   {
     source: "docs/DEPLOYMENT-NODE.md",
@@ -108,22 +161,60 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     description:
       "A persistent Node 22 deployment: releases, reverse proxy, rollback and operations.",
     group: "Guides",
-    order: 21,
+    order: 31,
     omit: ["Evidence"],
   },
 ];
 
-const pageBySource = new Map(PUBLIC_PAGES.map((page) => [page.source, page]));
+interface Section {
+  /** The `##` heading this one belongs to. */
+  readonly parent: string;
+  readonly anchor: string;
+}
 
-function resolveLink(target: string, source: string): string {
-  if (/^([a-z]+:|#|\/\/)/i.test(target)) return target;
+/** The `##` and `###` headings of a document, with the address the site and GitHub give each one. */
+function documentSections(markdown: string): readonly Section[] {
+  let parent = "";
+
+  return [...markdown.replace(/^```[\s\S]*?^```/gm, "").matchAll(/^(##|###) (.+)$/gm)].map(
+    ([, level, heading = ""]) => {
+      if (level === "##") parent = heading;
+      const anchor = heading
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}_\- ]/gu, "")
+        .replaceAll(" ", "-");
+      return { parent, anchor };
+    },
+  );
+}
+
+export const headingAnchors = (markdown: string): readonly string[] =>
+  documentSections(markdown).map(({ anchor }) => anchor);
+
+/** The page that publishes a section: a source can be split into several. */
+function pageWith(source: string, anchor: string | undefined): PublicPage | undefined {
+  const pages = PUBLIC_PAGES.filter((page) => page.source === source);
+  if (pages.length < 2 || !anchor) return pages[0];
+
+  const markdown = readFileSync(join(repoRoot, source), "utf8");
+  const parent = documentSections(markdown).find((section) => section.anchor === anchor)?.parent;
+  if (parent === undefined) throw new Error(`${source} has no section "#${anchor}".`);
+
+  return pages.find(({ sections }) => sections?.includes(parent)) ?? pages[0];
+}
+
+function resolveLink(target: string, page: PublicPage): string {
+  if (/^([a-z]+:|\/\/)/i.test(target)) return target;
 
   const [path = "", anchor] = target.split("#");
-  const file = normalize(join(dirname(source), path));
+  const file = path === "" ? page.source : normalize(join(dirname(page.source), path));
   const suffix = anchor ? `#${anchor}` : "";
-  const page = pageBySource.get(file);
+  const destination = pageWith(file, anchor);
 
-  return page ? `${BASE_PATH}/${page.slug}${suffix}` : `${GITHUB_BLOB}/${file}${suffix}`;
+  if (path === "" && (!destination || destination.slug === page.slug)) return target;
+  return destination
+    ? `${BASE_PATH}/${destination.slug}${suffix}`
+    : `${GITHUB_BLOB}/${file}${suffix}`;
 }
 
 /** Selects sections, drops the source's frontmatter and title, and retargets relative links. */
@@ -152,7 +243,7 @@ export function renderPage(page: PublicPage, markdown: string): string {
     return line.replace(
       /(\]\()([^)\s]+)(\))/g,
       (_match, open: string, target: string, close: string) =>
-        `${open}${resolveLink(target, page.source)}${close}`,
+        `${open}${resolveLink(target, page)}${close}`,
     );
   });
 

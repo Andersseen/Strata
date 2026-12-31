@@ -30,11 +30,9 @@ test("renders the SSR landing and supports its essential interactions", async ({
   await expect(
     page.getByRole("heading", { name: /the server layer angular was missing/i }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: /controllers for the http side/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /native to the nitro seam/i })).toBeVisible();
-  await expect(page.locator("volt-card.feature-card").first()).toHaveCSS(
-    "background-color",
-    "rgb(17, 21, 29)",
+  await expect(page.locator("volt-card.layer-card").first()).toHaveCSS(
+    "border-top-left-radius",
+    "11px",
   );
   await expect(page.locator("volt-tabs-list").first()).toHaveCSS(
     "background-color",
@@ -51,6 +49,102 @@ test("renders the SSR landing and supports its essential interactions", async ({
   expect(errors).toEqual([]);
 });
 
+test("says it in six blocks, in this order, with one notice about the release", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+  await expect(page.getByRole("main").locator("h1, h2")).toHaveText([
+    "The server layer Angular was missing.",
+    "Angular components that stay on the server.",
+    "One decorator, one explicit boundary.",
+    "Next to what Angular already does.",
+    "Controllers, when you need HTTP.",
+    "Four steps to the first island.",
+  ]);
+
+  // Who copies the first command must have seen it, and once is enough.
+  const words = (await page.locator("body").innerText()).toLowerCase();
+
+  expect(words.split("release candidate").length - 1).toBe(1);
+  expect(words.match(/\bexperimental\b/g)).toHaveLength(1);
+
+  // It was 13,851 px on a phone.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(8000);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+});
+
+test("opens the demonstration with what this build measured, and links both pages", async ({
+  page,
+  request,
+}) => {
+  const served = await (await request.get("/demos/markdown")).text();
+  const own = (name: string) =>
+    new RegExp(`data-page="${name}".*?<td[^>]*>([\\d.]+) KiB`, "s").exec(served)?.[1];
+
+  await page.goto("/");
+  const section = page.locator("#server-components");
+
+  await expect(section.locator(".sc-saving")).toContainText(
+    `${own("strata")} KiB instead of ${own("analog")} KiB.`,
+  );
+  await expect(section.getByRole("link", { name: "with Strata" })).toHaveAttribute(
+    "href",
+    "/demos/markdown",
+  );
+  await expect(section.getByRole("link", { name: "with Analog alone" })).toHaveAttribute(
+    "href",
+    "/demos/markdown-without-strata",
+  );
+});
+
+test("compares Strata with what Angular already does", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#comparison");
+
+  await expect(section.getByRole("columnheader")).toHaveText([
+    "Question",
+    "Angular SSR",
+    "@defer + hydrate",
+    "Strata",
+  ]);
+  await expect(section.getByRole("row", { name: /Server code by mistake/ })).toContainText(
+    "Build error",
+  );
+  await expect(section.getByText(/Skip Strata when/)).toBeVisible();
+  await expect(section.getByRole("link", { name: "Full comparison" })).toHaveAttribute(
+    "href",
+    "/docs/comparison",
+  );
+});
+
+for (const [anchor, title] of [
+  ["why", "Next to what Angular already does."],
+  ["architecture", "Next to what Angular already does."],
+  ["analog", "Controllers, when you need HTTP."],
+  ["controllers", "Controllers, when you need HTTP."],
+  ["server-components-code", "One decorator, one explicit boundary."],
+  ["start", "Four steps to the first island."],
+]) {
+  test(`an old link to #${anchor} still arrives`, async ({ page }) => {
+    await page.goto(`/#${anchor}`);
+    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    await expect(page.getByRole("heading", { name: title })).toBeInViewport();
+  });
+}
+
+test("no page ends with a call to action", async ({ page }) => {
+  for (const path of ["/", "/docs/getting-started", "/demos"]) {
+    await page.goto(path);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(page.getByText("Build the next layer with us.")).toHaveCount(0);
+  }
+});
+
 test("hydrates the Server Component's client island and nothing else", async ({ page }) => {
   const errors = collectAngularErrors(page);
 
@@ -64,14 +158,13 @@ test("hydrates the Server Component's client island and nothing else", async ({ 
   await expect(
     section.getByRole("heading", { name: /angular components that stay on the server/i }),
   ).toBeVisible();
-  await expect(section.getByText("Experimental", { exact: true })).toBeVisible();
-  await expect(section.getByText(/not supported yet/i)).toBeVisible();
+  await expect(section.locator(".sc-node", { hasText: "→ browser" })).toHaveCount(1);
 
   // The island hydrated from the server-serialized props, as its own root.
   await expect(island).toHaveAttribute("data-strata-hydrated", "");
   await expect(page.locator("[data-strata-hydrated]")).toHaveCount(1);
   await expect(island).toContainText("ServerComponentsShowcase");
-  await expect(island).toContainText("3 server-only modules");
+  await expect(island).toContainText("4 server-only modules");
   await expect(output).toHaveText("Interactions: 0");
 
   await button.click();
@@ -84,49 +177,79 @@ test("hydrates the Server Component's client island and nothing else", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("offers a mobile menu, a copyable install command and the quick start", async ({ page }) => {
+const MENU = [
+  ["Docs", "/docs"],
+  ["Demos", "/demos"],
+  ["Comparison", "/docs/comparison"],
+  ["GitHub", "https://github.com/Andersseen/Strata"],
+];
+
+for (const width of [1280, 360]) {
+  test(`the menu has the same four links at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+    const nav = page.getByRole("navigation", { name: "Primary navigation" });
+    const button = page.getByRole("button", { name: "Menu", exact: true });
+
+    if (width === 360) await button.click();
+    else await expect(button).toBeHidden();
+
+    const links = nav.getByRole("list").getByRole("link");
+
+    await expect(links).toHaveText(MENU.map(([label]) => label));
+    for (const [index, [, href]] of MENU.entries()) {
+      await expect(links.nth(index)).toBeVisible();
+      await expect(links.nth(index)).toHaveAttribute("href", href);
+    }
+  });
+}
+
+test("the phone menu opens and closes by touch and by keyboard", async ({ page }) => {
   const errors = collectAngularErrors(page);
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+
+  const button = page.getByRole("button", { name: "Menu", exact: true });
+  const docs = page.locator("#site-menu").getByRole("link", { name: "Docs" });
+
+  await expect(docs).toBeHidden();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(docs).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(docs).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toBeFocused();
+
+  // A second press closes it, and so does a tap anywhere else.
+  await button.click();
+  await expect(docs).toBeVisible();
+  await button.click();
+  await expect(docs).toBeHidden();
+  await button.click();
+  await expect(docs).toBeVisible();
+  await page.mouse.click(40, 700);
+  await expect(docs).toBeHidden();
+
+  await button.click();
+  await docs.click();
+  await expect(page).toHaveURL(/\/docs(\/|$)/);
+
+  expect(errors).toEqual([]);
+});
+
+test("the install command can be copied on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
 
   await page.getByRole("button", { name: "Copy install command" }).click();
   await expect(page.getByRole("button", { name: "Install command copied" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Open menu" }).click();
-  const menu = page.getByRole("dialog");
-  await expect(menu).toBeVisible();
-  await menu.getByRole("link", { name: "Quick start" }).click();
-  await expect(menu).toBeHidden();
-  await expect(
-    page.getByRole("heading", { name: /from install to first island in four steps/i }),
-  ).toBeInViewport();
-
-  expect(errors).toEqual([]);
-});
-
-test("closing the mobile menu mid-animation raises no error", async ({ page }) => {
-  const errors = collectAngularErrors(page);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-
-  // Delays spread across the stagger: Firefox threw for animations finishing on removed targets.
-  for (const delay of [0, 20, 60, 120, 200, 300]) {
-    await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.waitForTimeout(delay);
-    // A key pressed before the dialog listens is lost, so press until it closes.
-    await expect(async () => {
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toBeHidden({ timeout: 1_000 });
-    }).toPass();
-    await page.waitForTimeout(500);
-  }
-
-  expect(errors).toEqual([]);
 });
 
 test("serves the Doqs documentation inside the site shell", async ({ page }) => {
@@ -143,12 +266,9 @@ test("serves the Doqs documentation inside the site shell", async ({ page }) => 
   await expect(page).toHaveURL(/\/docs\/compatibility$/);
   await expect(page.getByRole("heading", { level: 1, name: "Compatibility" })).toBeVisible();
 
-  // Narrow viewports keep the section links in the menu.
-  const menu = page.getByRole("button", { name: "Open menu" });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("link", { name: "Why Strata" }).first().click();
-  await expect(page).toHaveURL(/\/#why$/);
-  await expect(page.locator("#why")).toBeVisible();
+  // Links from before the short landing point at a section that the comparison replaced.
+  await page.goto("/#why");
+  await expect(page.locator("#comparison")).toBeInViewport();
 
   expect(errors).toEqual([]);
 });
@@ -157,7 +277,7 @@ test("reaches the documentation from the landing page in the same tab", async ({
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
 
-  await page.getByRole("link", { name: "Read the docs" }).first().click();
+  await page.getByRole("link", { name: "Get started" }).click();
 
   await expect(page).toHaveURL(/\/docs\/getting-started$/);
 });
@@ -177,7 +297,6 @@ test("answers an unknown page with a real 404", async ({ page }) => {
 
   await expect(main.getByRole("link", { name: "Documentation" })).toHaveAttribute("href", "/docs");
   await expect(main.getByRole("link", { name: "Demos" })).toHaveAttribute("href", "/demos");
-  await expect(page.locator("#cta-title")).toBeHidden();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /no page at this address/i,
@@ -235,33 +354,20 @@ test("the navigation marks where the reader is", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Primary navigation" });
   const current = nav.locator("[aria-current]");
 
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-  await expect(current).toHaveCount(0);
-
-  for (const [id, label] of [
-    ["server-components", "Server Components"],
-    ["why", "Why Strata"],
-    ["controllers", "Controllers"],
-    ["architecture", "Architecture"],
-    ["start", "Quick start"],
-  ]) {
-    // Each smooth scroll starts while the previous section's entrance animation may still run.
-    // WebKit used to cancel it there (scroll anchoring on the animated element), so the page
-    // never arrived: assert the arrival, then the marker.
-    await page.locator(`#${id}`).evaluate((section) => section.scrollIntoView());
-    await expect(page.locator(`#${id}`)).toBeInViewport();
-    await expect(current).toHaveText(label);
+  for (const [path, label] of [
+    ["/", null],
+    ["/docs/getting-started", "Docs"],
+    ["/docs/comparison", "Comparison"],
+    ["/demos/markdown", "Demos"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
+    if (label === null) await expect(current).toHaveCount(0);
+    else await expect(current).toHaveText(label);
   }
-
-  // A part of a section with no link of its own still belongs to that section.
-  await page.locator("#server-components-code").evaluate((section) => section.scrollIntoView());
-  await expect(current).toHaveText("Server Components");
 
   await page.goto("/docs/getting-started");
   await expect(page.locator("html")).toHaveAttribute("data-app-ready", "true");
-  await expect(current).toHaveText("Docs");
-
   await page.getByRole("link", { name: "Compatibility" }).first().click();
   await expect(page).toHaveURL(/\/docs\/compatibility$/);
   await expect(current).toHaveText("Docs");

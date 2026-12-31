@@ -1,8 +1,8 @@
 ---
 title: "Controller contracts"
 description: "Validation, registration, ordering, lifetimes, cancellation and timeouts."
-group: "Guides"
-order: 21
+group: "Controllers"
+order: 22
 ---
 
 <!-- Generated from docs/CONTROLLER-CONTRACTS.md by apps/www/scripts/public-docs.ts. Do not edit. -->

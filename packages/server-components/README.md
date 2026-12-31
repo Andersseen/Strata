@@ -7,6 +7,9 @@ islands that Angular hydrates over the server-rendered DOM.
 > **Pre-1.0.** The 1.0 line is available only as release candidates, for evaluation. A release
 > candidate is not a stable release, and APIs may still change before 1.0.
 
+Start with the [quick start](#quick-start). Look things up in the [API](#entries), the
+[limits](#limitations-read-these-first) and [troubleshooting](#troubleshooting).
+
 ## When to use it, and when not
 
 Use it when a page is mostly server-rendered content with a few interactive parts, you want data
@@ -56,11 +59,8 @@ Peer dependencies: `@angular/core` and `@angular/compiler` `^22.1.7`, `typescrip
 | Angular Router navigation into a Server Component subtree                      | unsupported (use `/navigation`) |
 | Streaming SSR                                                                  | unsupported                     |
 
-Every supported and experimental row is exercised in a browser against a production build, on
-Nitro `node-server` and local workerd: the composition page of the official website
-(`apps/www/e2e/demos.spec.ts`), `pnpm test:server-components`, `pnpm test:server-component-defer`
-and `pnpm test:server-component-installed-island`. Every build-error row has a unit test of the
-analyzer and names the template position.
+Every supported and experimental row is tested in a browser against a production build, on Nitro
+`node-server` and local workerd. Every build error names the position in the template.
 
 **Projected content.** The island does not know about server-rendered nodes in its slot: it keeps
 them in place and never updates them. Treat them as static markup. The build checks the slots of
@@ -254,27 +254,26 @@ The full list is under [Experimental restrictions](#experimental-restrictions).
 
 ## Compatibility
 
-Qualified (what the repository's gates and the external packed-package consumer actually run):
+Tested on every change, inside the repository and in an application that installs the package:
 
 - Angular **22.3.2**, Analog **2.9.8**, Nitro **2.14.0**, Vite **8.4.1** (since 2026-12-08)
 - TypeScript **5.9.2** and **6.0.3** (declaration consumers)
 - Node **22**, Nitro `node-server`, and Cloudflare/workerd (local, via wrangler 4.171.0)
 
-Peer ranges are deliberately tied to evidence rather than to what might work:
+Peer ranges only cover versions that were tested, not what might work:
 `@angular/core` and `@angular/compiler` `^22.1.7`, `vite` `>=8.3.0 <9`, `typescript`
-`^5.9.0 || ^6.0.0`. The lower bounds were qualified earlier (Angular 22.1.7, Analog 2.7.2, Vite 8.3.0)
-and are no longer exercised: only the versions above are run today. Older Angular 22.0.x and Vite
-8.0–8.2 were never qualified: the hydration path and the Vite environment-aware `hotUpdate` dev
+`^5.9.0 || ^6.0.0`. The lower bounds were tested earlier (Angular 22.1.7, Analog 2.7.2, Vite 8.3.0)
+and no longer are: only the versions above are run today. Older Angular 22.0.x and Vite
+8.0–8.2 were never tested: the hydration path and the Vite environment-aware `hotUpdate` dev
 integration have only been tested on the versions named here.
 
 ## Qualification
 
-The repository's gates run production builds on Nitro `node-server` and local workerd (wrangler),
-in Chromium, covering the graph split, hydration, navigation, failure and rollback, deployment
-skew, `@defer` in islands, the server-only firewall, data confidentiality with positive controls,
-the dev server, and a packed tarball installed outside the workspace. Reports are in the
-repository under `docs/archive/research/`. Nothing here claims Safari, assistive technology or a particular
-hosted deployment.
+The tests run production builds on Nitro `node-server` and local workerd (wrangler), in Chromium.
+They cover what reaches the browser, hydration, navigation, failures and rollback, mixed
+deployments, `@defer` in islands, server-only modules, the dev server and the installed package.
+Safari, assistive technology and your hosting provider are not covered. The reports are in
+`docs/archive/research/` of the repository.
 
 ## Entries
 
@@ -431,9 +430,7 @@ export class OrderSummary {}
 
 ## Consumer setup
 
-The configuration the packed-tarball gate
-(`pnpm test:server-component-package-consumer`, `tests/server-component-package-consumer/fixture`)
-installs and builds outside the workspace.
+The complete configuration, as it is tested in an application outside this repository.
 
 ```ts
 // vite.config.ts — a stock create-analog app plus the Strata plugin
@@ -664,11 +661,6 @@ destroys every island it created.
 Required inputs: `reflectComponentType` exposes no `required` flag, and Strata uses no `ɵ` API. So
 required-input completeness stays Angular-owned when the component is created: a required signal
 input that was never set throws Angular's NG0950 when it is read.
-
-Evidence: unit tests in `src/runtime/boundary-protocol.test.ts` and `src/runtime/hydration-plan.test.ts`.
-The Analog fixture route `/server-component-boundaries` runs the positive path on Node and workerd,
-and on Node the tampered-markup, rollback and invalid-SSR paths too (`pnpm test:server-components`,
-`pnpm test:server-components:cloudflare`).
 
 ## Composition
 
@@ -958,18 +950,12 @@ repository, directly or through a barrel, and the build rejects it if it does:
 import { ProductRepository } from "@app/catalog"; // fails the client build, naming src/app/catalog/index.ts
 ```
 
-Rejected shapes and their diagnostics are exercised against real production builds by
-`pnpm test:server-component-server-only` (Analog fixture) and
-`pnpm test:server-component-package-consumer` (packed tarball in an npm project).
-
-Limits of this preview: only the root tsconfig file is watched in dev (a change in an extended file
+Limits: only the root tsconfig file is watched in dev (a change in an extended file
 needs a server restart); a Vite alias change is a `vite.config.ts` change and restarts Vite; the
 Server Component analyzer still resolves component imports relatively only; a package that exposes
 data without asserting server-only is not detected (packages are not crawled); and
 `@analogjs/vite-plugin-angular` can keep a stale compile of a module that left its TypeScript
 program. Under `vite` the scan runs again after every source edit (see [Dev server](#dev-server-vite)).
-Checked by `pnpm test:server-component-server-only` (real production builds),
-`pnpm test:server-component-dev` (live edits) and unit tests.
 
 ## Dev server (`vite`)
 
@@ -1048,18 +1034,14 @@ the client path while the next server render picks it up. A graph that is invali
 starts fails the start, as before. Analog's `liveReload: true` (off by default) keeps its edited
 component modules from being re-evaluated in the SSR module runner for any component, with or
 without Strata: Server Component dev is qualified with the default only; the `liveReload: true`
-run in the gate covers client-island HMR coexistence. The graph refresh costs a few milliseconds
-(median 7 ms on the Analog fixture, 4 ms on Relay, 2 ms on the website), a full scan with no
-incremental state. Report: `docs/archive/research/server-component-dev-hmr.md`.
+run in the gate covers client-island HMR coexistence. The graph refresh is a full scan and costs
+a few milliseconds (2 to 7 ms in the applications of this repository).
 
 ## Failure and recovery
 
-Qualified for **buffered SSR + document navigation + `[strataClient]` hydration**, on Nitro `node-server`
-and local workerd (`pnpm test:server-component-failures`,
-[report](../../docs/archive/research/server-component-failure-recovery.md)). The separate
-`pnpm test:server-component-ssr-response` gate qualifies one consumer-owned expected-service
-recovery pattern on the same runtimes ([report](../../docs/archive/research/server-component-ssr-response.md)).
-The cases below describe the package contract and its failure boundaries:
+Tested with **buffered SSR, document navigation and `[strataClient]` hydration**, on Nitro
+`node-server` and local workerd ([report](../../docs/archive/research/server-component-failure-recovery.md),
+[expected service failures](../../docs/archive/research/server-component-ssr-response.md)):
 
 | Case                          | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1077,12 +1059,6 @@ hydration failure is thrown from the host's `afterNextRender` callback; Angular 
 hands it to the application's `ErrorHandler` exactly once and does not rethrow (so Angular's default
 handler logs it; it is neither silent nor an unhandled rejection or `window` error). An `ErrorHandler`
 that itself throws is your decision.
-
-The 0.13.0 browser qualification adds a real unknown-reference refusal through the existing preflight
-on Chromium with Nitro Node and local workerd. It confirms one `reference` error and observer event,
-no island creation, preserved SSR nodes and interactive sibling hosts. This is fixture evidence for
-that negative case, not a browser compatibility guarantee or a completed M4 qualification; details
-and remaining gaps are in the [browser integrity report](../../docs/archive/research/server-component-browser-integrity-v014.md).
 
 **Optional host observations.** An application can observe the terminal result of each host transaction
 without replacing `ErrorHandler`:
@@ -1110,8 +1086,7 @@ The event contains no props, URL, request data, DOM reference or exception. A re
 external delivery is not guaranteed. This observes only Strata's host commit transaction.
 
 **Retry.** None. Hydration is attempted once per host lifecycle: no timer or retry. The optional
-observation callback does not reschedule hydration. Destroying the host after a failure is safe and
-reports nothing more. A new document is a new lifecycle with one fresh attempt.
+observation callback does not reschedule hydration.
 Destroying the host after a failure is safe and reports nothing more. A new document is a new lifecycle
 with one fresh attempt.
 
@@ -1335,10 +1310,9 @@ Reload is a full navigation: there is no partial patch, no service worker, no cr
 The attribute is editable client-side; the worst a tampered value achieves is one bounded reload of the
 user's own document per window, no different from the user pressing reload.
 
-Qualification: `pnpm test:server-component-deployment-skew` builds releases A and B (and a no-identity
-release) of an external consumer from the packed tarball, serves a document of one with the script of
-another, and runs the matrix on Nitro Node and local workerd (not a deployed Pages project). Report:
-[docs/archive/research/server-component-deployment-skew-v08.md](../../docs/archive/research/server-component-deployment-skew-v08.md).
+This is tested with two releases of one application, serving the document of one with the script of
+the other, on Nitro Node and local workerd
+([report](../../docs/archive/research/server-component-deployment-skew-v08.md)).
 
 ## Security
 
@@ -1352,7 +1326,7 @@ reach any public browser surface merely because the Server Component used it. Ev
 developer passes on purpose through `[strataClient]` is public browser data: Strata protects
 implicit crossings and cannot know that a primitive string you pass is a business secret.
 
-Three separate mechanisms, each with its own evidence:
+Two mechanisms enforce it, and a test checks the result:
 
 - **Server-only import assertion** (module confidentiality). `import
 "@strata-sc/server-components/server-only"` makes the build reject any browser import of the
@@ -1363,16 +1337,12 @@ Three separate mechanisms, each with its own evidence:
   function, signal or other unsupported value that a cast smuggles in is rejected with a
   `StrataBoundaryError` before anything is serialized. Diagnostics can identify a structural path
   and category, but never print the rejected value.
-- **Synthetic leak qualification.** `pnpm test:server-component-security` renders a Server
-  Component that reads a server-only repository using a synthetic DATA canary and passes a PUBLIC
-  control canary through `[strataClient]`. The DATA canary must be absent, in any of its encodings,
-  from the raw SSR HTML (comments, inline scripts, `ng-state`, `ngh`, `data-strata-*`), response
-  headers, the parsed boundary payload, the hydrated DOM before and after an interaction, every
-  public network response, `dist/client` and `dist/analog/public` (including source maps), the
-  browser's error surface and the output of a failed illegal-import build. The PUBLIC control must
-  be present everywhere it deliberately crosses, and the DATA canary must be present in the server
-  graph, so a clean scan cannot be a blind one. The same surfaces run on Nitro `node-server` and on
-  local workerd.
+- **Leak test.** A Server Component reads a secret marker from a server-only repository and passes a
+  public one through `[strataClient]`. The secret must be absent, in any encoding, from the HTML,
+  response headers, island props, hydrated DOM, every network response, the public build output
+  (source maps included) and the error output. The public marker must appear where it was passed, and
+  the secret in the server build, so an empty search cannot pass by mistake. It runs on Nitro
+  `node-server` and local workerd.
 
 Errors. Strata adds no exception filter. In the measured production builds (Node and workerd) a
 Server Component that throws a secret-bearing error (plain, `Error.cause`, `AggregateError`) leaves
@@ -1382,16 +1352,10 @@ with an empty outlet (or, for a template error, a half-rendered component), exac
 original error, because that is the operator's surface; redact it in your logging pipeline.
 
 Not covered, and not claimed: production authentication, sessions, authorization APIs, tenant or
-cache isolation, origin/CSRF rules, or a general request-scoped data API. A fixture-only synthetic
-authorization qualification now exists at
-`docs/archive/research/server-component-authorization-isolation.md` and is exercised by
-`pnpm test:server-component-authorization`; it does not add a package API or change these limits.
-The synthetic `REQUEST_CONTEXT` and service-isolation evidence is recorded in
-`docs/archive/research/server-component-request-isolation.md`. The dev server's confidentiality beyond the
+cache isolation, origin/CSRF rules, or a general request-scoped data API. The dev server's confidentiality beyond the
 live firewall (see [Dev server](#dev-server-vite)), a real deployment, and secrets in logs or
 third-party error reporters remain open. This is not a claim of complete application security.
-Module-level state shared between Angular SSR and Nitro (`processSingleton` in Relay) is a
-domain-state workaround, not request isolation, tenant isolation or a security boundary.
+Module-level state shared between Angular SSR and Nitro is a domain-state workaround, not request isolation, tenant isolation or a security boundary.
 
 ## Experimental restrictions
 
@@ -1419,8 +1383,8 @@ domain-state workaround, not request isolation, tenant isolation or a security b
 - **Module-level server state is not shared with Nitro code.** Analog builds the Angular SSR
   bundle separately from Nitro's server bundle, so a module imported by both a Server Component
   and a controller (or any Nitro plugin/route) is evaluated twice, each copy with its own state.
-  Keep such state in one process-wide instance (`globalThis` keyed by `Symbol.for(...)`, as
-  Relay's `processSingleton` does) or in external storage.
+  Keep such state in one process-wide instance (`globalThis` keyed by `Symbol.for(...)`) or in
+  external storage.
 - Relies on undocumented Angular hydration behaviour (hydrating a root onto an `ngh`-annotated
   host) and on Analog's Vite environment names (`client`).
 - Dev server (`vite`): see [Dev server](#dev-server-vite) for the measured contract. The plugin

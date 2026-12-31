@@ -1,8 +1,8 @@
 ---
 title: "Analog adapter"
 description: "Registers Strata controllers in an Analog and Nitro application."
-group: "Packages"
-order: 12
+group: "Controllers"
+order: 21
 ---
 
 <!-- Generated from packages/analog/README.md by apps/www/scripts/public-docs.ts. Do not edit. -->
@@ -129,8 +129,7 @@ interceptors then enter in registration order and unwind in reverse order. Each
 normally completing interceptor must call and await `next()` exactly once.
 An interceptor can inspect, transform or rethrow downstream results and errors.
 It cannot short-circuit execution. Interceptors are consumer policy, not an
-authentication or general middleware system; real application adoption and
-Strata 1.0 remain unqualified.
+authentication or general middleware system.
 
 The interceptor context contains the immutable route information, request and
 the existing request cleanup hook. Results flow directly to Nitro. Plain data
@@ -277,8 +276,7 @@ unrelated routes. It does not provide authentication, authorization or CSRF
 protection. State-changing form endpoints need a consumer-owned CSRF or origin
 policy that fits the application's authentication model; never trust a form
 field such as `userId`, `tenant`, `role` or `principal` as authenticated identity.
-Unexpected SSR failures are outside this input contract. M3 and Strata 1.0
-remain unqualified.
+Unexpected SSR failures are outside this input contract.
 
 Controllers are request-scoped. An optional `controllerFactory` (sync or async)
 creates each request's controller and can register `onCleanup` callbacks that
@@ -513,10 +511,8 @@ export default defineNitroPlugin((nitroApp) => {
 });
 ```
 
-The complete consumer fixture checks the public declarations and exercises
-these APIs from package tarballs installed outside the pnpm workspace. See the
-[HTTP contract qualification](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/analog-http-contract-v05.md)
-for runtime and release evidence.
+These APIs are tested from the packed packages, installed outside the repository
+([report](https://github.com/Andersseen/Strata/blob/main/docs/archive/research/analog-http-contract-v05.md)).
 
 ## Streaming responses
 

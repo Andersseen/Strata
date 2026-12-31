@@ -20,6 +20,7 @@ export interface GraphModule {
 export const SHOWCASE_GRAPH: readonly GraphModule[] = [
   { name: "ServerComponentsShowcase", role: "Server Component", runtime: "server" },
   { name: "ServerComponentFactsRepository", role: "Injected service", runtime: "server" },
+  { name: "PageCostRepository", role: "Injected service", runtime: "server" },
   { name: "server-component-proof", role: "Transitive import", runtime: "server" },
   { name: "ServerComponentDemo", role: "Client island", runtime: "browser" },
 ];
