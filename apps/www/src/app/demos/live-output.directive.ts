@@ -17,6 +17,12 @@ export class LiveOutputDirective {
     const destroyRef = inject(DestroyRef);
 
     afterNextRender(() => {
+      // An island hydrates after the page is shown: the reader may already be using the page.
+      if (document.activeElement && document.activeElement !== document.body) {
+        this.live.set("polite");
+        return;
+      }
+
       const controller = new AbortController();
       const activate = () => {
         this.live.set("polite");
