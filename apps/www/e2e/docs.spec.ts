@@ -54,6 +54,15 @@ test("on a phone the page index is closed until the reader opens it", async ({ p
   await expect(link).toBeHidden();
   await page.getByRole("button", { name: "On this page" }).click();
   await link.click();
+  await expect(link).toBeHidden();
+
+  // Where the page rests, not a section passing by: the index closes above it while it scrolls.
+  await page.evaluate(async () => {
+    for (let before = -1; before !== window.scrollY;) {
+      before = window.scrollY;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  });
   await expect(page.getByRole("heading", { name: "Consumer setup" })).toBeInViewport();
 });
 

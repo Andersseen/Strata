@@ -85,6 +85,13 @@ html {
   scroll-behavior: smooth;
   background: var(--page);
 }
+/*
+ * On a phone, Doqs closes the page index when one of its links is followed. A smooth scroll aims at
+ * where the section was before that, and stops past it.
+ */
+html:has(doq-docs) {
+  scroll-behavior: auto;
+}
 body {
   margin: 0;
   background: var(--page);
